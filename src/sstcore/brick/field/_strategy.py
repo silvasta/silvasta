@@ -83,11 +83,25 @@ class StrategyField[**In, Out](CallableField[In, Out]):
         self.signature: MayNot[SigSpec] = None
         super().__init__(func, *args, bind_to_self=bind_to_self, **kwargs)
 
-    # REMOVE: 1:1 copy of FieldDecorator??
-    # def __call__(self, func: SelfBound[In, Out]) -> Self:
-    #     """Bind method when used as parameterized decorator @StrategyField(...)"""
-    #     self.bind_target_func(func)
-    #     return self
+    def clone(
+        self,
+        func: MayNot[Callable[..., Any]] = None,
+        *,
+        bind_to_self: MayNot[bool] = None,
+        tolerance: MayNot[LspViolation] = None,
+    ) -> Self:
+        return type(self)(  # ty:ignore
+            func=self.target_func if func is None else func,
+            bind_to_self=self._evaluate_bind(bind_to_self),
+            tolerance=self.tolerance if tolerance is None else tolerance,
+            abstract=self.abstract if func is None else False,
+            default=self.default,
+            frozen=self.frozen,
+        )
+
+    def bound(self, unit: object) -> BoundStrategy[In, Out]:
+        """Return an explicit BoundStrategy controller/inspector for `unit`."""
+        return BoundStrategy(self, unit)
 
     def bind_target_func(
         self, func: Callable[Concatenate[Any, In], Out] | Callable[In, Out]
@@ -97,22 +111,51 @@ class StrategyField[**In, Out](CallableField[In, Out]):
             None if self.abstract else self._create_sig(func)
         )
 
-    def validate(
+    def _create_sig(
+        self,
+        func: Callable,
+        /,
+        *,
+        bind_to_self: MayNot[bool] = None,
+        tolerance: MayNot[LspViolation] = None,
+    ) -> SigSpec:
+        return SigSpec.detect(
+            func,
+            bind_to_self=self._evaluate_bind(bind_to_self),
+            tolerance=self.tolerance if tolerance is None else tolerance,
+        )
+
+    def _evaluate_bind(
+        self, to_self: MayNot[bool], unit: MayNot[object] = None
+    ) -> bool:
+        return (
+            (self.bind_to_self if unit is None else False)
+            if to_self is None
+            else to_self
+        )
+
+    @portlink.tap.watch
+    def _guard_signature(
         self,
         unit: object | None,
         value: Callable[..., Any],
         *,
         bind_to_self: MayNot[bool] = None,
+    ) -> None:
+        _bind = self._evaluate_bind(bind_to_self, unit)
+        candidate: SigSpec = self._create_sig(value, bind_to_self=_bind)
+        if self.signature is not None and not self.signature.allows(candidate):
+            raise self.raiser.Signature(
+                self, unit, value=value, sig1=self.signature, sig2=candidate
+            )
+
+    def validate(
+        self, unit: object, value: Callable[..., Any]
     ) -> Callable[In, Out]:
         """Callable check, then LSP check against the class-level baseline."""
         value = super().validate(unit, value)
-        self._guard_signature(unit, value, bind_to_self=bind_to_self)
+        self._guard_signature(unit, value)
         return value
-
-    # RENAME: per_unit_bound??
-    def bound(self, unit: object) -> BoundStrategy[In, Out]:
-        """Return an explicit BoundStrategy controller/inspector for `unit`."""
-        return BoundStrategy(self, unit)
 
     def switch(
         self, func: Callable[..., Any], unit: object | None = None
@@ -124,59 +167,6 @@ class StrategyField[**In, Out](CallableField[In, Out]):
         else:
             self.write(unit, func)
         return self
-
-    def clone(
-        self,
-        func: Callable[..., Any] | None = None,  # REMOVE:???
-        *,
-        bind_to_self: bool | None = None,
-        tolerance: LspViolation | None = None,
-    ) -> Self:
-        _bind = self.bind_to_self if bind_to_self is None else bind_to_self
-        return type(self)(  # ty:ignore
-            self.target_func if func is None else func,
-            bind_to_self=_bind,
-            tolerance=self.tolerance if tolerance is None else tolerance,
-            abstract=self.abstract if func is None else False,
-            default=self.default,
-            frozen=self.frozen,
-        )
-
-    @portlink.tap.watch
-    def _guard_signature(
-        self,
-        unit: object | None,
-        value: Callable[..., Any],
-        *,
-        bind_to_self: MayNot[bool] = None,
-    ) -> None:
-        _bind = (
-            (self.bind_to_self if unit is None else False)
-            if bind_to_self is None
-            else bind_to_self
-        )
-        candidate: SigSpec = self._create_sig(value, bind_to_self=_bind)
-        if self.signature is not None and not self.signature.allows(
-            other=candidate
-        ):
-            raise self.raiser.Signature(
-                self, unit, value=value, sig1=self.signature, sig2=candidate
-            )
-
-    def _create_sig(
-        self,
-        func: Callable,
-        /,
-        *,
-        bind_to_self: MayNot[bool] = None,
-        tolerance: MayNot[LspViolation] = None,
-    ) -> SigSpec:
-        _bind = self.bind_to_self if bind_to_self is None else bind_to_self
-        return SigSpec.detect(
-            func,
-            bind_to_self=_bind,
-            tolerance=self.tolerance if tolerance is None else tolerance,
-        )
 
 
 @portlink(attach.MorphingDescriptor)

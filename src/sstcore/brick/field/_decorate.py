@@ -26,7 +26,9 @@ type MaybeBound[**In, Out] = SelfBound[In, Out] | Callable[In, Out]
 
 
 @portlink(attach.DecoDescriptor)
-class FieldDecorator[**In, Out](ValidField[Callable[In, Out]]):
+class FieldDecorator[**In, Out](
+    ValidField[Callable[In, Out]],
+):
     """
     Decorate Method with or without Args
 
@@ -80,7 +82,8 @@ class FieldDecorator[**In, Out](ValidField[Callable[In, Out]]):
 
 @portlink(attach.DecoDescriptor)
 class DecoratedField[**In, Out](
-    ReadField[Callable[In, Out]], FieldDecorator[In, Out]
+    ReadField[Callable[In, Out]],
+    FieldDecorator[In, Out],
 ):
     """FieldDecorator with ReadField for direct usage"""
 
@@ -101,7 +104,9 @@ class DecoratedField[**In, Out](
 
 @portlink(attach.DecoDescriptor)
 class CallableField[**In, Out](
-    FieldDecorator[In, Out], ReadField[Callable[In, Out]], DeleteField
+    FieldDecorator[In, Out],
+    ReadField[Callable[In, Out]],
+    DeleteField,
 ):
     def __init__(
         self,
