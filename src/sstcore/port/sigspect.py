@@ -10,8 +10,8 @@ from inspect import _empty as EMPTY  # noqa:N812
 from inspect import _ParameterKind
 from typing import Any, Protocol, Self
 
-from ._modulepath import ModulePath
 from .empty import MayNot
+from .modulepath import ModulePath
 from .primitives import ExplainedTuple
 from .primitives._format import SpecParse
 from .structures import DataClass, EnumField

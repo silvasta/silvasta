@@ -17,11 +17,7 @@ from typing import Unpack as _U  # noqa:N814
 
 from ...port.config import Defaults, Homes, Names, Paths
 from ...port.link import portlink
-from ...util.path._modulecast import (
-    ModulDirInput,
-    ModulFullInput,
-    ModulInitInput,
-)
+from ...util.path import ModuleTypes
 from ...util.path.guard import ModuleGuard, PathGuard
 from ._defaults import SstDefaults
 from ._homes import HomeSetup, SstHomes
@@ -86,7 +82,7 @@ class SstPaths:
         dir: Path = root or self.state_dir
         return dir / f"{self._names.scanner_cache_file}{suffix}"
 
-    def stub_dir(self, target: Any, /, **tkw: _U[ModulDirInput]) -> Path:
+    def stub_dir(self, target: Any, /, **tkw: _U[ModuleTypes.DirInput]) -> Path:
         """
         Prepare the _stubs directory for a package, module, or Path
 
@@ -99,7 +95,7 @@ class SstPaths:
         return PathGuard.dir(root / tkw.get("subfolder", "_stub"))
 
     def stub_file(
-        self, target: Any, /, prefix: str, **tkw: _U[ModulFullInput]
+        self, target: Any, /, prefix: str, **tkw: _U[ModuleTypes.FullInput]
     ) -> Path:
         """
         Create Single StubFile Path and ensure Backup and Writable
@@ -114,7 +110,9 @@ class SstPaths:
 
         return PathGuard.backup(stub_file) if tkw.get("backup") else stub_file
 
-    def init_stub_file(self, target: Any, /, **tkw: _U[ModulInitInput]) -> Path:
+    def init_stub_file(
+        self, target: Any, /, **tkw: _U[ModuleTypes.InitInput]
+    ) -> Path:
         """
         Create __init__ Stub File Path and ensure Backup and Writable
 

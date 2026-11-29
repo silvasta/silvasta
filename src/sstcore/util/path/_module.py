@@ -7,10 +7,12 @@ Find and Match Package- and Module- with FileSystem Paths
 __all__: list[str] = [
     "module_name",
     "public_package",
+    "importing",
+    "iter_submodules",
+    "lazy_loader",
     "module_root",
     "package_dir",
     "module_file",
-    "iter_submodules",
 ]
 
 import importlib.util
@@ -20,7 +22,7 @@ from importlib.machinery import ModuleSpec as _PyModuleSpec
 from pathlib import Path
 from typing import Any
 
-from ...port._modulepath import ModulePath
+from ...port.modulepath import ModulePath
 from ._modulecast import ModuleSpec
 
 

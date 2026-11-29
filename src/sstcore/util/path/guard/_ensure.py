@@ -23,12 +23,13 @@ from pathlib import Path
 
 from ....brick.call import castarg
 from ....error import PathGuardError, PathGuardReason
-from .._pathcast import PathArg, TargetPath, is_singlepath
+from .._pathcast import PathArg
+from .._pathcast import PathTypes as _PT  # noqa:N814
 from . import _increment
 
 
 @castarg
-def _dir_logic(path: TargetPath, /) -> Path:
+def _dir_logic(path: _PT.TargetPath, /) -> Path:
     """Ensure Directory is Writable"""
     path.mkdir(parents=True, exist_ok=True)
     return path
@@ -39,7 +40,7 @@ def dir[**P](
 ) -> Callable[P, Path] | Path:
     """Hybrid: Ensure path is directory and exists, create if missing"""
 
-    if is_singlepath(target):
+    if _PT.is_singlepath(target):
         return _dir_logic(target)
 
     if callable(target):
@@ -57,7 +58,7 @@ def dir[**P](
 
 @castarg
 def _file_logic(
-    path: TargetPath, /, raise_error: bool, default_content: str | None
+    path: _PT.TargetPath, /, raise_error: bool, default_content: str | None
 ) -> Path:
     """Ensure File is Writable - no existing file at path!"""
 
@@ -95,7 +96,7 @@ def file[**P](
 ):
     """Ensure path is file or write default content and | or Raise"""
 
-    if is_singlepath(target):
+    if _PT.is_singlepath(target):
         return _file_logic(target, raise_error, default_content)
 
     if callable(target):
@@ -142,7 +143,7 @@ def unique[**P](
     - ensure_parent: create folder to ensure Path is writable
     """
 
-    if is_singlepath(target):
+    if _PT.is_singlepath(target):
         return _increment.unique_candidate(target, ensure_parent)
 
     if callable(target):

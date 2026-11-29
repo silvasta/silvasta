@@ -5,15 +5,10 @@ Find and Match Package- and Module- with FileSystem Paths
 """
 
 __all__: list[str] = [
-    "ModuleSpec",
     "ModuleCaster",
+    "ModuleSpec",
     "ModuleArg",
-    "ModuleInput",
-    "ModuleCastInput",
-    #
-    "TargetModule",
-    "ValidModule",
-    "SourceModule",
+    "ModuleTypes",
 ]
 
 from typing import Annotated, Self
@@ -22,27 +17,11 @@ from typing import Unpack as _U  # noqa:N814
 from typing_extensions import TypedDict
 
 from ...brick.call import ArgCast, ArgCaster, ArgCasting, CastInput
-from ...port._modulepath import ModulePath
 from ...port.empty import VOID, MayBe
 from ...port.link import portlink
+from ...port.modulepath import ModulePath
+from ...port.primitives import LockedClsMeta
 from ...port.structures import ArgSpec
-
-
-class _ModuleInput(TypedDict, total=False):
-    require_attr: bool
-    allow_relative: bool
-    resolve: bool
-    module_exists: bool
-    must_exists: bool
-
-
-class ModuleCastInput(
-    _ModuleInput, CastInput[ModulePath], total=False, closed=True
-):
-    """Extend ModuleInput with Default Casting Input."""
-
-
-class ModuleInput(_ModuleInput, total=False, closed=True): ...
 
 
 class ModuleSpec(ArgSpec[ModulePath], frozen=True):
@@ -56,7 +35,10 @@ class ModuleSpec(ArgSpec[ModulePath], frozen=True):
 
     @classmethod
     def from_path(
-        cls, target: MayBe[ModuleArg] = VOID, /, **tkw: _U[ModuleInput]
+        cls,
+        target: MayBe[ModuleArg] = VOID,
+        /,
+        **tkw: _U[ModuleTypes.Input],
     ) -> Self:
         if isinstance(target, (str, ModulePath)):
             return cls.normalize(target, **tkw)
@@ -66,7 +48,10 @@ class ModuleSpec(ArgSpec[ModulePath], frozen=True):
 
     @classmethod
     def normalize[ScanT](
-        cls, target: MayBe[ModuleArg | ScanT] = VOID, /, **tkw: _U[ModuleInput]
+        cls,
+        target: MayBe[ModuleArg | ScanT] = VOID,
+        /,
+        **tkw: _U[ModuleTypes.Input],
     ) -> Self:
         if target is VOID:
             raise ValueError("ModuleSpec Requires non-empty Target")
@@ -122,35 +107,73 @@ class ModuleSpec(ArgSpec[ModulePath], frozen=True):
 ModuleArg = ModuleSpec | ModulePath | str
 
 
-class _ModuleBackup(TypedDict):
-    backup: bool
+class ModuleTypes(metaclass=LockedClsMeta):
+    """Collect and Define the Types for ModulePaths"""
+
+    Arg = ModuleArg
+    # CHECK: type Arg? or keeping "full" type here?
+
+    #  LINE: -- Annotated -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+    type TargetModule = Annotated[
+        ModuleArg,
+        ModuleCaster(),
+    ]
+    type ValidModule = Annotated[
+        ModuleArg,
+        ModuleCaster(module_exists=True),
+    ]
+    type SourceModule = Annotated[
+        ModuleArg,
+        ModuleCaster(require_attr=True, must_exists=True),
+    ]
+
+    #  LINE: -- TypedKwargs fragments -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+    class _Backup(TypedDict):
+        backup: bool
+
+    class _Dir(TypedDict):
+        subfolder: str
+
+    class _Package(TypedDict):
+        package: str | None
+
+    class _Input(TypedDict, total=False):
+        require_attr: bool
+        allow_relative: bool
+        resolve: bool
+        module_exists: bool
+        must_exists: bool
+
+    #  LINE: -- TypedKwargs Spec -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+    class CastInput(_Input, CastInput[ModulePath], total=False, closed=True):
+        """Extend ModuleInput with Default Casting Input."""
+
+    class Input(_Input, total=False, closed=True):
+        """Define the Input of the ModuleSpec Kwargs"""
+
+    #  LINE: -- TypedKwargs Stub -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+    class InitInput(_Backup, _Package, closed=True):
+        """Create Path for __init__.pyi"""
+
+    class DirInput(_Dir, _Package):
+        """Accept Kwargs to make it easy for the others to forward here"""
+
+    class FullInput(_Dir, _Backup, _Package, closed=True):
+        """Single Stub file optional with subdir and prefix"""
 
 
-class _ModuleDir(TypedDict):
-    subfolder: str
-
-
-class _ModulePackage(TypedDict):
-    package: str | None
-
-
-class ModulInitInput(_ModuleBackup, _ModulePackage, closed=True):
-    """Create Path for __init__.pyi"""
-
-
-class ModulDirInput(_ModuleDir, _ModulePackage):
-    """Accept Kwargs to make it easy for the others to forward here"""
-
-
-class ModulFullInput(_ModuleDir, _ModuleBackup, _ModulePackage, closed=True):
-    """Single Stub file optional with subdir and prefix"""
+#  LINE: -- Caster -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 @portlink(ArgCasting)
 class ModuleCaster(ArgCaster[ModuleArg, ModulePath]):
     _input_types = (ModuleSpec, ModulePath, str)
 
-    def __init__(self, **tkw: _U[ModuleCastInput]):
+    def __init__(self, **tkw: _U[ModuleTypes.CastInput]):
         super().__init__(**tkw)
 
     def cast[T](self, target: MayBe[ModuleArg | T], /) -> ModulePath:
@@ -159,19 +182,3 @@ class ModuleCaster(ArgCaster[ModuleArg, ModulePath]):
 
 ArgCast.register(ModulePath, ModuleCaster())
 ArgCast.register(ModuleArg, ModuleCaster())
-
-type TargetModule = Annotated[
-    ModuleArg,
-    ModuleCaster(),
-]
-type ValidModule = Annotated[
-    ModuleArg,
-    ModuleCaster(module_exists=True),
-]
-type SourceModule = Annotated[
-    ModuleArg,
-    ModuleCaster(
-        require_attr=True,
-        must_exists=True,
-    ),
-]

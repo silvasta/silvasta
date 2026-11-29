@@ -17,8 +17,8 @@ from collections.abc import Iterable, Iterator, Mapping
 from enum import Enum
 from typing import Any, Self
 
-from .._modulepath import ModulePath
 from ..empty import MayNot
+from ..modulepath import ModulePath
 from ._gate import GateRaiser, LazyMap, MapGate
 from ._loader import Loader, Loading
 

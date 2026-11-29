@@ -11,8 +11,8 @@ from typing import Any
 import pytest
 
 import sstcore.port.structures as structures_pkg
-from sstcore.port._modulepath import DotPath, ModulePath
-from sstcore.util.path._modulecast import ModuleArg, ModuleInput, ModuleSpec
+from sstcore.port.modulepath import DotPath, ModulePath
+from sstcore.util.path import ModuleArg, ModuleSpec, ModuleTypes
 from sstcore.util.path.guard import ModuleGuard
 
 
@@ -239,7 +239,7 @@ def test_existence_and_lazy_loader() -> None:
 def test_modulespec_ok(
     arg: ModuleArg | Any,
     expected: ModulePath,
-    options: ModuleInput,
+    options: ModuleTypes.Input,
 ) -> None:
     """Valid inputs and ModuleInput flag combinations normalize and validate cleanly."""
     assert ModuleSpec.ok(arg, **options) == expected
@@ -256,7 +256,7 @@ def test_modulespec_ok(
 )
 def test_modulespec_validation_failures(
     arg: str,
-    options: ModuleInput,
+    options: ModuleTypes.Input,
     error_cls: type[Exception],
 ) -> None:
     with pytest.raises(error_cls):

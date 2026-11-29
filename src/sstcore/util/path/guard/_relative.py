@@ -17,22 +17,15 @@ from ....error import (
     PathGuardError,
     PathGuardReason,
 )
-from .._pathcast import (
-    MultiPath,
-    PathArg,
-    PathSpec,
-    ResolvedPath,
-    SinglePath,
-    TargetPath,
-    is_singlepath,
-)
+from .._pathcast import PathArg, PathSpec
+from .._pathcast import PathTypes as _PT  # noqa:N814
 
 
 @castarg
 def _relative_one(
-    target: ResolvedPath,
+    target: _PT.ResolvedPath,
     /,
-    root: ResolvedPath | None = None,
+    root: _PT.ResolvedPath | None = None,
     *,
     strict: bool = True,
     must_exists: bool = False,
@@ -63,7 +56,7 @@ def _relative_one(
 
 @overload
 def relative_main(
-    target: SinglePath,
+    target: _PT.SinglePath,
     /,
     root: PathArg | None = None,
     strict: bool = True,
@@ -74,7 +67,7 @@ def relative_main(
 
 @overload
 def relative_main(
-    target: MultiPath,
+    target: _PT.MultiPath,
     /,
     root: PathArg | None = None,
     strict: bool = True,
@@ -84,7 +77,7 @@ def relative_main(
 
 
 def relative_main(  # AI: this is mounted to PathGuard.relative
-    target: SinglePath | MultiPath,
+    target: _PT.SinglePath | _PT.MultiPath,
     /,
     root: PathArg | None = None,
     strict: bool = True,
@@ -104,7 +97,7 @@ def relative_main(  # AI: this is mounted to PathGuard.relative
         else Path.cwd().resolve()
     )
 
-    if is_singlepath(target):
+    if _PT.is_singlepath(target):
         return _relative_one(
             target,
             resolved_root,
@@ -157,7 +150,7 @@ def _absolute_one(
 
 @overload
 def absolute_main(
-    target: SinglePath,
+    target: _PT.SinglePath,
     /,
     root: PathArg | None = None,
     *,
@@ -168,7 +161,7 @@ def absolute_main(
 
 @overload
 def absolute_main(
-    target: MultiPath,
+    target: _PT.MultiPath,
     /,
     root: PathArg | None = None,
     *,
@@ -179,7 +172,7 @@ def absolute_main(
 
 
 def absolute_main(  # AI: this is mounted to PathGuard.absolute
-    target: SinglePath | MultiPath,
+    target: _PT.SinglePath | _PT.MultiPath,
     /,
     root: PathArg | None = None,
     *,
@@ -199,7 +192,7 @@ def absolute_main(  # AI: this is mounted to PathGuard.absolute
         PathSpec.ok(root, resolve=True) if root is not None else None
     )
 
-    if is_singlepath(target):
+    if _PT.is_singlepath(target):
         return _absolute_one(
             target, resolved_root, resolve=resolve, must_exists=must_exists
         )
@@ -221,7 +214,7 @@ def absolute_main(  # AI: this is mounted to PathGuard.absolute
 
 
 @castarg
-def relative_string(source: TargetPath, target: TargetPath) -> str:
+def relative_string(source: _PT.TargetPath, target: _PT.TargetPath) -> str:
     """Search relative Path in both direction and provide any rendering"""
     relative: Path = relative_duo(source, target) or _relative_one(
         target, root=source, strict=False
@@ -230,7 +223,7 @@ def relative_string(source: TargetPath, target: TargetPath) -> str:
 
 
 @castarg
-def relative_duo(path1: TargetPath, path2: TargetPath) -> Path | None:
+def relative_duo(path1: _PT.TargetPath, path2: _PT.TargetPath) -> Path | None:
     """Search relative paths in both directions and provide Result or None"""
 
     try:
@@ -270,7 +263,7 @@ def _split_one(
 
 @overload
 def split(
-    target: SinglePath,
+    target: _PT.SinglePath,
     /,
     local_root: PathArg | None = None,
 ) -> tuple[Path, Path]: ...
@@ -278,14 +271,14 @@ def split(
 
 @overload
 def split(
-    target: MultiPath,
+    target: _PT.MultiPath,
     /,
     local_root: PathArg | None = None,
 ) -> list[tuple[Path, Path]]: ...
 
 
 def split(
-    target: SinglePath | MultiPath,
+    target: _PT.SinglePath | _PT.MultiPath,
     /,
     local_root: PathArg | None = None,
 ) -> tuple[Path, Path] | list[tuple[Path, Path]]:
@@ -301,7 +294,7 @@ def split(
         else None
     )
 
-    if is_singlepath(target):
+    if _PT.is_singlepath(target):
         return _split_one(target, resolved_root)
 
     if isinstance(target, Iterable):

@@ -29,7 +29,8 @@ from ....port import attach
 from ....port.attach import FieldLoader
 from ....port.link import portlink
 from ....util.path._modulecast import ModuleArg, ModuleSpec
-from .._pathcast import PathArg, PathInput, PathSpec, PathStrategy
+from .._pathcast import PathArg, PathSpec
+from .._pathcast import PathTypes as _PT  # noqa:N814
 from . import _ensure, _increment
 
 
@@ -48,14 +49,14 @@ class PathGuardField(
     - Supports cache invalidation via `del instance.attr` when `lazy=True`
     """
 
-    logic: PathStrategy
+    logic: _PT.PathStrategy
 
     def __init__(
         self,
         func: FieldLoader[PathArg] | None = None,
         /,
         *,
-        logic: PathStrategy | None = None,
+        logic: _PT.PathStrategy | None = None,
         lazy: bool = False,
         **policy: Any,
     ) -> None:
@@ -93,7 +94,7 @@ class PathGuardField(
 class DirField(PathGuardField):
     """Ensure directory exists when attribute is accessed."""
 
-    logic: PathStrategy = _ensure._dir_logic
+    logic: _PT.PathStrategy = _ensure._dir_logic
 
     def __init__(
         self,
@@ -108,7 +109,7 @@ class DirField(PathGuardField):
 class FileField(PathGuardField):
     """Ensure file exists (or write default_content) when attribute is accessed."""
 
-    logic: PathStrategy = _ensure._file_logic
+    logic: _PT.PathStrategy = _ensure._file_logic
 
     def __init__(
         self,
@@ -130,7 +131,7 @@ class FileField(PathGuardField):
 class UniqueField(PathGuardField):
     """Provide an auto-incremented unique Path when attribute is accessed."""
 
-    logic: PathStrategy = _increment.unique_candidate
+    logic: _PT.PathStrategy = _increment.unique_candidate
 
     def __init__(
         self,
@@ -163,9 +164,9 @@ class PathSpecField(ReadField[Path], ValidField[PathArg]):
         *,
         default: PathArg | Any = ...,
         frozen: bool = False,
-        **spec_kwargs: Unpack[PathInput],
+        **spec_kwargs: Unpack[_PT.Input],
     ) -> None:
-        self.spec_kwargs: PathInput = spec_kwargs
+        self.spec_kwargs: _PT.Input = spec_kwargs
         init_kwargs: dict[str, Any] = {"frozen": frozen}
         if default is not ...:
             init_kwargs["default"] = default
