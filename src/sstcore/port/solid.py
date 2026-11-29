@@ -7,11 +7,16 @@ Define the Shape and Behaviour of the Solid Objects
 """
 
 __all__: list[str] = [
-    "SstEnumBlueprint",
+    "SstEnumBlueprint",  # CHECK:
     "SstEnumMeta",
     "is_sstenum",
-    "BaseEnum",
     "is_baseenum",
+    "BaseEnum",
+    # enumfield # CHECK:
+    "EnumMemberMap",
+    "EnumFieldMap",
+    "EnumFieldLoader",
+    "EnumField",
     # common
     "EnumZero",
     "PolicyEnum",
@@ -26,6 +31,7 @@ __all__: list[str] = [
     # types
     "EnumId",
     "EnumRelation",
+    "EnumError",
 ]
 
 
@@ -34,11 +40,18 @@ import typing as _t
 from .empty import VOID as _VOID
 from .empty import MayBe as _MayBe
 from .structures._enum import (
+    EnumError,
     EnumId,
     EnumRelation,
     EnumRepr,
     EnumStr,
     SstEnumMeta,
+)
+from .structures._enumfield import (
+    EnumField,
+    EnumFieldLoader,
+    EnumFieldMap,
+    EnumMemberMap,
 )
 
 

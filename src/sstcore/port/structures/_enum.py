@@ -6,9 +6,11 @@ Govern the Shape and Structure of the Strict and Reliable Container
 
 __all__: list[str] = [
     "SstEnumMeta",
-    # types and helper
+    "EnumError",
+    # types
     "EnumId",
     "EnumRelation",
+    # helper
     "WalkZero",
     "from_zero",
     # view
