@@ -408,14 +408,10 @@ class RaiserField[**P, SE: SstError = SstError, BE: Exception = Exception]:
                 raise TypeError(f"[{self}] Invalid Assignment: {error=}")
 
 
-class RaiserParams1(_typing.NamedTuple):
-    """Handle incoming Params for Message and for Exception"""
-
-    text: Params
-    error: Params
-
-
 @TupleBase.mix
+# NEXT:
+# NEXT:
+# NEXT:
 class RaiserParams(_typing.NamedTuple):
     """Handle incoming Params for Message and for Exception"""
 

@@ -9,7 +9,6 @@ __all__: list[str] = [
     "SstCoreError",
 ]
 
-from typing import Any
 
 from ..brick import reflect
 from ..brick.color.box import Colors
@@ -31,17 +30,17 @@ class _SstError(Exception):  # REMOVE: copy to remember
 class SstCoreError(SstError):
     """Define the View and Behaviour of Custom Errors"""
 
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        """Store Kwargs as builtins.Exception forced handles Args"""
-        self.kwargs: dict = kwargs
-        super().__init__(*args)
+    # def __init__(self, *args: Any, **kwargs: Any) -> None:
+    #     """Store Kwargs as builtins.Exception forced handles Args"""
+    #     self.kwargs: dict = kwargs
+    #     super().__init__(*args)
 
     def __log__(self) -> LogDTO:
         """Provide Structured Data for Log"""
         return LogDTO(
             message=f"{self}" or self.name,
             level="ERROR",
-            metrics={"args": self.args, "kwargs": self.kwargs},
+            metrics={"args": self.params.args, "kwargs": self.params.kwargs},
             extra={"error_type": self.name},
         )
 
@@ -55,8 +54,8 @@ class SstCoreError(SstError):
 
         lines: list[_ET.CliSpec] = [
             f"{c.r(self.name)} {self.summary()}",  # ignore empty space
-            f"{c.c('args')}    {self.args or 'nothing attached'}",
-            f"{c.c('kwargs')}  {self.kwargs or 'nothing attached'}",
+            f"{c.c('args')}    {self.params.args or 'nothing attached'}",
+            f"{c.c('kwargs')}  {self.params.kwargs or 'nothing attached'}",
             *("" if self._causing_error else []),  # \newline or nothing
             *(self._causing_error if self._causing_error else []),
         ]

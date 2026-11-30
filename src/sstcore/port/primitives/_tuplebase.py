@@ -51,7 +51,8 @@ def is_tuplebased(target: object, /) -> _typing.TypeIs[TupleBase]:
 
 
 def is_tuplebase_cls(target: object, /) -> _typing.TypeIs[type[TupleBase]]:
-    _origin = _z.unpack_types(target)  # WARN: hashable?
+    _origin = _typing.get_origin(target) or target
+    # _origin = _z.unpack_types(target)  # CHECK:
     return isinstance(_origin, type) and issubclass(_origin, TupleBase)
 
 
@@ -110,6 +111,7 @@ class TupleBase(_TupleFormat):
         if len(args) == 1 and not kwargs and isinstance(args[0], cls):
             return args[0]
 
+        print(f"{_tuple_schema(cls)=}")
         _fields, _defaults, _annotations = _tuple_schema(cls)
 
         if (n_a := len(args)) > (n_f := len(_fields)):
@@ -122,6 +124,7 @@ class TupleBase(_TupleFormat):
 
         _missing = [f for f, v in zip(_fields, resolved) if v is VOID]  # noqa:B905
         if _missing or _tasks.pending:
+            # NEXT:
             raise TypeError(f"{_fn(cls)} failed! {_missing=} [{_tasks}]")
 
         return cls(*resolved)
@@ -189,11 +192,11 @@ def _extract_kwargs(fields: _T.StrTuple, bound: _T.StrDict, kwargs: _T.StrDict):
     pending: _T.StrDict = {}
     for field_name, field_value in kwargs.items():
         if field_name in fields:
-            pending[field_name] = field_value
-        else:
             if field_name in bound:
                 raise TypeError(f"Got multiple values for field {field_name!r}")
             bound[field_name] = field_value
+        else:
+            pending[field_name] = field_value
     return pending
 
 
