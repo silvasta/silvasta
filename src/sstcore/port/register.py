@@ -42,7 +42,6 @@ class VaultRegister[Item, Vault: _RT.Vault, K: _t.Hashable = Any](Protocol):
 
     vault: Vault
     policy: VaultPolicy
-    ident: _RT.Ident[Item]
 
     def add(self, data: Item | Vault, /) -> Vault:
         """Extend vault by Items, get removed files back"""

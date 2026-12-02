@@ -62,7 +62,7 @@ class SstError(Exception):
     __str__ = Exception.__str__  # avoid 'KeyError.__str__ brackets'
 
     def __repr__(self) -> str:
-        return f"{self.name}[({self.params!r})]"
+        return f"{self.name}[({self.params!r})]"  # NEXT: check format_spec
 
     @_typing.overload
     @classmethod
@@ -204,6 +204,16 @@ def _raiser_prefix(raiser: type, /) -> str:
     return raiser.__name__.removesuffix("Raiser")
 
 
+# NEXT: check how this looks
+def _clean_middle(custom: type[SstError], owner: type, /) -> str:
+    """Return owner prefix unless the custom error stem already includes it"""
+    prefix: str = _raiser_prefix(owner)
+    stem: str = _error_stem(custom)
+    if not prefix or prefix.casefold() in stem.casefold():
+        return ""
+    return prefix
+
+
 #  LINE: -- Input, Alias and Definitions -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
@@ -219,7 +229,7 @@ class _WeaveInput(_ErrorNameInput, total=False):
 type _ErrorWeaver[
     SE: SstError,
     BE: Exception,
-] = Callable[[type[BE]], type[_MixedError[SE, BE]]]
+] = Callable[[MayNotCls[BE]], type[_MixedError[SE, BE]]]
 
 
 type _WovenError[SE: SstError, BE: Exception] = SE & BE  # ty:ignore
@@ -245,7 +255,7 @@ class RaiserField[**P, SE: SstError = SstError, BE: Exception = Exception]:
 
     _default_error: type[SstError] = SstError
 
-    class _Extras(_typing.TypedDict):
+    class _Extras(_typing.TypedDict):  # TODO:
         processor: MayNot[Callable[P, Any]]
         sst_error: MayNotCls[SE]
 
@@ -308,11 +318,13 @@ class RaiserField[**P, SE: SstError = SstError, BE: Exception = Exception]:
         self.name: str = name
 
         def _weave_with_owner_data(
-            error: type[BE], /
+            error: MayNotCls[BE],  # CHECK: when useful?
+            /,
         ) -> type[_MixedError[SE, BE]]:
             return self.sst_error.weave(
                 builtin=error,
-                middle=owner.__name__,
+                # middle=owner.__name__,#NEXT: confirm
+                middle=_clean_middle(self.sst_error, owner),
                 module=owner.__module__,
             )
 

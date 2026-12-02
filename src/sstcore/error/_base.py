@@ -15,25 +15,13 @@ from ..brick.color.box import Colors
 from ..port.color import Color
 from ..port.event._param import FrameSpec
 from ..port.event.dto import _ET, LogDTO, PanelDTO
-from ..port.raising import Raiser, SstError
+from ..port.raising import SstError
 
 c = Colors()
 
 
-class _SstError(Exception):  # REMOVE: copy to remember
-    """Match and Catch all Errors below Global DependencyLevel[2]"""
-
-    @classmethod  # STRATEGY: do this latest in sstcore.error.SstError!
-    def panic(cls, reason: Raiser): ...  # TASK: figure out how to apply Raiser
-
-
 class SstCoreError(SstError):
     """Define the View and Behaviour of Custom Errors"""
-
-    # def __init__(self, *args: Any, **kwargs: Any) -> None:
-    #     """Store Kwargs as builtins.Exception forced handles Args"""
-    #     self.kwargs: dict = kwargs
-    #     super().__init__(*args)
 
     def __log__(self) -> LogDTO:
         """Provide Structured Data for Log"""
@@ -54,14 +42,14 @@ class SstCoreError(SstError):
 
         lines: list[_ET.CliSpec] = [
             f"{c.r(self.name)} {self.summary()}",  # ignore empty space
-            f"{c.c('args')}    {self.params.args or 'nothing attached'}",
-            f"{c.c('kwargs')}  {self.params.kwargs or 'nothing attached'}",
+            f"{c.c('args')}    {f'{self.params.args:b}' or 'nothing attached'}",
+            # NEXT: check format specs
+            f"{c.c('kwargs')}  {f'{self.params.kwargs:b}' or 'nothing attached'}",
             *("" if self._causing_error else []),  # \newline or nothing
             *(self._causing_error if self._causing_error else []),
         ]
 
-        # NEXT: use DtoFactory
-        return PanelDTO(
+        return PanelDTO(  # NEXT: use DtoFactory
             content=tuple(self._modify_scroll(lines)),
             frame=FrameSpec(topic=self.__rich__(), topic_color=Color.RED),
         )

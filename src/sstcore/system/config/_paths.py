@@ -6,13 +6,12 @@ Compose and Ensure Paths independent of system or location
                                                        DependencyLevel[1]
 """
 
-from typing import Any
-
 __all__: list[str] = [
     "SstPaths",
 ]
 
 from pathlib import Path
+from typing import Any
 from typing import Unpack as _U  # noqa:N814
 
 from ...port.config import Defaults, Homes, Names, Paths
@@ -20,23 +19,17 @@ from ...port.link import portlink
 from ...util.path import ModuleTypes
 from ...util.path.guard import ModuleGuard, PathGuard
 from ._defaults import SstDefaults
-from ._homes import HomeSetup, SstHomes
 from ._names import SstNames
 
 ModuleGuard.Path.parse("my.path:Attr")
 
 
 @portlink(Paths)
-class SstPaths:
-    def __init__(
-        self,
-        defaults: Defaults | None = None,
-        names: Names | None = None,
-        homes: Homes | None = None,
-    ):  # LATER: Fields!!
-        self._defaults: Defaults = defaults or SstDefaults()
-        self._names: Names = names or SstNames()
-        self.homes: Homes = homes or SstHomes.from_setup(HomeSetup.GLOBAL)
+class SstPaths[D: Defaults = SstDefaults, N: Names = SstNames]:
+    def __init__(self, defaults: D, names: N, homes: Homes):
+        self._defaults: D = defaults
+        self._names: N = names
+        self.homes: Homes = homes
 
     @PathGuard.Dir
     def project_root(self) -> Path:

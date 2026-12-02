@@ -24,7 +24,7 @@ from typing import Protocol, Unpack
 
 from ..port.config import Config, Defaults, Names, Paths, Settings
 from ..port.event import BusRegistration, EventBus
-from ..port.event.emit import Emit, Emitting, Log
+from ..port.event.emit import Emit, LogEmit
 from ..port.event.name import EventName
 from ..port.link import portlink
 from ..port.printer import Print
@@ -106,45 +106,38 @@ class _SystemMixing(Protocol):
     @property
     def config(self) -> Config: ...
     @property
-    def emitter(self) -> Emit: ...
-    @property
     def print(self) -> Print: ...
     @property
-    def emit(self) -> Emitting: ...
+    def emit(self) -> Emit: ...
     @property
-    def log(self) -> Log: ...
+    def log(self) -> LogEmit: ...
 
 
 @portlink(_SystemMixing)
 class SystemMixin[C: Config = Config, E: Emit = Emit]:
     """Exfiltrate and Provide the Core Tools of the System"""
 
-    def __init__(self, system: CliSystem[C, E]) -> None:
+    def __init__(
+        self,
+        system: CliSystem[C, E],
+        event: EventName,  # TODO: EventPattern
+        sender: str = "",
+        /,
+    ):
         self.system: CliSystem[C, E] = system
+        self.log: LogEmit = self.emit.make(
+            event=event,
+            sender=sender or type(self).__name__,
+        )
 
     @property
     def config(self) -> C:
         return self.system.config
 
     @property
-    def emitter(self) -> E:
+    def emit(self) -> E:
         return self.system.emitter
 
     @property
     def print(self) -> Print:
         return self.system.printer
-
-    def emit(self, event: EventName, sender: str, **payload) -> None:
-        return self.emitter(event, sender=sender, **payload)
-
-    def log(
-        self,
-        message: str,
-        /,
-        *,
-        event: EventName,
-        sender: str,
-        level: str = "INFO",
-        **extra,
-    ) -> None:  # TODO: fix order, message??
-        return self.emitter.log(event, sender, message, level=level, **extra)

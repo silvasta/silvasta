@@ -73,7 +73,7 @@ class FileRegister(Protocol):
     def files(self) -> list[File]:
         """Provide alias for registry.items"""
 
-    def _create_local_file(self, *_, **__) -> File:
+    def _create_local_file(self, path: Path, /) -> File:
         """Subhook for derived Registry: File Constructor"""
 
     def ensure_path(self, path: Path, /) -> Path:
@@ -165,7 +165,7 @@ class ScanFiles[FileT: File](
     ScanRegister,
     QueryRegister,
     FileRegister,
-    ListRegister[File],
+    ListRegister[File],  # CHECK: without __iter__
     Protocol,
 ): ...
 
@@ -178,6 +178,6 @@ class Files(
     ScanRegister,
     QueryRegister,
     FileRegister,
-    ListRegister[File],
+    ListRegister[File],  # CHECK: without __iter_
     Protocol,
 ): ...

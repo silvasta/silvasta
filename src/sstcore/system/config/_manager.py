@@ -27,16 +27,8 @@ from loguru import logger
 
 from ...brick.reflect import clsname
 from ...brick.time import day_count
-from ...port.config import (
-    Config,
-    Defaults,
-    Homes,
-    LogData,
-    Names,
-    Paths,
-    ProjectInformation,
-    Settings,
-)
+from ...port import config as _sstport
+from ...port.config import LogData, ProjectInformation
 from ...port.link import portlink
 from ...port.system import ConfigInput, ConfigSpec
 from ...util.log import LogParam, setup_logging
@@ -48,12 +40,12 @@ from ._paths import SstPaths
 from ._settings import SstSettings
 
 
-@portlink(Config)
+@portlink(_sstport.Config)
 class ConfigManager[
-    D: Defaults = SstDefaults,
-    N: Names = SstNames,
-    P: Paths = SstPaths,
-    S: Settings = SstSettings,
+    D: _sstport.Defaults = SstDefaults,
+    N: _sstport.Names = SstNames,
+    P: _sstport.Paths = SstPaths,
+    S: _sstport.Settings = SstSettings,
 ]:
     def __init__(self, settings: S, paths: P, info: ProjectInfo):
         self._starttime: datetime = datetime.now(UTC)
@@ -69,7 +61,7 @@ class ConfigManager[
         spec: ConfigSpec[D, N] = ConfigSpec(**data)
 
         info: ProjectInformation = ProjectInfo.collect(spec.project_name)
-        homes: Homes = SstHomes.from_setup(
+        homes: _sstport.Homes = SstHomes.from_setup(
             spec.home_setup, spec.project_root, info.name
         )
 

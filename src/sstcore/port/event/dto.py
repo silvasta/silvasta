@@ -23,6 +23,7 @@ import dataclasses as _dc
 import typing as _typing
 from collections.abc import Callable as _Callable
 from collections.abc import Mapping, MutableMapping
+from typing import Self
 from typing import Unpack as _Unpack
 
 from loguru import logger as _logger
@@ -106,6 +107,10 @@ class CliDTO[Content = _ET.Content](EventDTO, name="cli", kw_only=False):
     content: Content
     color: _Color = _Color.AZURE  # Main Color
     infos: _ET.Map = _dc.field(default_factory=dict)
+
+    def __cli__(self) -> Self:
+        """Allow for easy Stacking"""
+        return self
 
 
 #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --

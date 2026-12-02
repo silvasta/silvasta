@@ -69,6 +69,11 @@ class _GhostBaseEradicator:
         """The Trick: Empty tuple in __mro_entries__ eradicates the Ghost"""
         return ()
 
+    # def __class_setitem__(cls, *args, **kwargs): ...
+    def __getitem__(self, *args, **kwargs): ...
+    def __setitem__(self, *args, **kwargs):
+        """Swallow Type Parametrization"""
+
 
 Ghost = _GhostBaseEradicator()
 

@@ -24,7 +24,8 @@ _EXPLAIN_FLAGS: frozenset[str] = frozenset("bivnte")
 #  LINE: -- Format -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class _TupleFormat: ...
+class _TupleFormat:
+    """Announce Format for TupleBase"""
 
 
 def tuple_format(self, spec: str, /) -> str:
@@ -52,7 +53,7 @@ def tuple_format(self, spec: str, /) -> str:
     return body if parsed.bare else _format_box(self, parsed.icon_only, body)
 
 
-def _tuple_format(self: Any, spec: str, /) -> str:
+def _maybe_next_tuple_format(self: Any, spec: str, /) -> str:
     # CHECK: new approach
     valid_flags: frozenset[str] = getattr(self, "format_flags", _VALID_FLAGS)
     parsed: SpecParse = SpecParse.read(spec, valid=valid_flags)

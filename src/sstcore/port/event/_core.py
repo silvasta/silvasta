@@ -46,7 +46,12 @@ class EventBus(Protocol):
     def wire(self, emit: Callable) -> None:  # NEXT: improve  emit
         """Fire an Event to all global and event-specific subscribers"""
 
-    def subscribe(self, handler: EventHandling, pattern: EventPattern) -> None:
+    def subscribe(
+        self,
+        handler: EventHandling,
+        /,
+        pattern: EventPattern | None = None,
+    ) -> None:
         """Attach handler as subscriber to specific event"""
 
     def subscribe_all(self, handler: EventHandling) -> None:

@@ -114,6 +114,7 @@ class HeaderPrinting(Protocol):
     def __call__(
         self,
         title: str,
+        /,
         *content: Any,
         **kw: _U[_p.HeaderPresetInput],
     ) -> dto.PanelDTO: ...
@@ -124,6 +125,7 @@ class DipPrinting(Protocol):
         self,
         head: str,
         text: str,
+        /,
         *content: Any,
         color: ColorArg = ...,
         **kw: _U[_p.StatusInput],
@@ -133,6 +135,7 @@ class DipPrinting(Protocol):
         self,
         head: str,
         text: str,
+        /,
         *content: Any,
         **kw: _U[_p.StatusInput],
     ) -> dto.PanelDTO: ...
@@ -140,6 +143,7 @@ class DipPrinting(Protocol):
         self,
         head: str,
         text: str,
+        /,
         *content: Any,
         **kw: _U[_p.StatusInput],
     ) -> dto.PanelDTO: ...
@@ -147,6 +151,7 @@ class DipPrinting(Protocol):
         self,
         head: str,
         text: str,
+        /,
         *content: Any,
         **kw: _U[_p.StatusInput],
     ) -> dto.PanelDTO: ...
@@ -154,6 +159,7 @@ class DipPrinting(Protocol):
         self,
         head: str,
         text: str,
+        /,
         *content: Any,
         **kw: _U[_p.StatusInput],
     ) -> dto.PanelDTO: ...
@@ -161,6 +167,7 @@ class DipPrinting(Protocol):
         self,
         head: str,
         text: str,
+        /,
         *content: Any,
         **kw: _U[_p.StatusInput],
     ) -> dto.PanelDTO: ...
