@@ -53,8 +53,8 @@ class File(Protocol):
     def path(self) -> Path:
         """Locate the File inside Local Dir (depending on purpose, global)"""
 
-    def confirm_local_status(self, root_dir: Path) -> bool:
-        """Compose global path and check if your File is still there"""
+    def confirm(self, root_dir: Path, /) -> bool:
+        """Check Local Status of File for resolved Path"""
 
 
 class FileFiltering[FileT: File](Filter[str, FileT], Protocol):
@@ -73,57 +73,54 @@ class FileRegister(Protocol):
     def files(self) -> list[File]:
         """Provide alias for registry.items"""
 
-    def ensure_path(self, path: Path) -> Path:
+    def _create_local_file(self, *_, **__) -> File:
+        """Subhook for derived Registry: File Constructor"""
+
+    def ensure_path(self, path: Path, /) -> Path:
         """Confirm path exists and is inside root_dir"""
 
-    def relative_to_root(self, path: Path, strict: bool = True) -> Path:
-        """Calculate Relative Path to Root (ignore if already relative)"""
-
-    def attach_from_path(self, path, strict=True) -> File:
-        """Attach File that is already inside root_dir"""
-
-    def create_local_file(self, path: Path, *, strict=True) -> File:
+    def create_local_file(self, path: Path, /, *, strict: bool = True) -> File:
         """Ensure valid File ready to attach is created"""
 
-    def _create_local_file(self, *_args, **_kwargs) -> File:
-        """Subhook for derived Registry: File Constructor"""
+    def attach_from_path(self, path: Path, /, *, strict: bool = True) -> File:
+        """Attach File that is already inside root_dir"""
+
+    def relative_to_root(self, path: Path, /, *, strict: bool = True) -> Path:
+        """Calculate Relative Path to Root (ignore if already relative)"""
+
+    def resolve(self, file: File | Path, /) -> Path:
+        """Ensure Path (of File) is inside root_dir and provide full disk path"""
 
 
 class QueryRegister(Protocol):
     """Govern Files in Registry and on Disk"""
 
-    def paths(self, resolve=False) -> set[Path]:
-        """List all Local Paths inside Local Dir, resolve to global Path"""
-
-    def resolve(self, file: File) -> Path:
-        """Compose Root Dir of Registry and Local Path of File"""
-
     @property
     def names(self) -> list[str]:
         """Collect all file names (inkl. suffix)"""
 
-    def by_name(self, name: str) -> list[File]:
-        """Filter by filenames"""
+    def paths(self, resolve: bool = False) -> set[Path]:
+        """List all Local Paths inside Local Dir, resolve to global Path"""
 
-    def confirmed(self, local_dir: Path | None = None) -> list[File]:
+    def by_name(self, name: str, /) -> list[File]:
+        """Filter by Name"""
+
+    def by_path(self, path: Path, /) -> list[File]:
+        """Filter by Path"""
+
+    def confirmed(self, local_dir: Path | None = None, /) -> list[File]:
         """Check Status on Disk and provide confirmed Files"""
 
-    def unconfirmed(self, local_dir: Path | None = None) -> list[File]:
+    def unconfirmed(self, local_dir: Path | None = None, /) -> list[File]:
         """Check Status on Disk and provide unconfirmed Files"""
 
 
 class ScanRegister(Protocol):
     """Scanner / tree / reload logic (Scan). Prepares for SyncModes."""
 
-    # TODO: Scanner as Field (same for Filter)
-    # scanner: FolderScanning
-    # filter: PathFiltering
-    @property
-    def scanner(self) -> FolderScanning: ...
-    @property
-    def filter(self) -> PathFiltering: ...
-    # def setup_scanner(self, path_filter: PathFiltering) -> FolderScanning: ...
-    # def get_scanner(self) -> FolderScanning: ...
+    scanner: FolderScanning
+    filter: PathFiltering
+
     def scan_local_dir(self) -> list[Path]: ...
     def walk_from_root(self) -> Iterator[Path]: ...
     @classmethod

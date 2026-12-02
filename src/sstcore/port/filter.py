@@ -22,7 +22,7 @@ __all__: list[str] = [
     "FilterArgs",
 ]
 
-from collections.abc import Set
+from collections.abc import Iterable, Set
 from enum import IntEnum, auto
 from pathlib import Path
 from typing import Protocol, Self, overload
@@ -70,9 +70,15 @@ class Filter[SetType, TargetType](FilterSpec, Protocol):
         """Run validation logic -> override for custom behaviour"""
 
     @overload
+    def __call__(self, target: TargetType) -> bool: ...
+    @overload
     def __call__(self, target: list[TargetType]) -> list[TargetType]: ...
     @overload
-    def __call__(self, target: TargetType) -> bool: ...
+    def __call__(self, target: set[TargetType]) -> set[TargetType]: ...
+    @overload
+    def __call__(
+        self, target: Iterable[TargetType]
+    ) -> Iterable[TargetType]: ...
     def __call__(
         self, target: TargetType | list[TargetType]
     ) -> bool | list[TargetType]:

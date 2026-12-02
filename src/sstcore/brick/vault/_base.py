@@ -20,12 +20,16 @@ from ..field import PolicyField
 from ._access import VaultAccess
 
 
+def ident[I](item: I) -> Any:
+    return item
+
+
 @portlink(Register)
 class BaseVault[Item, V: _RT.Vault, K: Hashable](VaultAccess[Item, V, K]):
     """Establish the port definition for further specification"""
 
     policy: PolicyField[VaultPolicy] = PolicyField(VaultPolicy)
-    ident: StrategyField = StrategyField(lambda item: item)
+    ident: StrategyField[[Item], K] = StrategyField(ident, bind_to_self=False)
 
     def __init__(
         self,
@@ -41,7 +45,10 @@ class BaseVault[Item, V: _RT.Vault, K: Hashable](VaultAccess[Item, V, K]):
             self.policy: VaultPolicy = policy
         self.vault: V = self._as_vault(initial)
 
-    def add(self, data: Item | V) -> V:
+    def add(
+        self,
+        data: Item | V,
+    ) -> V:
         incoming: V = self._as_vault(data)
         collisions: V = self._collisions(incoming)
         if not collisions:
@@ -64,7 +71,7 @@ class BaseVault[Item, V: _RT.Vault, K: Hashable](VaultAccess[Item, V, K]):
             case _:
                 raise TypeError(f"Unsupported policy: {self.policy!r}")
 
-    def clear(self, query: _RT.Selector[Item] | None = None) -> V:
+    def clear(self, query: _RT.Selector[Item] | None = None, /) -> V:
         if query is None:
             displaced, self.vault = self.vault, self._empty()
             return displaced
@@ -72,7 +79,7 @@ class BaseVault[Item, V: _RT.Vault, K: Hashable](VaultAccess[Item, V, K]):
         self.vault, _ = self._subtract(self.vault, displaced)
         return displaced
 
-    def find(self, query: _RT.Selector[Item]) -> V:
+    def find(self, query: _RT.Selector[Item], /) -> V:
         q: Any = query
         match q:
             case int() as idx if not isinstance(idx, bool):
@@ -86,7 +93,7 @@ class BaseVault[Item, V: _RT.Vault, K: Hashable](VaultAccess[Item, V, K]):
             case _:
                 raise TypeError(f"Unsupported: {type(query).__name__}")
 
-    def count(self, query: _RT.Selector[Item]) -> int:
+    def count(self, query: _RT.Selector[Item], /) -> int:
         return len(self.find(query))
 
     def __len__(self) -> int:

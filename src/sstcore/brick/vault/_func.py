@@ -6,12 +6,11 @@ Mixin for Functor Registries (FuncRegister)
                          DependencyLevel.sstcore.brick.vault[1.2.0]
 """
 
-from copy import replace
-
 __all__: list[str] = [
     "FuncVault",
 ]
 
+import copy
 from collections.abc import Callable
 from typing import Any
 
@@ -29,7 +28,7 @@ class FuncVault[Item: Functorial]:
         self._emit = emit
         for functor in self:
             functor._emit = (
-                replace(emit, sender=emit.sender or functor.__name__)  # ty:ignore
+                copy.replace(emit, sender=emit.sender or functor.__name__)  # ty:ignore
                 if isinstance(emit, LogEmit)
                 else emit
             )

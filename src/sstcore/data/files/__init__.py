@@ -6,30 +6,23 @@ Provide Tools for FileS ystem Operations
 
 __all__: list[str] = [
     "SstFile",
-    #
+    # Concrete / Ready-to-use Bases
     "SstFiles",
-    "QueryRegisterMixin",
-    "SstFileFilter",
-    "FileScanMixin",
+    "SstFileModel",
+    # Core & Bridge Mixins
+    "SstFilesCore",
+    "FilesModelMixin",
     "FileSyncMixin",
-    "SstFileRegistry",
+    "FileScanMixin",
+    "FileQueryMixin",
+    "FileQueryRegistry",
+    "FileRegistry",
 ]
 
-# TASK: ListRegister/Vault changed heavily
-# - adapt to new setup and methods
-# - think about wiring with pydantic
-# - Composition: where, how, Builder?
 
-from ._base import SstFiles
+from ._base import FileRegistry
+from ._compose import FilesModelMixin, SstFileModel, SstFiles, SstFilesCore
 from ._file import SstFile
-from ._query import FileQueryRegistry
+from ._query import FileQueryMixin
 from ._scan import FileScanMixin
 from ._sync import FileSyncMixin
-
-
-class SstFileRegistry(
-    FileSyncMixin,
-    FileScanMixin,
-    FileQueryRegistry,
-    SstFiles,
-): ...

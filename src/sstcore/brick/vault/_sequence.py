@@ -4,6 +4,8 @@ Sequential Registry - Tuple, List, ...
                          DependencyLevel.sstcore.brick.vault[1.2.3]
 """
 
+from collections import Counter
+
 __all__: list[str] = [
     "Sequential",
     "ListVault",
@@ -42,14 +44,15 @@ class Sequential[Item, V: Sequence, K: Hashable](BaseVault[Item, V, K]):
         return self._ctor([*vault, *incoming])
 
     def _subtract(self, vault: V, targets: V) -> tuple[V, V]:
-        wanted: list[Any] = [self._item_id(x) for x in targets]
+        """O(N + M) subtraction for large Path batches"""
+        wanted: Counter[K] = Counter(self._item_id(x) for x in targets)
         keep: list[Item] = []
         removed: list[Item] = []
         for item in vault:
-            iid: Any = self._item_id(item)
-            if iid in wanted:
+            iid: K = self._item_id(item)
+            if wanted[iid] > 0:
                 removed.append(item)
-                wanted.remove(iid)
+                wanted[iid] -= 1
             else:
                 keep.append(item)
         return self._ctor(keep), self._ctor(removed)
@@ -76,6 +79,11 @@ class Sequential[Item, V: Sequence, K: Hashable](BaseVault[Item, V, K]):
         return found[0]
 
     def _box_key(self, key: K) -> V:
+        # WARN: self for pydantic? crashes maybe self._gather
+        # IDEA: use self._iter_items?
+        # return self._ctor(
+        #     x for x in self._iter_items() if self._item_id(x) == key
+        # )
         return self._ctor(x for x in self if self._item_id(x) == key)
 
     def _box_index(self, idx: int) -> V:

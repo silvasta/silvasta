@@ -44,16 +44,16 @@ class Register[Item, Vault: _RT.Vault](Protocol):
     policy: VaultPolicy
     ident: _RT.Ident[Item]
 
-    def add(self, data: Item | Vault) -> Vault:
+    def add(self, data: Item | Vault, /) -> Vault:
         """Extend vault by Items, get removed files back"""
 
-    def clear(self, query: _RT.Selector[Item] | None = None) -> Vault:
+    def clear(self, query: _RT.Selector[Item] | None = None, /) -> Vault:
         """Remove all Items or remove filtered  by identifier"""
 
-    def find(self, query: _RT.Selector[Item]) -> Vault:
+    def find(self, query: _RT.Selector[Item], /) -> Vault:
         """Provide 0..N items that match the item identifier"""
 
-    def count(self, query: _RT.Selector[Item]) -> int:
+    def count(self, query: _RT.Selector[Item], /) -> int:
         """How many items match the item identifier?"""
 
     @overload
