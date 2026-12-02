@@ -1,7 +1,7 @@
 """
 The Operators to Set and Get items from the Vault
 
-                         DependencyLevel.sstcore.brick.vault[1.2.1]
+                         DependencyLevel.sstcore.brick.vault[1.2:1]
 """
 
 __all__: list[str] = [
@@ -24,10 +24,10 @@ class VaultReader[Item, V: _RT.Vault, K: Hashable](VaultContract[Item, V, K]):
     def __getitem__(self, query: int) -> Item: ...
     @overload
     def __getitem__(
-        self, query: slice | _RT.Predicate | tuple[Any, ...]
+        self, query: slice | _RT.Predicate[Item] | tuple[Any, ...]
     ) -> V: ...
     @overload
-    def __getitem__(self, query: str | Hashable) -> Item: ...
+    def __getitem__(self, query: K) -> Item: ...
 
     def __getitem__(self, query: _RT.Selector[Item]) -> Item | V:
         return self._dispatch_get(query)
@@ -52,10 +52,26 @@ class VaultReader[Item, V: _RT.Vault, K: Hashable](VaultContract[Item, V, K]):
             case _:
                 raise TypeError(f"Unsupported: {type(query).__name__}")
 
+    def _select_vault(self, query: Any) -> V:
+        """Dispatch any selector and always return a boxed Vault container V"""
+        match query:
+            case int() as idx if not isinstance(idx, bool):
+                return self._box_index(idx)  # changed (to _dispatch_get)
+            case slice() as sl:
+                return self._slice(sl)
+            case tuple() as keys:
+                return self._gather(keys)
+            case fn if callable(fn) and not isinstance(fn, type):
+                return self._where(fn)
+            case Hashable() as key:
+                return self._box_key(key)  # change (to _dispatch_get)
+            case _:
+                raise TypeError(f"Unsupported: {type(query).__name__}")
+
     def _gather(self, keys: tuple[Any, ...]) -> V:
         result: V = self._empty()
         for k in keys:
-            result: V = self._merge(result, self[k])  # TEST:
+            result: V = self._merge(result, self._select_vault(k))
         return result
 
 
@@ -98,8 +114,4 @@ class VaultWriter[Item, V: _RT.Vault, K: Hashable](VaultContract[Item, V, K]):
 class VaultAccess[Item, V: _RT.Vault, K: Hashable](
     VaultWriter[Item, V, K], VaultReader[Item, V, K]
 ):
-    def __str__(self):
-        return f"{type(self).__name__}[{len(self.vault)}]"
-
-    def __repr__(self):
-        return f"{self}[{self.vault}]"
+    """Combined read/write selector operators (dunder-safe for BaseModel MRO)"""

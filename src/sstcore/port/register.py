@@ -37,8 +37,8 @@ from .solid import PolicyEnum  # 1
 _RT = RegistryTypes
 
 
-class Register[Item, Vault: _RT.Vault](Protocol):
-    """Define the Shape of the General Register"""
+class VaultRegister[Item, Vault: _RT.Vault, K: _t.Hashable = Any](Protocol):
+    """Dunder-safe Vault protocol (e.g. Pydantic)"""
 
     vault: Vault
     policy: VaultPolicy
@@ -73,11 +73,17 @@ class Register[Item, Vault: _RT.Vault](Protocol):
     def __len__(self) -> int:
         """How many items are in the vault?"""
 
-    def __iter__(self) -> Iterator[Any]:
-        """Provide value of all items"""
-
     def __contains__(self, target: Item) -> bool:
         """Is the target item already member?"""
+
+
+class Register[Item, Vault: _RT.Vault, K: _t.Hashable = Any](
+    VaultRegister[Item, Vault, K], Protocol
+):
+    """Define the Shape of the General Iterable Register"""
+
+    def __iter__(self) -> Iterator[Any]:
+        """Provide values of all items"""
 
 
 class VaultPolicy(PolicyEnum):

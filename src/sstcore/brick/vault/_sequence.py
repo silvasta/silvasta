@@ -1,28 +1,38 @@
 """
 Sequential Registry - Tuple, List, ...
 
-                         DependencyLevel.sstcore.brick.vault[1.2.3]
+                         DependencyLevel.sstcore.brick.vault[1.2:3]
 """
 
-from collections import Counter
-
 __all__: list[str] = [
+    "SequentialCore",
     "Sequential",
+    "ListVaultCore",
     "ListVault",
+    "TupleVaultCore",
     "TupleVault",
 ]
 
 
+from collections import Counter
 from collections.abc import Hashable, Iterable, Iterator, Sequence
 from typing import Any
 
 from ...port.link import portlink
-from ...port.register import ListRegister, TupleRegister
+from ...port.register import (
+    ListRegister,
+    Register,
+    TupleRegister,
+    VaultRegister,
+)
 from ...port.register import RegistryTypes as _RT  # noqa:N814
-from ._base import BaseVault
+from ._base import BaseVault, VaultCore
 
 
-class Sequential[Item, V: Sequence, K: Hashable](BaseVault[Item, V, K]):
+@portlink(VaultRegister)
+class SequentialCore[Item, V: Sequence[Any], K: Hashable](
+    VaultCore[Item, V, K]
+):
     """Implement the Contract"""
 
     def _ctor(self, items: Iterable[Item], /) -> V:
@@ -58,7 +68,7 @@ class Sequential[Item, V: Sequence, K: Hashable](BaseVault[Item, V, K]):
         return self._ctor(keep), self._ctor(removed)
 
     def _collisions(self, incoming: V) -> V:
-        ids: set[Item] = {self._item_id(x) for x in incoming}
+        ids: set[K] = {self._item_id(x) for x in incoming}
         return self._ctor(x for x in self.vault if self._item_id(x) in ids)
 
     def _iter_items(self) -> Iterator[Item]:
@@ -73,23 +83,22 @@ class Sequential[Item, V: Sequence, K: Hashable](BaseVault[Item, V, K]):
         self.vault: V = self._ctor(items)
 
     def _key_item(self, key: K) -> Item:
-        found: list[Item] = [x for x in self if self._item_id(x) == key]
+        found: list[Item] = [
+            x for x in self._iter_items() if self._item_id(x) == key
+        ]
         if len(found) != 1:
             raise KeyError(key)
         return found[0]
 
     def _box_key(self, key: K) -> V:
-        # WARN: self for pydantic? crashes maybe self._gather
-        # IDEA: use self._iter_items?
-        # return self._ctor(
-        #     x for x in self._iter_items() if self._item_id(x) == key
-        # )
-        return self._ctor(x for x in self if self._item_id(x) == key)
+        return self._ctor(
+            x for x in self._iter_items() if self._item_id(x) == key
+        )
 
     def _box_index(self, idx: int) -> V:
         return self._ctor((self._index_item(idx),))
 
-    def _key_put(self, key: Any, item: Item) -> None:
+    def _key_put(self, key: K, item: Item) -> None:
         hits: list[int] = [
             i for i, x in enumerate(self.vault) if self._item_id(x) == key
         ]
@@ -109,13 +118,41 @@ class Sequential[Item, V: Sequence, K: Hashable](BaseVault[Item, V, K]):
         return self._ctor(x for x in self._iter_items() if fn(x))
 
 
-@portlink(ListRegister)
-class ListVault[Item, K: Hashable = Any](Sequential[Item, list[Item], K]):
-    def _ctor(self, items: Iterable[Item]) -> list[Item]:
+@portlink(Register)
+class Sequential[Item, V: Sequence[Any], K: Hashable](
+    SequentialCore[Item, V, K],
+    BaseVault[Item, V, K],
+):
+    """Plain-Python Sequential Vault"""
+
+
+@portlink(VaultRegister)
+class ListVaultCore[Item, K: Hashable = Any](
+    SequentialCore[Item, list[Item], K]
+):
+    def _ctor(self, items: Iterable[Item], /) -> list[Item]:
         return list(items)
 
 
-@portlink(TupleRegister)
-class TupleVault[Item, K: Hashable = Any](Sequential[Item, _RT.Tuple[Item], K]):
-    def _ctor(self, items: Iterable[Item]) -> _RT.Tuple[Item]:
+@portlink(ListRegister)
+class ListVault[Item, K: Hashable = Any](
+    ListVaultCore[Item, K],
+    Sequential[Item, list[Item], K],
+):
+    """Plain-Python List-backed Vault"""
+
+
+@portlink(VaultRegister)
+class TupleVaultCore[Item, K: Hashable = Any](
+    SequentialCore[Item, _RT.Tuple[Item], K]
+):
+    def _ctor(self, items: Iterable[Item], /) -> _RT.Tuple[Item]:
         return tuple(items)
+
+
+@portlink(TupleRegister)
+class TupleVault[Item, K: Hashable = Any](
+    TupleVaultCore[Item, K],
+    Sequential[Item, _RT.Tuple[Item], K],
+):
+    """Plain-Python Tuple-backed Vault"""
