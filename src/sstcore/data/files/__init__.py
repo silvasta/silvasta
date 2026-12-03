@@ -6,22 +6,21 @@ Provide Tools for FileS ystem Operations
 
 __all__: list[str] = [
     "SstFile",
-    # Concrete / Ready-to-use Bases
+    # ready-to-use Bases
     "SstFiles",
-    "SstFileModel",
-    # Core & Bridge Mixins
+    "BaseModelFiles",
+    # core and bridge mixins
     "SstFilesCore",
-    "FilesModelMixin",
+    "ModelFilesMixin",
     "FileSyncMixin",
     "FileScanMixin",
     "FileQueryMixin",
-    "FileQueryRegistry",
     "FileRegistry",
 ]
 
 
 from ._base import FileRegistry
-from ._compose import FilesModelMixin, SstFileModel, SstFiles, SstFilesCore
+from ._compose import BaseModelFiles, ModelFilesMixin, SstFiles, SstFilesCore
 from ._file import SstFile
 from ._query import FileQueryMixin
 from ._scan import FileScanMixin

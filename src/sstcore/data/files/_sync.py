@@ -34,7 +34,7 @@ _SyncBase = FileScanMixin if TYPE_CHECKING else Ghost
 class FileSyncMixin[FileT: File, K: Hashable = Path](_SyncBase[FileT, K]):
     """Execute File System Operations supported by PathGuard"""
 
-    mode: PathGuard.SyncMode = SyncMode.IGNORE  # LATER: PolicyField?
+    mode: SyncMode
 
     def mirror_from_path(
         self, source: PathS, mode: SyncMode = SyncMode.IGNORE
@@ -206,7 +206,7 @@ class FileSyncMixin[FileT: File, K: Hashable = Path](_SyncBase[FileT, K]):
             cloned.mode = self.mode
 
         cloned.policy = self.policy
-        cloned.ident = self.ident
+        cloned._item_id = self._item_id
         if (filter := self.__dict__.get("_filter")) is not None:
             cloned.filter = filter
         return cloned

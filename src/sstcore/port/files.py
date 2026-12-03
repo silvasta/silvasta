@@ -26,13 +26,13 @@ from typing import Protocol, Self
 from .filter import Filter, PathFiltering  # 4
 from .register import ListRegister  # 5
 from .scanner import FolderScanning  # 5
-from .solid import EnumMode
+from .solid import PolicyEnum
 from .tree import PathTree  # 0
 
 type PathS = Path | list[Path]  # IDEA: Sequence|Iterable?
 
 
-class SyncMode(EnumMode):
+class SyncMode(PolicyEnum):
     """Conflict Resolution Strategy for PathGuard File Transfers"""
 
     INCREMENT = auto()
@@ -178,6 +178,6 @@ class Files(
     ScanRegister,
     QueryRegister,
     FileRegister,
-    ListRegister[File],  # CHECK: without __iter_
+    ListRegister[File, Path],  # CHECK: without __iter_
     Protocol,
 ): ...

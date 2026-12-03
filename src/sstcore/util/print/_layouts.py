@@ -36,8 +36,6 @@ from ._functors import (
 class PrinterLayouts(PrinterBase):
     """Assemble DtoFactory, RenderHub, PrintFunctors and many Presets"""
 
-    # AI: this is the most important part in the final usage
-
     line = FunctorField(LinePrintFunctor)
     lines = FunctorField(LinePrintFunctor)
     box = FunctorField(BoxPrintFunctor)
@@ -50,9 +48,7 @@ class PrinterLayouts(PrinterBase):
         self.dto: DtoFactory = factory
         self.render = DtoRenderHub(colors=self.colors)
 
-    def panel(
-        self, *content: _ET.CliSpec, **kw: _U[_p.PanelInput]
-    ) -> dto.PanelDTO:
+    def panel(self, *content, **kw: _U[_p.PanelInput]) -> dto.PanelDTO:
         return self(self.dto.panel(*content, **kw))
 
     def md(

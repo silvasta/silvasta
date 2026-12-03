@@ -15,7 +15,7 @@ __all__: list[str] = [
 
 
 from collections import Counter
-from collections.abc import Hashable, Iterable, Iterator, Sequence
+from collections.abc import Hashable, Iterable, Iterator, Mapping, Sequence
 from typing import Any
 
 from ...port.link import portlink
@@ -41,14 +41,17 @@ class SequentialCore[Item, V: Sequence[Any], K: Hashable](
     def _empty(self) -> V:
         return self._ctor(())
 
+    def _is_atom(self, data: Any) -> bool:
+        return isinstance(data, (str, bytes, bytearray, Mapping)) or hasattr(
+            data, "__pydantic_fields__"
+        )
+
     def _as_vault(self, data: Any) -> V:
         if data is None:
             return self._empty()
-        if isinstance(data, (str, bytes)):
+        if self._is_atom(data) or not isinstance(data, Iterable):
             return self._ctor((self._normalize(data),))
-        if isinstance(data, Iterable):
-            return self._ctor(self._normalize(x) for x in data)
-        return self._ctor((self._normalize(data),))
+        return self._ctor(self._normalize(x) for x in data)
 
     def _merge(self, vault: V, incoming: V) -> V:
         return self._ctor([*vault, *incoming])

@@ -26,8 +26,6 @@ from collections.abc import Mapping, MutableMapping
 from typing import Self
 from typing import Unpack as _Unpack
 
-from loguru import logger as _logger
-
 from .._types import EventTypes as _ET  # noqa: N814
 from ..color import Color as _Color
 from ..structures import SpecBase as _SpecBase
@@ -55,8 +53,9 @@ class BaseEventDTO(_SpecBase):
     def __init_subclass__(cls, name: DtoNames, kw_only=True, **kwargs):
         super().__init_subclass__(**kwargs)
 
-        if replaced := cls._registry.get(name):
-            _logger.info(f"Replacing: {name=},{replaced=}")  # REMOVE:
+        # LATER: somehow log this silently?
+        # if replaced := cls._registry.get(name):
+        #     _logger.info(f"Replacing: {name=},{replaced=}")
 
         cls._registry[name] = cls
         cls.name = name
@@ -105,7 +104,7 @@ class CliDTO[Content = _ET.Content](EventDTO, name="cli", kw_only=False):
     """Root of the Cli Pipeline"""
 
     content: Content
-    color: _Color = _Color.AZURE  # Main Color
+    color: _Color = _Color.AZURE  # NEXT: turn text color to white!
     infos: _ET.Map = _dc.field(default_factory=dict)
 
     def __cli__(self) -> Self:

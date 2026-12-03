@@ -7,7 +7,7 @@ Nonething interesting to see here...
 - VOID: global sentinel created for public use
   - MayBe: VOID as bool(VOID) == True
   - MayNot: None as bool(None) == False
-  - May: short for May, VOID and None
+  - May: short for MayBeNot, VOID and None
 
 Sentinel:
 
@@ -69,10 +69,9 @@ class _GhostBaseEradicator:
         """The Trick: Empty tuple in __mro_entries__ eradicates the Ghost"""
         return ()
 
-    # def __class_setitem__(cls, *args, **kwargs): ...
-    def __getitem__(self, *args, **kwargs): ...
-    def __setitem__(self, *args, **kwargs):
+    def __getitem__(self, *args, **kwargs):
         """Swallow Type Parametrization"""
+        return self
 
 
 Ghost = _GhostBaseEradicator()
@@ -140,7 +139,7 @@ if __name__ == "__main__" or _TYPECHECKING and VOID:  # ty:ignore
 
         if _TYPECHECKING:
             # Show the type checker the next step
-            class _MediumStateMixin(EarlyMixin, BaseClass): ...
+            class _MediumStateMixin(IntermediateMixin, _EarlyStateMixin): ...
         else:
             _MediumStateMixin = Ghost  # noqa:N806
 

@@ -8,7 +8,7 @@ Compose Plain-Python and Pydantic File Registries from Shared Core
 __all__: list[str] = [
     "SstFilesCore",
     "SstFiles",
-    "FilesModelMixin",
+    "ModelFilesMixin",
     "BaseModelFiles",
 ]
 
@@ -18,8 +18,8 @@ from typing import Any
 
 from pydantic import AliasChoices, BaseModel, Field, field_validator
 
-from ...brick.field import PolicyField, StrategyField
-from ...brick.vault import ListVault, ListVaultCore
+from ...brick.field import PolicyField
+from ...brick.vault import ListVault
 from ...port.files import File, Files, SyncMode
 from ...port.filter import PathFiltering
 from ...port.link import portlink
@@ -32,7 +32,7 @@ from ._scan import FileScanMixin
 from ._sync import FileSyncMixin
 
 
-@portlink(Files)
+@portlink(Files)  # ty:ignore FIX:
 class SstFilesCore[FileT: File = SstFile, K: Hashable = Path](
     FileSyncMixin[FileT, K],
     FileScanMixin[FileT, K],
@@ -42,14 +42,16 @@ class SstFilesCore[FileT: File = SstFile, K: Hashable = Path](
     """Constructor-free, BaseModel-free composition of the full Files port"""
 
 
-@portlink(Files)
+@portlink(Files)  # ty:ignore FIX:
 class SstFiles[FileT: File = SstFile, K: Hashable = Path](
     SstFilesCore[FileT, K], ListVault[FileT, K]
 ):
     """Default Plain-Python Files Registry"""
 
+    mode: SyncMode = SyncMode.IGNORE
+
     def _create_local_file(self, path: Path, /) -> FileT:
-        return SstFile(path=path)
+        return SstFile(path=path)  # ty:ignore FIX:
 
     def __init__(
         self,
@@ -68,17 +70,17 @@ class SstFiles[FileT: File = SstFile, K: Hashable = Path](
         super().__init__(initial, ident=ident, policy=policy)
 
 
-class FilesModelMixin:
+class ModelFilesMixin:
     """Bridge ListVaultCore cleanly onto any Pydantic BaseModel"""
 
     policy = PolicyField(VaultPolicy)
-    ident = StrategyField(func=lambda item: item.path, bind_to_self=False)
+    # mode: SyncMode = SyncMode.IGNORE
 
     __init__ = BaseModel.__init__
 
     def __setattr__(self, name: str, value: Any) -> None:
-        private_attrs = getattr(self, "__pydantic_private__", None) or ()
-        if name.startswith("_") and name not in private_attrs:
+        _private_attrs = getattr(self, "__pydantic_private__", None) or ()
+        if name.startswith("_") and name not in _private_attrs:
             object.__setattr__(self, name, value)
             return
         super().__setattr__(name, value)
@@ -92,7 +94,9 @@ class FilesModelMixin:
 
 
 class BaseModelFiles[FileT: SstFile = SstFile, K: Hashable = Path](
-    FilesModelMixin, ListVaultCore[FileT, K], BaseModel
+    ModelFilesMixin,
+    BaseModel,
+    SstFilesCore[FileT, K],
 ):
     """Pydantic-backed Files Registry base with full ListVault + Register support"""
 
@@ -104,4 +108,4 @@ class BaseModelFiles[FileT: SstFile = SstFile, K: Hashable = Path](
     mode: SyncMode = SyncMode.IGNORE
 
     def _create_local_file(self, path: Path) -> FileT:
-        return SstFile(path=path)
+        return SstFile(path=path)  # ty:ignore FIX:

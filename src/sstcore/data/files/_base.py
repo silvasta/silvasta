@@ -26,7 +26,7 @@ class FileRegistry[FileT: File, K: Hashable = Path](ListVaultCore[FileT, K]):
 
     root_dir: Path  # NEXT:
 
-    ident = StrategyField(func=lambda item: item.path, bind_to_self=False)
+    _item_id = StrategyField(func=lambda item: item.path, bind_to_self=False)
 
     @property
     def files(self) -> list[FileT]:

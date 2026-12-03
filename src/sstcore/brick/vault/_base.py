@@ -30,7 +30,7 @@ class VaultCore[Item, V: _RT.Vault, K: Hashable](VaultAccess[Item, V, K]):
         incoming: V = self._as_vault(data)
         collisions: V = self._collisions(incoming)
         if not collisions:
-            self.vault = self._merge(self.vault, incoming)
+            self.vault: V = self._merge(self.vault, incoming)
             return self._empty()
 
         match self.policy:

@@ -98,7 +98,9 @@ class VaultPolicy(PolicyEnum):
 ### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
 
 
-class ListRegister[Item](Register[Item, _RT.List[Item]], Protocol):
+class ListRegister[Item, K: _t.Hashable = Any](
+    Register[Item, _RT.List[Item], K], Protocol
+):
     """Establish the Register with a List of Items"""
 
 

@@ -63,4 +63,8 @@ class FileQueryMixin[FileT: File, K: Hashable = Path](_QueryBase[FileT, K]):
     ) -> list[FileT]:
         """Provide Check for Existance / Non-Existance"""
         target_dir: Path = local_dir or self.root_dir
-        return [file for file in self if file.confirm(target_dir) is expected]
+        return [
+            file
+            for file in self._iter_items()
+            if file.confirm(target_dir) is expected
+        ]
