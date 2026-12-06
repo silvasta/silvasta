@@ -14,7 +14,16 @@ from pathlib import Path
 from typing import Any
 from typing import Unpack as _U  # noqa:N814
 
-from ...port.config import Defaults, Homes, Names, Paths
+from ...brick import reflect
+from ...forge.view import Rich, Str, view
+from ...forge.view.factory import dto_factory
+from ...port.config import (
+    Defaults,
+    Homes,
+    Names,
+    Paths,
+)
+from ...port.event.dto import CliDTO
 from ...port.link import portlink
 from ...util.path import ModuleTypes
 from ...util.path.guard import ModuleGuard, PathGuard
@@ -25,6 +34,7 @@ ModuleGuard.Path.parse("my.path:Attr")
 
 
 @portlink(Paths)
+@view(Rich.MODULE, Str.SHORT)
 class SstPaths[D: Defaults = SstDefaults, N: Names = SstNames]:
     def __init__(self, defaults: D, names: N, homes: Homes):
         self._defaults: D = defaults
@@ -72,6 +82,7 @@ class SstPaths[D: Defaults = SstDefaults, N: Names = SstNames]:
 
     def scanner_cache(self, root: Path | None = None, suffix=".db") -> Path:
         """Work around DiskCache Folder requirement..."""
+        print(f"{self.project_root=}")
         dir: Path = root or self.state_dir
         return dir / f"{self._names.scanner_cache_file}{suffix}"
 
@@ -116,3 +127,21 @@ class SstPaths[D: Defaults = SstDefaults, N: Names = SstNames]:
         stub_file: Path = stub_dir / "__init__.pyi"
 
         return PathGuard.backup(stub_file) if tkw.get("backup") else stub_file
+
+    def __cli__(self) -> CliDTO:
+        # LATER: selection of (active) Paths? PathTableDTO?
+        # TODO: fix self.homes, rendered flat
+        return dto_factory.panel(
+            reflect.cli(self.homes),
+            # TODO: this pattern to views
+            title=f"{self}",
+            topic=reflect.rich(self),
+        )
+
+    def __repr__(self) -> str:
+        # TODO: figure out which paths to print
+        return f"{self}[{self.homes!r}]"
+
+    # TODO:
+    # def __log__(self) -> LogDTO:
+    #     return dto_factory.log(f"Status of {self}", members=self._members())

@@ -104,7 +104,7 @@ class CliDTO[Content = _ET.Content](EventDTO, name="cli", kw_only=False):
     """Root of the Cli Pipeline"""
 
     content: Content
-    color: _Color = _Color.AZURE  # NEXT: turn text color to white!
+    # color: _Color | None = None  # CHECK:
     infos: _ET.Map = _dc.field(default_factory=dict)
 
     def __cli__(self) -> Self:
@@ -118,6 +118,7 @@ class CliDTO[Content = _ET.Content](EventDTO, name="cli", kw_only=False):
 class PanelDTO(CliDTO[_ET.Vec], name="panel"):
     """Store Spec to Render in Box"""
 
+    color: _Color = _Color.AZURE
     header: _p.HeaderSpec = _dc.field(default_factory=_p.HeaderSpec)
     frame: _p.FrameSpec = _dc.field(default_factory=_p.FrameSpec)
 
@@ -125,6 +126,7 @@ class PanelDTO(CliDTO[_ET.Vec], name="panel"):
 class MarkdownDTO(CliDTO[_ET.CliSpec], name="markdown"):
     """Store one Formatted Markdown SpecPoint"""
 
+    color: _Color = _Color.TEAL
     frame: _p.FrameSpec = _dc.field(default_factory=_p.FrameSpec)
     maxlen: int = 400
 
@@ -132,6 +134,7 @@ class MarkdownDTO(CliDTO[_ET.CliSpec], name="markdown"):
 class LineDTO(CliDTO[_ET.Vec], name="line"):
     """Store Lines for Sequential unboxed Rendering."""
 
+    color: _Color = _Color.GREEN
     header: _p.HeaderSpec = _dc.field(default_factory=_p.HeaderSpec)
     stat: _Callable[[_ET.Vec], str] | None = None
 
@@ -151,6 +154,7 @@ class TableDTO(CliDTO[_ET.Grid], name="table"):  # TODO: Input
     row_name | content  | content  | content  |
     """
 
+    color: _Color = _Color.GREEN
     col_names: _ET.Content[str] = _dc.field(default_factory=tuple)
     row_names: _ET.Content[str] = _dc.field(default_factory=tuple)
     corner: str = ""

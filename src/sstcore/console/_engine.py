@@ -68,7 +68,7 @@ class SafeTyper(typer.Typer):
             verbose: args.Verbose = False,
             quiet: args.Quiet = False,
             settings: args.SettingFile = None,
-            home: HomeSetup = self._default_home,
+            home: args.Home = self._default_home,
         ):
             """Route and provide CLI args for Main app"""
             if ctx.parent is None:
@@ -93,8 +93,9 @@ class SafeTyper(typer.Typer):
         self.system: CliSystem = loader(**cli_args)
         self._update_system_context(ctx)
 
-        if self.system.config.defaults.shield_typer:  # PARAM:
-            self.errors.use_default_shield()
+        # NEXT: activate
+        # if self.system.config.defaults.shield_typer:  # PARAM:
+        #     self.errors.use_default_shield()
 
         self.errors.wire(emit=self.system.emitter.make())
         # LATER: split quiet: scroll prints, subapps, general, ...

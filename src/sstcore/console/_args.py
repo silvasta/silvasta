@@ -50,6 +50,8 @@ from typing import Annotated, Any
 
 import typer
 
+from ..system.config import HomeSetup
+
 
 def enum_opt[EnumT: Enum](
     enum_class: type[EnumT], help_text: str = "", *flags: str
@@ -113,6 +115,11 @@ Verbose = Annotated[
 Quiet = Annotated[
     bool,
     flag_opt("Silence terminal outputs", "--quiet", "-q"),
+]
+
+Home = Annotated[
+    HomeSetup,
+    file_opt("Root of Home dirs", "--home", "-h"),
 ]
 
 

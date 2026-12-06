@@ -38,7 +38,7 @@ class ResetField[DefaultT](DeleteField):
 
 @portlink(attach.ValidDescriptor)
 class ValidField[FieldT](WriteField[FieldT]):
-    def validate(self, unit: object, value: FieldT) -> FieldT:
+    def validate(self, unit: object, value: FieldT, /) -> FieldT:
         """Finish the loop and return the value"""
         _ = unit
         return value

@@ -109,6 +109,7 @@ class TupleRegister[Item](Register[Item, _RT.Tuple[Item]], Protocol):
 
 
 class DictRegister[Item, K](Register[Item, _RT.Dict[K, Item]], Protocol):
+    # NEXT: add self.keys()
     """Establish the Register with a Dict of Items"""
 
 

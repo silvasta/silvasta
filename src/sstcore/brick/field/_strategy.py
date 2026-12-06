@@ -149,9 +149,7 @@ class StrategyField[**In, Out](CallableField[In, Out]):
                 self, unit, value=value, sig1=self.signature, sig2=candidate
             )
 
-    def validate(
-        self, unit: object, value: Callable[..., Any]
-    ) -> Callable[In, Out]:
+    def validate(self, unit: object, value: Callable, /) -> Callable[In, Out]:
         """Callable check, then LSP check against the class-level baseline."""
         value = super().validate(unit, value)
         self._guard_signature(unit, value)

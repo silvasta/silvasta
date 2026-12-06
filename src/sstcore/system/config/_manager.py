@@ -25,10 +25,13 @@ from typing import Self, Unpack
 from dotenv import load_dotenv
 from loguru import logger
 
-from ...brick.reflect import clsname
+from ...brick import reflect
 from ...brick.time import day_count
+from ...forge.view import Rich, Str, view
+from ...forge.view.factory import dto_factory
 from ...port import config as _sstport
 from ...port.config import LogData, ProjectInformation
+from ...port.event.dto import CliDTO, LogDTO
 from ...port.link import portlink
 from ...port.system import ConfigInput, ConfigSpec
 from ...util.log import LogParam, setup_logging
@@ -41,6 +44,7 @@ from ._settings import SstSettings
 
 
 @portlink(_sstport.Config)
+@view(Rich.MODULE, Str.SHORT)
 class ConfigManager[
     D: _sstport.Defaults = SstDefaults,
     N: _sstport.Names = SstNames,
@@ -125,9 +129,21 @@ class ConfigManager[
             raise ValueError(f"Missing {key=} in os.env despite loaded .env")
         return default
 
-    def __str__(self) -> str:  # TODO: apply utils.view
-        return clsname(self)
+    def __cli__(self) -> CliDTO:
+        _header_topic = reflect.rich(self)
+        return dto_factory.panel(
+            *self._members(),
+            title=f"{self}",
+            topic=reflect.rich(self),
+        )
 
-    def __repr__(self) -> str:  # TODO: apply utils.view
-        members: list = [self.settings, self.paths, self.defaults, self.names]
-        return f"{self}[{', '.join(clsname(m) for m in members)}]"
+    def _members(self):
+        return [self.defaults, self.names, self.paths, self.settings]
+
+    def __repr__(self) -> str:
+        # LATER: format spec  for mulitline and full repr/str of objects
+        return f"{self}[{', '.join(repr(m) for m in self._members())}]"
+
+    def __log__(self) -> LogDTO:
+        # TODO: this pattern to views
+        return dto_factory.log(f"Status of {self}", members=self._members())

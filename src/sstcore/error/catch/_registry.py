@@ -12,6 +12,7 @@ __all__: list[str] = [
 from collections.abc import Callable
 from typing import Any
 
+from ...brick.field import StrategyField
 from ...brick.reflect import objname
 from ...brick.vault import DictVault, FuncVault
 from ...port.link import portlink
@@ -35,7 +36,8 @@ class ErrorRegistry(
 
     """
 
-    def _item_id(self, item: ErrorHandler, /) -> type[Exception]:
+    @StrategyField(bind_to_self=True)
+    def _item_id(self, item: ErrorHandler, /) -> type[BaseException]:
         """Extract the exception class as the unique mapping key"""
 
         return item.error_type

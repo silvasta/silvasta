@@ -18,7 +18,7 @@ from ...port import attach
 from ...port.empty import MayNot
 from ...port.link import portlink
 from .. import reflect
-from ._base import DeleteField, ReadField
+from ._base import DeleteField, ReadField, ReadOnlyField
 from ._extend import ValidField
 
 type SelfBound[**In, Out] = Callable[Concatenate[Any, In], Out]
@@ -51,14 +51,6 @@ class FieldDecorator[**In, Out](
         self.bind_target_func(func)
         return self
 
-    # def __set__(self, unit: object, value: Callable[..., Any]) -> None:
-    #     # TEST:  helps, is that the solution?
-    #     self.write(unit, value)
-    #
-    # def write(self, unit: object, value: Callable[..., Any]) -> None:
-    #     # TEST: already helps, is that the solution?
-    #     super().write(unit, value)
-
     def bind_target_func(self, func: MaybeBound[In, Out]) -> None:
         """Install class-level callable: Entry point for decorator binding"""
         if not callable(func):
@@ -73,7 +65,8 @@ class FieldDecorator[**In, Out](
             self.public_name: str = reflect.funcname(func)
             self.private_name: str = f"_{self.public_name}"
 
-    def validate(self, unit: object, value: Callable) -> Callable[In, Out]:
+    def validate(self, unit: object, value: Callable, /) -> Callable[In, Out]:
+        # CHECK: split?
         if not callable(value):
             raise self.raiser.Function(self, unit, value=value)
 
@@ -81,25 +74,26 @@ class FieldDecorator[**In, Out](
 
 
 @portlink(attach.DecoDescriptor)
-class DecoratedField[**In, Out](
-    ReadField[Callable[In, Out]],
-    FieldDecorator[In, Out],
+class DecoratedField[RawT, OutT = RawT](
+    ReadOnlyField,  # FIX:
+    ReadField[OutT],
+    FieldDecorator[[Any], RawT],
 ):
     """FieldDecorator with ReadField for direct usage"""
 
-    def validate(
-        self, unit: object, value: Callable[In, Out]
-    ) -> Callable[In, Out]:
-        if self._has_val(unit):
-            raise self.raiser.WriteExists(self, unit, value=value)
-        return super().validate(unit, value)
+    target_func: SelfBound[[], RawT] | None  # CHECK:
 
-    def read(self, unit: object) -> Callable[In, Out]:
-        if not self._has_val(unit):
-            if self.target_func is None:
-                raise self.raiser.Function(self, unit, "Missing target_func")
-            self.write(unit, MethodType(self.target_func, unit))
-        return super().read(unit)
+    def _invoke(self, unit: object) -> RawT:
+        if self.target_func is None:
+            raise self.raiser.Function(self, unit, "Missing target_func")
+        return self.target_func(unit)  # CHECK:
+
+    def transform(self, _unit: object, raw: RawT, /) -> OutT:
+        """Override in subclasses to validate, cast, or ensure the result."""
+        return raw  # ty:ignore
+
+    def read(self, unit: object) -> OutT:
+        return self.transform(unit, self._invoke(unit))
 
 
 @portlink(attach.DecoDescriptor)

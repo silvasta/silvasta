@@ -120,13 +120,10 @@ def launch_log_monitor_1(file: args.LogFile = None):  # TODO: improveCLI hint
 def config_details_and_write(ctx: Context, write_config: args.Write = False):
     """Print config to Console, optional write new json settings"""
     config: Config = ctx.obj["config"]
+
     printer(config)
-    printer(config.settings)
-    printer(config.settings.file)
-    printer(f"str : {config.paths.homes}")
-    printer(f"repr: {config.paths.homes=}")
     printer(config.paths.homes)
-    printer(config.paths.homes.__rich__())
+    printer(config.settings.file)
 
     if write_config:
         config.save_settings()

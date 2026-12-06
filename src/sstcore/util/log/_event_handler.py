@@ -34,8 +34,9 @@ def handle_log_event(event: Event) -> None:
             event_name=event.name,
             sender=event.sender,
         ).warning(
-            "bus expected LogSerializable with log=... got {type}",
+            "Expected LogSerializable with log=... got {type}, {payload}",
             type=type(log_payload).__name__,
+            payload=log_payload,
         )
         return
 

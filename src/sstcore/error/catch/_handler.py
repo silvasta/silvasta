@@ -37,7 +37,7 @@ class ErrorHandler[Error: BaseException](SafeFunctor[[Error], None]):
         """Check whether this handler is responsible for the given exception."""
         return isinstance(error, self.error_type)
 
-    @StrategyField(bind_to_self=True)  # CHECK: when bind or not??
+    @StrategyField(bind_to_self=True)
     def _call(self, error: Error) -> None:
         self._emit(
             f"Unhandled {clsname(error)}: {error}",

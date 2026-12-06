@@ -95,7 +95,7 @@ class DecoDescriptor[**In, Out](Descriptor, _t.Protocol):
 
 
 class ValidDescriptor[T](WriteDescriptor[T], _t.Protocol):
-    def validate(self, unit: object, value: T) -> T:
+    def validate(self, unit: object, value: T, /) -> T:
         """Confirm the Value while attaching"""
 
 

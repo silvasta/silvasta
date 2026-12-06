@@ -78,12 +78,13 @@ class Bus:
         if spec.use_default_registration:
             bus.registry.add(list(DEFAULT_HANDLERS))
 
-        if spec.bus_registration:  # LATER: just inject prepared registry?
+        if spec.bus_registration:
             spec.bus_registration(bus)
 
         bus.emit(
             CoreEvent.BUS_READY,
             sender=f"{bus}",
-            log="EventBus setup complete",
+            message="EventBus setup complete",  # TODO: where to log?
+            # FIX: this expects LogSerializable: log="EventBus setup complete",
         )
         return bus

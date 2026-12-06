@@ -70,7 +70,7 @@ class XdgHomes(StrEnum):
 
 
 @portlink(Homes)
-@view(Cli.PATHSTAT, Str.MODULE, Log.DATA, Rich.MODULE)
+@view(Cli.PATHSTAT, Str.SHORT, Log.DATA, Rich.MODULE)
 @dataclass
 class HomeDirs:
     root: Path

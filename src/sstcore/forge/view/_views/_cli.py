@@ -24,13 +24,14 @@ from pathlib import Path
 
 from ....brick import reflect
 from ....brick.color import colorize
+from ....brick.color.box import Colors
 from ....brick.format import norm
-
-# from ....brick.reflect import scan
 from ....port.color import Color
 from ....port.event.dto import LineDTO, MarkdownDTO, PanelDTO, TableDTO
 from ..factory import TableViewDTO
 from ..factory import dto_factory as _factory
+
+_c = Colors()
 
 
 class MarkdownMixin:
@@ -145,11 +146,12 @@ class PathTabelMixin:
     def __cli__(self) -> TableDTO:
         return _factory.table.rows(
             {
-                name: ("✅" if path.exists() else "", self._format_path(path))
+                name: (
+                    _c.green("✅") if path.exists() else _c.red(""),
+                    self._format_path(path),
+                )
                 for name, path in self._panel_paths()
             },
-            # NEXT: figure out viz
             title=f"{self}",
-            # title=reflect.rich(self),
-            topic=f"{self}",
+            topic=reflect.rich(self),
         )
