@@ -19,6 +19,7 @@ from typing import Any, Self
 
 from ..empty import MayNot
 from ..modulepath import ModulePath
+from ..primitives._zero import _rich_colorize as _c
 from ._gate import GateRaiser, LazyMap, MapGate
 from ._loader import Loader, Loading
 
@@ -134,6 +135,9 @@ class EnumField[T]:
 
     def __str__(self):
         return f"{self._owner.__name__}.{self._name}"
+
+    def __rich__(self):
+        return f"{_c(self._owner.__name__)}.{_c(self._name, 'bold green')}"
 
     def _make_slot[E: Enum](self, owner: type[E]) -> EnumMemberMap[E, T]:
         return EnumMemberMap(

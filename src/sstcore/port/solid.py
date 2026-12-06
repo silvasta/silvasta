@@ -44,6 +44,7 @@ from .structures._enum import (
     EnumId,
     EnumRelation,
     EnumRepr,
+    # NEXT: IntView
     EnumStr,
     SstEnumMeta,
 )

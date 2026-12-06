@@ -23,11 +23,13 @@ __all__: list[str] = [
 ]
 
 
-from enum import Enum, EnumDict, EnumMeta
+from enum import Enum, EnumDict, EnumMeta, IntFlag
 from typing import Any, NamedTuple, Self
 
 from .._error import SstError
-from ._enumfield import EnumFieldMap
+from ..primitives import ExplainedTuple
+from ..primitives._format import SpecParse
+from ._enumfield import EnumField, EnumFieldMap
 from ._gate import GateRaiser
 
 type EnumId[EnumT: Enum] = EnumT | str | int
@@ -200,7 +202,41 @@ EnumStr = EnumStr2
 EnumRepr = EnumRepr1
 
 
+class ExplainedIntFlag(IntFlag):
+    """Base View and Formattings for IntFlags"""
+
+    explain: EnumField[ExplainedTuple] | ExplainedTuple
+
+    @property
+    def bits(self) -> str:
+        """Provide the Bit Representation (with Zeros and Ones)"""
+        return f"{self:0{len(type(self))}b}"
+
+    def __str__(self) -> str:
+        return f"{type(self).__name__}[{self.bits}]::{self.name}[{self.value}]"
+
+    def __rich__(self) -> Any:
+        return self.explain.__rich__()
+
+    def __format__(self, format_spec: str) -> str:
+        # MOVE: close to ExplainedTuple.__format__? at least somewhere hidden
+        match format_spec:
+            case "b":
+                return self.bits
+            case spec if SpecParse.accepts(spec):
+                return self.explain.__format__(spec)
+            case _:
+                if (
+                    any(c in format_spec for c in "<>^")
+                    and format_spec[-1] not in "bcdoxXn"
+                ):
+                    return format(str(self), format_spec)
+                return super().__format__(format_spec)
+
+
 if __name__ == "__main__":
+    #  IDEA: -- DTO Injection -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
     from dataclasses import dataclass
     from enum import Enum
     from typing import ClassVar, Protocol

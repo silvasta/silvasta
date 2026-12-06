@@ -158,10 +158,15 @@ class StrategyField[**In, Out](CallableField[In, Out]):
         return value
 
     def switch(
-        self, func: Callable[..., Any], unit: object | None = None
+        self,
+        func: Callable[..., Any],
+        unit: object | None = None,
+        *,
+        bind_to_self: MayNot[bool] = None,
     ) -> Self:
         """Swap class-level baseline (``unit is None``) or instance strategy."""
         if unit is None:
+            self.bind_to_self = self._evaluate_bind(bind_to_self, unit=None)
             _func = self.validate(unit, func)
             self.bind_target_func(_func)
         else:

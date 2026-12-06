@@ -13,11 +13,11 @@ from typing import Any, Protocol, Self
 from .empty import MayNot
 from .modulepath import ModulePath
 from .primitives import ExplainedTuple
-from .primitives._format import SpecParse
 from .structures import DataClass, EnumField
+from .structures._enum import ExplainedIntFlag
 
 
-class LspViolation(_e.IntFlag):
+class LspViolation(ExplainedIntFlag):
     """Categorize different Levels of LSP Violations"""
 
     explain = EnumField[ExplainedTuple[Any]].imports(
@@ -85,46 +85,9 @@ class LspViolation(_e.IntFlag):
     MORPHING_ANY_RETURN = (  # Full transformation
         MORPHING_INCLUSIVE | OVERLAPPING_RETURN_UNION | DISJOINT_RETURN_TYPE
     )
-    #
-    # AI: better remove this? or just like *args,**kwargs drop?
-    # FUNCTOR_SLOT = (  # Specializing (*args: Args.args, **kwargs: Args.kwargs)
-    #     POS_ONLY_RENAMED
-    #     | DROPPED_VAR_POS
-    #     | REDUCED_MAX_POS
-    #     | INCREASED_MIN_POS
-    #     | DROPPED_VAR_KW
-    #     | ADDED_REQUIRED_KW
-    #     | ADDED_PARAM_CONSTRAINT
-    #     # WARN: remove them below
-    #     | DISJOINT_RETURN_TYPE
-    #     | DISJOINT_PARAM_TYPE
-    # )
 
-    @property
-    def bits(self) -> str:
-        """Provide the Bit Representation (with Zeros and Ones)"""
-        return f"{self:0{len(type(self))}b}"
-
-    def __str__(self) -> str:
-        return f"{type(self).__name__}[{self.bits}]::{self.name}[{self.value}]"
-
-    def __rich__(self) -> Any:
-        return self.explain.__rich__()
-
-    def __format__(self, format_spec: str) -> str:
-        # MOVE: close to ExplainedTuple.__format__? at least somewhere hidden
-        match format_spec:
-            case "b":
-                return self.bits
-            case spec if SpecParse.accepts(spec):
-                return self.explain.__format__(spec)
-            case _:
-                if (
-                    any(c in format_spec for c in "<>^")
-                    and format_spec[-1] not in "bcdoxXn"
-                ):
-                    return format(str(self), format_spec)
-                return super().__format__(format_spec)
+    SAFE = POS_ONLY_RENAMED | ADDED_PARAM_CONSTRAINT
+    SPECIALIZED = SAFE | NARROWED_PARAM_TYPE
 
 
 class SigVariable(Protocol):

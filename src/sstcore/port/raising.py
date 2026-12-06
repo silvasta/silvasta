@@ -155,7 +155,9 @@ class Raiser(BaseEnum, zero=True, walk=True):
         return (sst_error,) if exception is None else (sst_error, exception)
 
     def compose(self) -> type[SstError]:
-        """Mix custom Error (MRO-left) to Builtin Exception"""
-        bases: _T.Errors = self.bases
-        name: str = self.error_name
-        return type(name, bases, {})
+        """Mix custom Error (MRO-left) to Builtin Exception via cached picklable weaver"""
+        return self.custom.weave(
+            self.builtin,
+            prefix=self.name,
+            module=type(self).__module__,
+        )
