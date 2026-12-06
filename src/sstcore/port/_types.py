@@ -136,6 +136,10 @@ class RegistryTypes(metaclass=_LockedClsMeta):
     - Manufacture: forge.registry (not already exists)
     """
 
+    type Tuple[T] = tuple[T, ...]
+    type Map[K, T] = Mapping[K, T]  # CHECK: where used
+    type Dict[K, T] = dict[K, T]  # CHECK: defaults, overlap
+
     type Key = str
     type Index = int | slice
     type Selector[T] = (
@@ -146,24 +150,15 @@ class RegistryTypes(metaclass=_LockedClsMeta):
         | Hashable
     )
     type Predicate[T] = Callable[[T], bool]
-    type Ident[Item] = Callable[[Item], Hashable]
+    type Vaulting = slice | RegistryTypes.Predicate | RegistryTypes.Tuple
 
-    # INFO: used for parametrized class parametrization
-
-    type List[T] = list[T]  # REMOVE: why?
-    type Tuple[T] = tuple[T, ...]  # CHECK:
-
+    # CHECK:
     type ItrB[T] = Iterable[T]
     type ItrO[T] = Iterator[T]
 
-    type Map[K, T] = Mapping[K, T]  # CHECK: where used
-    type Dict[K, T] = dict[K, T]  # CHECK: defaults, overlap
-
     type Vault = Sequence | Mapping
     type TypedVault[T] = (
-        RegistryTypes.List[T]
-        | RegistryTypes.Tuple[T]
-        | RegistryTypes.Dict[Any, T]
+        list[T] | RegistryTypes.Tuple[T] | RegistryTypes.Dict[Any, T]
     )
 
 

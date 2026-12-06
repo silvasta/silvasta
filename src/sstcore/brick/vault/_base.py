@@ -13,14 +13,15 @@ __all__: list[str] = [
 from collections.abc import Hashable, Iterable, Iterator, Mapping
 from typing import Any
 
+from ...port.empty import MayNot
 from ...port.link import portlink
-from ...port.register import Register, VaultPolicy, VaultRegister
+from ...port.register import Register, RegisterCore, VaultPolicy
 from ...port.register import RegistryTypes as _RT  # noqa:N814
 from ..field import PolicyField
 from ._access import VaultAccess
 
 
-@portlink(VaultRegister)
+@portlink(RegisterCore)
 class VaultCore[Item, V: _RT.Vault, K: Hashable](VaultAccess[Item, V, K]):
     """Constructor-free, __iter__-free Vault engine (compatible with BaseModel)"""
 
@@ -98,23 +99,17 @@ class BaseVault[Item, V: _RT.Vault, K: Hashable](VaultCore[Item, V, K]):
 
     def __init__(
         self,
-        initial: V | Iterable[Any] | Mapping[Any, Any] | None = None,
+        initial: MayNot[V | Iterable[Any] | Mapping[Any, Any]] = None,
         /,
         *,
-        ident: _RT.Ident[Item] | None = None,
-        policy: VaultPolicy | None = None,
+        policy: MayNot[VaultPolicy] = None,
     ) -> None:
-        if ident is not None:
-            self._item_id = ident
         if policy is not None:
-            self.policy = policy
+            self.policy: VaultPolicy = policy
         self.vault: V = self._as_vault(initial)
 
     def __iter__(self) -> Iterator[Item]:
         yield from self._iter_items()
 
-    def __str__(self) -> str:
-        return f"{type(self).__name__}[{len(self.vault)}]"
-
-    def __repr__(self) -> str:
-        return f"{self}[{self.vault}]"
+    def keys(self) -> Iterator[K]:
+        yield from self._iter_keys()

@@ -12,7 +12,6 @@ __all__: list[str] = [
 from collections.abc import Hashable, Iterator
 from typing import Any, Never
 
-from ...brick.field import StrategyField
 from ...port.register import RegistryTypes as _RT  # noqa:N814
 
 
@@ -25,7 +24,13 @@ class VaultContract[Item, V: _RT.Vault, K: Hashable]:
 
     vault: V
 
-    @StrategyField(bind_to_self=True)
+    # LATER: where to apply the views?
+    def __str__(self) -> str:
+        return f"{type(self).__name__}[{len(self.vault)}]"
+
+    def __repr__(self) -> str:
+        return f"{self}[{self.vault}]"
+
     def _item_id(self, item: Item, /) -> K:
         """Compute the unique identity key for an item"""
         return item  # ty:ignore
@@ -56,6 +61,10 @@ class VaultContract[Item, V: _RT.Vault, K: Hashable]:
 
     def _iter_items(self) -> Iterator[Item]:
         """Yield each item stored in the backing container"""
+        raise NotImplementedError
+
+    def _iter_keys(self) -> Iterator[K]:
+        """Yield each item's unique identity key"""
         raise NotImplementedError
 
     def _index_item(self, idx: int) -> Item:

@@ -19,17 +19,12 @@ from collections.abc import Hashable, Iterable, Iterator, Mapping, Sequence
 from typing import Any
 
 from ...port.link import portlink
-from ...port.register import (
-    ListRegister,
-    Register,
-    TupleRegister,
-    VaultRegister,
-)
+from ...port.register import ListRegister, Register, RegisterCore, TupleRegister
 from ...port.register import RegistryTypes as _RT  # noqa:N814
 from ._base import BaseVault, VaultCore
 
 
-@portlink(VaultRegister)
+@portlink(RegisterCore)
 class SequentialCore[Item, V: Sequence[Any], K: Hashable](
     VaultCore[Item, V, K]
 ):
@@ -120,6 +115,10 @@ class SequentialCore[Item, V: Sequence[Any], K: Hashable](
     def _where(self, fn: _RT.Predicate[Item]) -> V:
         return self._ctor(x for x in self._iter_items() if fn(x))
 
+    def _iter_keys(self) -> Iterator[K]:
+        for item in self.vault:
+            yield self._item_id(item)
+
 
 @portlink(Register)
 class Sequential[Item, V: Sequence[Any], K: Hashable](
@@ -129,7 +128,7 @@ class Sequential[Item, V: Sequence[Any], K: Hashable](
     """Plain-Python Sequential Vault"""
 
 
-@portlink(VaultRegister)
+@portlink(RegisterCore)
 class ListVaultCore[Item, K: Hashable = Any](
     SequentialCore[Item, list[Item], K]
 ):
@@ -145,7 +144,7 @@ class ListVault[Item, K: Hashable = Any](
     """Plain-Python List-backed Vault"""
 
 
-@portlink(VaultRegister)
+@portlink(RegisterCore)
 class TupleVaultCore[Item, K: Hashable = Any](
     SequentialCore[Item, _RT.Tuple[Item], K]
 ):

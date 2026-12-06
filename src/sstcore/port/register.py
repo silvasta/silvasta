@@ -1,15 +1,15 @@
 """
 Define the Shape of the Core Register
 
-- 1 Interface for Any type of Vaults -> enable independent data handling
+- 1 Interface for _Any type of Vaults -> enable independent data handling
 
                                     DependencyLevel.sstcore.port[2]
 """
 
 __all__: list[str] = [
-    # root
     "Register",
-    # bases
+    "RegisterCore",
+    # primitives
     "ListRegister",
     "TupleRegister",
     "DictRegister",
@@ -25,19 +25,21 @@ __all__: list[str] = [
     "RegistryTypes",
 ]
 
-import typing as _t
-from collections.abc import Callable, Iterator
-from enum import auto
-from typing import Any, Protocol, overload
+import collections.abc as _cabc
+import enum as _enum
+import typing as _typing
+from typing import Any as _Any
 
 from ._types import RegistryTypes
 from ._types import Types as _T  # noqa:N814
-from .solid import PolicyEnum  # 1
+from .solid import PolicyEnum as _PolicyEnum
 
 _RT = RegistryTypes
 
 
-class VaultRegister[Item, Vault: _RT.Vault, K: _t.Hashable = Any](Protocol):
+class RegisterCore[Item, Vault: _RT.Vault, K: _cabc.Hashable = _Any](
+    _typing.Protocol
+):
     """Dunder-safe Vault protocol (e.g. Pydantic)"""
 
     vault: Vault
@@ -55,18 +57,16 @@ class VaultRegister[Item, Vault: _RT.Vault, K: _t.Hashable = Any](Protocol):
     def count(self, query: _RT.Selector[Item], /) -> int:
         """How many items match the item identifier?"""
 
-    @overload
+    @_typing.overload
     def __getitem__(self, query: int) -> Item: ...
-    @overload
-    def __getitem__(
-        self, query: slice | _RT.Predicate | tuple[_t.Any, ...]
-    ) -> Vault: ...
-    @overload
-    def __getitem__(self, query: str) -> Item: ...
+    @_typing.overload
+    def __getitem__(self, query: _RT.Vaulting) -> Vault: ...
+    @_typing.overload
+    def __getitem__(self, query: K) -> Item: ...
     def __getitem__(self, query: _RT.Selector[Item]) -> Item | Vault:
         """Insert Selector and Extract Values from Vault"""
 
-    def __setitem__(self, query: _RT.Selector[Item], value: Any):
+    def __setitem__(self, query: _RT.Selector[Item], value: _Any):
         """Insert Selector and Value to Update the Vault"""
 
     def __len__(self) -> int:
@@ -76,21 +76,24 @@ class VaultRegister[Item, Vault: _RT.Vault, K: _t.Hashable = Any](Protocol):
         """Is the target item already member?"""
 
 
-class Register[Item, Vault: _RT.Vault, K: _t.Hashable = Any](
-    VaultRegister[Item, Vault, K], Protocol
+class Register[Item, Vault: _RT.Vault, K: _cabc.Hashable = _Any](
+    RegisterCore[Item, Vault, K], _typing.Protocol
 ):
     """Define the Shape of the General Iterable Register"""
 
-    def __iter__(self) -> Iterator[Any]:
+    def __iter__(self) -> _cabc.Iterator[_Any]:
         """Provide values of all items"""
 
+    def keys(self) -> _cabc.Iterator[K]:
+        """Provide identity keys of all items"""
 
-class VaultPolicy(PolicyEnum):
+
+class VaultPolicy(_PolicyEnum):
     """On Conflict Strategy - Index and Default start on Zero"""
 
-    RAISE = auto()
-    SKIP = auto()
-    MERGE = auto()
+    RAISE = _enum.auto()
+    SKIP = _enum.auto()
+    MERGE = _enum.auto()
 
 
 ### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
@@ -98,34 +101,35 @@ class VaultPolicy(PolicyEnum):
 ### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
 
 
-class ListRegister[Item, K: _t.Hashable = Any](
-    Register[Item, _RT.List[Item], K], Protocol
+class ListRegister[Item, K: _cabc.Hashable = _Any](
+    Register[Item, list[Item], K], _typing.Protocol
 ):
     """Establish the Register with a List of Items"""
 
 
-class TupleRegister[Item](Register[Item, _RT.Tuple[Item]], Protocol):
+class TupleRegister[Item](Register[Item, _RT.Tuple[Item]], _typing.Protocol):
     """Establish the Register with Tuples"""
 
 
-class DictRegister[Item, K](Register[Item, _RT.Dict[K, Item]], Protocol):
-    # NEXT: add self.keys()
+class DictRegister[Item, K: _cabc.Hashable](
+    Register[Item, _RT.Dict[K, Item], K], _typing.Protocol
+):
     """Establish the Register with a Dict of Items"""
 
 
 #  LINE: -- Extensions -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class FuncRegister[Item: Callable](Protocol):
+class FuncRegister[Item: _cabc.Callable](_typing.Protocol):
     """Extend the Register for Functions (LATER: and Functors)"""
 
     # AI: so far no specific implementation, just the ErrorRegistry
 
-    def attach(self) -> Callable[[Item], Item]:
+    def attach(self) -> _cabc.Callable[[Item], Item]:
         """Register new member by Decorator"""
 
 
-class MixinRegister[S: _T.Slot](TupleRegister[_T.Mixin], Protocol):
+class MixinRegister[S: _T.Slot](TupleRegister[_T.Mixin], _typing.Protocol):
     """Provide a stable Container for Compositiions"""
 
     # TODO: check forge.compose.SLOT
@@ -138,14 +142,14 @@ class MixinRegister[S: _T.Slot](TupleRegister[_T.Mixin], Protocol):
 
 
 class BisectRegister[Item, DTO: BisectDTO](
-    Register[Item, _RT.List[Item]], Protocol
+    Register[Item, list[Item]], _typing.Protocol
 ):
     """Define the Register with sort-and-read bisect access"""
 
     dto: DTO
 
 
-class BisectDTO[ThreshT: int | float](Protocol):
+class BisectDTO[ThreshT: int | float](_typing.Protocol):
     """Define the Shape of the BisectDTOs"""
 
     @property
@@ -160,7 +164,7 @@ class BisectDTO[ThreshT: int | float](Protocol):
         """Extract the sorting value from the Self-DTO"""
 
 
-class BisectPolicyBase(PolicyEnum):
+class BisectPolicyBase(_PolicyEnum):
     """Build Namespace for PolicyDescriptor"""
 
 
@@ -175,11 +179,11 @@ class InsertPolicy(BisectPolicyBase):
     - RAISE: Throw ValueError on duplicated insertion
     """
 
-    OVERRIDE = auto()
-    RAISE = auto()
-    ALLOW_LEFT = auto()
+    OVERRIDE = _enum.auto()
+    RAISE = _enum.auto()
+    ALLOW_LEFT = _enum.auto()
     # WARN: check again how to keep this safe
-    ALLOW_RIGHT = auto()
+    ALLOW_RIGHT = _enum.auto()
 
 
 class BoundaryPolicy(BisectPolicyBase):
@@ -191,5 +195,5 @@ class BoundaryPolicy(BisectPolicyBase):
     - EXCLUSIVE (>) bisect_left: Fall back to the previous tier for exact match
     """
 
-    INCLUSIVE = auto()
-    EXCLUSIVE = auto()
+    INCLUSIVE = _enum.auto()
+    EXCLUSIVE = _enum.auto()

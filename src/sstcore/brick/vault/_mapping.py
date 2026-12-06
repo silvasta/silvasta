@@ -95,6 +95,9 @@ class Mapped[Item, K: Hashable](BaseVault[Item, dict[K, Item], K]):
     def _where(self, fn: RegistryTypes.Predicate[Item]) -> dict[K, Item]:
         return {k: v for k, v in self.vault.items() if fn(v)}
 
+    def _iter_keys(self) -> Iterator[K]:
+        yield from self.vault.keys()
+
 
 @portlink(DictRegister)
 class DictVault[Item, K: Hashable](Mapped[Item, K]): ...

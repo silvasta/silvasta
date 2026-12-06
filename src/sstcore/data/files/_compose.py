@@ -20,10 +20,10 @@ from pydantic import AliasChoices, BaseModel, Field, field_validator
 
 from ...brick.field import PolicyField
 from ...brick.vault import ListVault
+from ...port.empty import MayNot
 from ...port.files import File, Files, SyncMode
 from ...port.filter import PathFiltering
 from ...port.link import portlink
-from ...port.register import RegistryTypes as _RT  # noqa: N814
 from ...port.register import VaultPolicy
 from ._base import FileRegistry
 from ._file import SstFile
@@ -55,19 +55,18 @@ class SstFiles[FileT: File = SstFile, K: Hashable = Path](
 
     def __init__(
         self,
-        root_dir: Path | None = None,
-        initial: Iterable[FileT | Path] | None = None,
+        root_dir: MayNot[Path] = None,
+        initial: MayNot[Iterable[FileT | Path]] = None,
         *,
-        ident: _RT.Ident[FileT] | None = None,
-        policy: VaultPolicy | None = None,
+        policy: MayNot[VaultPolicy] = None,
         mode: SyncMode = SyncMode.IGNORE,
-        filter: PathFiltering | None = None,
-    ) -> None:
+        filter: MayNot[PathFiltering] = None,
+    ):
         self.root_dir: Path = Path.cwd() if root_dir is None else root_dir
         self.mode: SyncMode = SyncMode.resolve(mode)
         if filter is not None:
-            self.filter = filter
-        super().__init__(initial, ident=ident, policy=policy)
+            self.filter: PathFiltering = filter
+        super().__init__(initial, policy=policy)
 
 
 class ModelFilesMixin:

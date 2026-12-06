@@ -12,7 +12,6 @@ __all__: list[str] = [
 from collections.abc import Callable
 from typing import Any
 
-from ...brick.field import StrategyField
 from ...brick.reflect import objname
 from ...brick.vault import DictVault, FuncVault
 from ...port.link import portlink
@@ -26,7 +25,8 @@ type HandlerDecorator = Callable[[HandlerFunc], HandlerFunc]
 @portlink(FuncRegister)
 @portlink(DictRegister)
 class ErrorRegistry(
-    DictVault[ErrorHandler, type[BaseException]], FuncVault[ErrorHandler]
+    DictVault[ErrorHandler, type[BaseException] | BaseException],
+    FuncVault[ErrorHandler],
 ):
     """
     Collect and Provide the ErrorHandler
@@ -36,10 +36,8 @@ class ErrorRegistry(
 
     """
 
-    @StrategyField(bind_to_self=True)
     def _item_id(self, item: ErrorHandler, /) -> type[BaseException]:
         """Extract the exception class as the unique mapping key"""
-
         return item.error_type
 
     def _normalize(self, value: Any) -> ErrorHandler:
