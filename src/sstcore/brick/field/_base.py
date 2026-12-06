@@ -19,7 +19,8 @@ __all__: list[str] = [
     "DeleteField",
 ]
 
-from typing import Any, Never, Self, overload
+from typing import Any, Never, Self, TypedDict, overload
+from typing import Unpack as _U  # noqa:N814
 
 from ...port import attach
 from ...port.empty import VOID, MayNot
@@ -34,9 +35,6 @@ class NamedField:
     """Provide Name for all Fields"""
 
     raiser: type[FieldRaiser] = FieldRaiser
-
-    def __init__(self, *args, **kwargs):
-        """Close the chain: super()"""
 
     def __set_name__(self, owner: type, name: str) -> None:
         _ = owner
@@ -83,12 +81,15 @@ class _SlotBaseField(NamedField):
 class BaseField(NamedField):
     """Provide Utils for all Fields"""
 
-    def __init__(
-        self, *args, default: Any = VOID, frozen: bool = False, **kwargs
-    ):
-        self.default: Any = default
-        self.frozen: bool = frozen
-        super().__init__(*args, **kwargs)
+    class Input(TypedDict, total=False):
+        default: Any
+        frozen: bool
+
+    def __init__(self, **tkw: _U[Input]) -> None:
+        """Close the chain: super()"""
+        self.default: Any = tkw.get("default", VOID)
+        self.frozen: bool = tkw.get("frozen", False)
+        super().__init__()  # LATER: ParamSpec, missing kwargs
 
     def _get_val(self, unit: object) -> Any:
         return unit.__dict__[self.private_name]

@@ -73,8 +73,6 @@ def path(target: Path, /) -> str:
     if target.parent != Path(".") and target.parent != Path(""):
         parent_part: str = colors.blue(f"{target.parent}/")
         file_part: str = file_by_type(target)
-        print(f"{parent_part=}")
-        print(f"{file_part=}")
         return f"{parent_part}{file_part}"
 
     return file_by_type(target)
@@ -103,7 +101,6 @@ FILE_COLORS: dict[str, Callable[[str], str]] = {
 def file_by_type(file_path: Path, /) -> str:
     """Colors the filename based on its suffix, defaulting to white."""
     suffix: str = file_path.suffix.lower()
-    print(f"{suffix=}")
     if color_func := FILE_COLORS.get(suffix):
         return color_func(file_path.name)
     return file_path.name

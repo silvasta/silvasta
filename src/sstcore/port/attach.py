@@ -112,6 +112,9 @@ class LazyDescriptor[T](Descriptor, _t.Protocol):
 
 
 class FieldLoader[T](_Callable, _t.Protocol):  # MOVE: generalize?
+    # REMOVE:
+    # REMOVE:
+    # REMOVE:
     def __call__(self, _: _t.Any, /) -> T:
         """Execute with exactly the attached Instance as Input"""
 

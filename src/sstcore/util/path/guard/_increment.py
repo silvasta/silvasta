@@ -23,7 +23,9 @@ from .._pathcast import PathTypes as _PT  # noqa:N814
 
 
 @castarg
-def unique_candidate(path: _PT.TargetPath, ensure_parent: bool) -> Path:
+def unique_candidate(
+    path: _PT.TargetPath, /, ensure_parent: bool = False
+) -> Path:
     """PathGuard.unique implementation logic: Increment until Path is unique"""
 
     if not path.exists():

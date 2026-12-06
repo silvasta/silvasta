@@ -23,7 +23,7 @@ from ...port.link import portlink
 from ...port.sigspect import LspViolation
 from .. import reflect
 from ..call.lsp import SigSpec
-from ._decorate import CallableField, MaybeBound, SelfBound
+from ._decorate import CallableField, MayBind, SelfBound
 
 
 @portlink(attach.CallingDescriptor)
@@ -69,7 +69,7 @@ class StrategyField[**In, Out](CallableField[In, Out]):
     ) -> None: ...
     def __init__(
         self,
-        func: MaybeBound[In, Out] | None = None,
+        func: MayBind[In, Out] | None = None,
         *args,
         bind_to_self: bool = True,
         tolerance: LspViolation = LspViolation.ZERO,

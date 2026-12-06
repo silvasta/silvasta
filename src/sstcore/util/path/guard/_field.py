@@ -19,110 +19,69 @@ from typing import Unpack as _U  # noqa:N814
 
 from ....brick import reflect
 from ....brick.field import DecoratedField, ReadField, ValidField
+from ....brick.field._decorate import MayBind
 from ....port import attach
-from ....port.attach import FieldLoader
+from ....port.empty import MayNot
 from ....port.link import portlink
 from ....util.path._modulecast import ModuleArg, ModuleSpec
 from .._pathcast import PathArg, PathSpec
 from .._pathcast import PathTypes as _PT  # noqa:N814
-from . import _ensure
-
-# INFO: from port.attach:
-# class FieldLoader[T](_Callable, _t.Protocol):
-#     def __call__(self, _: _t.Any, /) -> T:
-#         """Execute with exactly the attached Instance as Input"""
+from . import _ensure, _increment
 
 
 @portlink(attach.ReadDescriptor)
 class PathGuardField(DecoratedField[PathArg, Path]):
-    """
-    Hybrid Descriptor that runs a getter method and applies PathGuard logic.
-
-    - Supports both `@PathGuard.Dir` and `@PathGuard.Dir(lazy=True)`
-    - Evaluates to a `Path` on attribute access (`instance.attr`)
-    - Read-only on assignment (`instance.attr = x` raises `FieldRaiser.ReadOnly`)
-    - Supports cache invalidation via `del instance.attr` when `lazy=True`
-    """
+    """Evaluate 0-Arg Method and normalize/validate via PathSpec"""
 
     def __init__(
-        self,
-        func: FieldLoader[PathArg] | None = None,
-        /,
-        *,
-        policy: dict[str, Any] | None = None,
-        **spec: _U[_PT.Input],
-    ) -> None:
+        self, func: MayNot[MayBind[..., Path]] = None, /, **spec: _U[_PT.Input]
+    ):
         self.spec: _PT.Input = spec
-        # AI_TASK: why spec and policy? they should be redundant!
-        self.policy: dict[str, Any] = policy or {}
         super().__init__(func)
 
     def transform(self, _unit: object, raw: PathArg, /) -> Path:
-        path: Path = PathSpec.ok(raw, **self.spec)
-        return self.logic(path, **self.policy)
-
-    @property
-    # IDEA: resolve this completely?
-    # use transform here with PathSpec
-    # use super().transform in predecessors?
-    def logic(self) -> _PT.PathStrategy:  # TODO: PathStrategy more precise?
-        return lambda path: path
+        return PathSpec.ok(raw, **self.spec)
 
 
 class DirField(PathGuardField):
-    """Ensure directory exists when attribute is accessed."""
+    """Ensure Directory exists on Attribut Access"""
 
-    @property
-    def logic(self) -> _PT.PathStrategy:
-        return _ensure._dir_logic
+    def transform(self, _unit: object, raw: PathArg, /) -> Path:
+        return _ensure._dir_logic(super().transform(_unit, raw))
 
 
 class FileField(PathGuardField):
-    """Ensure file exists (or write default_content) when attribute is accessed."""
-
-    @property
-    def logic(self) -> _PT.PathStrategy:  # TODO: PathStrategy more precise?
-        return _ensure._file_logic
+    """Ensure File exists (or write default_content) on Attribute Access"""
 
     def __init__(
         self,
-        func: FieldLoader[PathArg] | None = None,  # TODO: Loader?
+        func: MayNot[MayBind[..., Path]] = None,
         /,
         *,
         raise_error: bool = True,
         default_content: str | None = None,
         **spec: _U[_PT.Input],
     ):
-        super().__init__(
-            func,
-            policy={
-                "raise_error": raise_error,
-                "default_content": default_content,
-            },
-            **spec,
+        self.raise_error: bool = raise_error
+        self.default_content: str | None = default_content
+        super().__init__(func, **spec)
+
+    def transform(self, _unit: object, raw: PathArg, /) -> Path:
+        return _ensure._file_logic(
+            super().transform(_unit, raw),
+            self.raise_error,
+            self.default_content,
         )
 
 
 class UniqueField(PathGuardField):
     """Provide an auto-incremented unique Path when attribute is accessed."""
 
-    @property
-    def logic(self) -> _PT.PathStrategy:  # TODO: PathStrategy more precise?
-        return _ensure._file_logic
+    def transform(self, _unit: object, raw: PathArg, /) -> Path:
+        return _increment.unique_candidate(super().transform(_unit, raw))
 
-    def __init__(
-        self,
-        func: FieldLoader[PathArg] | None = None,
-        /,
-        *,
-        ensure_parent: bool = False,
-        **spec: _U[_PT.Input],
-    ) -> None:
-        super().__init__(
-            func,
-            policy={"ensure_parent": ensure_parent},
-            **spec,
-        )
+
+#  LINE: -- PathSpec -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 @portlink(attach.ValidDescriptor)
@@ -158,6 +117,9 @@ class PathSpecField(ReadField[Path], ValidField[PathArg]):
             self._set_val(unit, validated)
             return validated
         return super().read(unit)
+
+
+#  LINE: -- ModuleSpec -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 class LazyModuleField[T]:  # CHECK: how well does this work?

@@ -1,30 +1,28 @@
 {
-  "file": "/home/silvan/PolyBox/Code/sstcore/latest/configs/settings.json",
   "defaults": {
     "timestamp_format": "%Y-%m-%d_%H-%M-%S",
-    "input_date_formats": ["%d-%m-%Y", "%Y-%m-%d"],
-    "dot_env_content": "",
-    "shield_typer": true
+    "input_date_formats": [
+      "%d-%m-%Y",
+      "%Y-%m-%d"
+    ],
+    "dot_env_content": ""
   },
   "names": {
+    "project": "sstcore",
     "data_dir": "data",
-    "plot_dir": "plots",
-    "scanner_cache_file": "._sst_scan_cache"
+    "plot_dir": "plots"
   },
   "log": {
     "print_at_setup": false,
-    "log_to_console": true,
-    "log_to_file": true,
-    "log_to_json": true,
+    "log_dir": "/home/silvan/PolyBox/Code/sstcore/latest/logs",
+    "log_filename": "sstcore.log",
     "log_level": "INFO",
     "retention": "1 week",
-    "rotation": "5 MB",
-    "log_dir": "/home/silvan/PolyBox/Code/sstcore/latest/logs",
-    "log_file_stem": "silvasta",
-    "file_suffix": ".log",
-    "json_suffix": ".jsonl"
+    "rotation": "5 MB"
   },
-  "last_updated": "2026-12-06T13:52:48.427409Z",
-  "updates": ["2026-12-06T13:52:48.427409Z"],
-  "update_maxlen": 80
+  "last_updated": "2026-12-06T14:25:36.161490Z",
+  "updates": [
+    "2026-12-06T14:25:36.161490Z"
+  ],
+  "update_maxlen": 79
 }

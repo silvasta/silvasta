@@ -13,75 +13,64 @@ __all__: list[str] = [
 from collections.abc import Callable
 from types import MethodType
 from typing import Any, Concatenate, Self
+from typing import Unpack as _U  # noqa:N814
 
 from ...port import attach
-from ...port.empty import MayNot
+from ...port.empty import VOID, MayNot
 from ...port.link import portlink
 from .. import reflect
-from ._base import DeleteField, ReadField, ReadOnlyField
+from ._base import BaseField, DeleteField, ReadField, ReadOnlyField
 from ._extend import ValidField
 
 type SelfBound[**In, Out] = Callable[Concatenate[Any, In], Out]
-type MaybeBound[**In, Out] = SelfBound[In, Out] | Callable[In, Out]
+type MayBind[**In, Out] = SelfBound[In, Out] | Callable[In, Out]
 
 
 @portlink(attach.DecoDescriptor)
-class FieldDecorator[**In, Out](
-    ValidField[Callable[In, Out]],
-):
+class FieldDecorator[**In, Out](BaseField):
     """
     Decorate Method with or without Args
 
     Important:
-    - Difference between acting on method and manipulating method!
+    - Later on split between acting on method and manipulating method!
       - one is to modify the behaviour of the callable
-      - the other is to modify the callable itself (with/without decorator?)
+      - the other is to modify the callable itself
     """
 
-    def __init__(
-        self, func: MayNot[MaybeBound[In, Out]] = None, *args, **kwargs
-    ) -> None:
+    def __init__(self, func: MayNot[MayBind[In, Out]] = None, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.target_func: MayNot[MaybeBound[In, Out]] = None
-        if func is not None:
+        if func is None:
+            self.target_func: MayNot[MayBind[In, Out]] = None
+        else:
             self.bind_target_func(func)
 
     def __call__(self, func: SelfBound[In, Out]) -> Self:
-        """Invoke only when used as hybrid decorator with args:= @Field(args)"""
+        """Invoke when used as hybrid decorator with args, like: @Field(args)"""
         self.bind_target_func(func)
         return self
 
-    def bind_target_func(self, func: MaybeBound[In, Out]) -> None:
-        """Install class-level callable: Entry point for decorator binding"""
+    def bind_target_func(self, func: MayBind[In, Out]) -> None:
+        """Assign Function or Method to Field"""
         if not callable(func):
             raise self.raiser.Function(self, value=func)
 
-        self.target_func: MaybeBound[In, Out] = func
-
+        self.target_func: MayBind[In, Out] = func
         default_doc = f"Function bound by: {reflect.clsname(self)}"
         self.__doc__: str = reflect.attr.doc(func, default=default_doc)
 
         if not hasattr(self, "public_name"):
-            self.public_name: str = reflect.funcname(func)
-            self.private_name: str = f"_{self.public_name}"
-
-    def validate(self, unit: object, value: Callable, /) -> Callable[In, Out]:
-        # CHECK: split?
-        if not callable(value):
-            raise self.raiser.Function(self, unit, value=value)
-
-        return super().validate(unit, value)
+            self.__set_name__(VOID, reflect.funcname(func))
 
 
 @portlink(attach.DecoDescriptor)
 class DecoratedField[RawT, OutT = RawT](
-    ReadOnlyField,  # FIX:
+    ReadOnlyField,
     ReadField[OutT],
     FieldDecorator[[Any], RawT],
 ):
-    """FieldDecorator with ReadField for direct usage"""
+    """Apply Modification or Validation on Target Method"""
 
-    target_func: SelfBound[[], RawT] | None  # CHECK:
+    target_func: MayNot[SelfBound[[], RawT]]
 
     def _invoke(self, unit: object) -> RawT:
         if self.target_func is None:
@@ -89,7 +78,7 @@ class DecoratedField[RawT, OutT = RawT](
         return self.target_func(unit)  # CHECK:
 
     def transform(self, _unit: object, raw: RawT, /) -> OutT:
-        """Override in subclasses to validate, cast, or ensure the result."""
+        """Subhhok to validate, cast, or ensure the result"""
         return raw  # ty:ignore
 
     def read(self, unit: object) -> OutT:
@@ -99,26 +88,29 @@ class DecoratedField[RawT, OutT = RawT](
 @portlink(attach.DecoDescriptor)
 class CallableField[**In, Out](
     FieldDecorator[In, Out],
+    ValidField[Callable[In, Out]],
     ReadField[Callable[In, Out]],
     DeleteField,
 ):
+    class Input(BaseField.Input, total=False):  # ty:ignore # FIX:
+        bind_to_self: bool
+
     def __init__(
-        self,
-        func: MayNot[MaybeBound[In, Out]] = None,
-        *args,
-        bind_to_self: bool = True,
-        **kwargs,
+        self, func: MayNot[MayBind[In, Out]] = None, /, **tkw: _U[Input]
     ) -> None:
-        self.bind_to_self: bool = bind_to_self
-        super().__init__(func, *args, **kwargs)
+        self.bind_to_self: bool = tkw.pop("bind_to_self", True)
+        super().__init__(func, **tkw)
+
+    def validate(self, unit: object, value: Callable, /) -> Callable[In, Out]:
+        if not callable(value):
+            raise self.raiser.Function(self, unit, value=value)
+        return super().validate(unit, value)
 
     def read(self, unit: object) -> Callable[In, Out]:
         if self._has_val(unit):
             return self._get_val(unit)
-
         if self.target_func is None:
-            raise self.raiser.Function(self, unit, "Missing Target to bind")
-
+            raise self.raiser.Function(self, unit, "Missing Target Func")
         return (
             MethodType(self.target_func, unit)  # ty:ignore
             if self.bind_to_self
