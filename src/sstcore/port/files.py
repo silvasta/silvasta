@@ -9,38 +9,38 @@ __all__: list[str] = [
     "SyncMode",
     #
     "File",
-    "FileRegister",  # MERGE: with Query?
+    "Files",
+    "FileRegister",
     "QueryRegister",
     "SyncRegister",
     "ScanRegister",
-    #
-    "ScanFiles",
-    "Files",
 ]
 
-from collections.abc import Iterator
-from enum import auto
-from pathlib import Path
-from typing import Protocol, Self
+import collections.abc as _cabc
+import enum as _enum
+from pathlib import Path as _Path
+from typing import Protocol as _Protocol
+from typing import Self as _Self
 
-from .filter import Filter, PathFiltering  # 4
-from .register import ListRegister  # 5
-from .scanner import FolderScanning  # 5
-from .solid import PolicyEnum
-from .tree import PathTree  # 0
+from .filter import Filter as _Filter
+from .filter import PathFiltering as _PathFiltering
+from .register import ListRegister as _ListRegister
+from .scanner import FolderScanning as _FolderScanning
+from .solid import PolicyEnum as _PolicyEnum
+from .tree import PathTree as _PathTree
 
-type PathS = Path | list[Path]  # IDEA: Sequence|Iterable?
+type PathS = _Path | _cabc.Sequence[_Path]
 
 
-class SyncMode(PolicyEnum):
+class SyncMode(_PolicyEnum):
     """Conflict Resolution Strategy for PathGuard File Transfers"""
 
-    INCREMENT = auto()
-    OVERRIDE = auto()
-    IGNORE = auto()
+    INCREMENT = _enum.auto()
+    OVERRIDE = _enum.auto()
+    IGNORE = _enum.auto()
 
 
-class File(Protocol):
+class File(_Protocol):
     """Track File Location and Status"""
 
     @property
@@ -50,86 +50,86 @@ class File(Protocol):
         """Provide Identifier for filtering and information"""
 
     @property
-    def path(self) -> Path:
+    def path(self) -> _Path:
         """Locate the File inside Local Dir (depending on purpose, global)"""
 
-    def confirm(self, root_dir: Path, /) -> bool:
+    def confirm(self, root_dir: _Path, /) -> bool:
         """Check Local Status of File for resolved Path"""
 
 
-class FileFiltering[FileT: File](Filter[str, FileT], Protocol):
+class FileFiltering[FileT: File](_Filter[str, FileT], _Protocol):
     def _fulfill(self, target: FileT) -> bool:
         """Filter Registry Files by their Keyword Sets"""
 
 
-class FileRegister(Protocol):
+class FileRegister(_Protocol):
     """Govern Files in Registry and on Disk"""
 
     @property
-    def root_dir(self) -> Path:
+    def root_dir(self) -> _Path:
         """Define the Source of all Files"""
 
     @property
     def files(self) -> list[File]:
         """Provide alias for registry.items"""
 
-    def _create_local_file(self, path: Path, /) -> File:
+    def _create_local_file(self, path: _Path, /) -> File:
         """Subhook for derived Registry: File Constructor"""
 
-    def ensure_path(self, path: Path, /) -> Path:
+    def ensure_path(self, path: _Path, /) -> _Path:
         """Confirm path exists and is inside root_dir"""
 
-    def create_local_file(self, path: Path, /, *, strict: bool = True) -> File:
+    def create_local_file(self, path: _Path, /, *, strict: bool = True) -> File:
         """Ensure valid File ready to attach is created"""
 
-    def attach_from_path(self, path: Path, /, *, strict: bool = True) -> File:
+    def attach_from_path(self, path: _Path, /, *, strict: bool = True) -> File:
         """Attach File that is already inside root_dir"""
 
-    def relative_to_root(self, path: Path, /, *, strict: bool = True) -> Path:
+    def relative_to_root(self, path: _Path, /, *, strict: bool = True) -> _Path:
         """Calculate Relative Path to Root (ignore if already relative)"""
 
-    def resolve(self, file: File | Path, /) -> Path:
+    def resolve(self, file: File | _Path, /) -> _Path:
         """Ensure Path (of File) is inside root_dir and provide full disk path"""
 
 
-class QueryRegister(Protocol):
+class QueryRegister(_Protocol):
     """Govern Files in Registry and on Disk"""
 
     @property
     def names(self) -> list[str]:
         """Collect all file names (inkl. suffix)"""
 
-    def paths(self, resolve: bool = False) -> set[Path]:
+    def paths(self, resolve: bool = False) -> set[_Path]:
         """List all Local Paths inside Local Dir, resolve to global Path"""
 
     def by_name(self, name: str, /) -> list[File]:
         """Filter by Name"""
 
-    def by_path(self, path: Path, /) -> list[File]:
+    def by_path(self, path: _Path, /) -> list[File]:
         """Filter by Path"""
 
-    def confirmed(self, local_dir: Path | None = None, /) -> list[File]:
+    def confirmed(self, local_dir: _Path | None = None, /) -> list[File]:
         """Check Status on Disk and provide confirmed Files"""
 
-    def unconfirmed(self, local_dir: Path | None = None, /) -> list[File]:
+    def unconfirmed(self, local_dir: _Path | None = None, /) -> list[File]:
         """Check Status on Disk and provide unconfirmed Files"""
 
 
-class ScanRegister(Protocol):
+class ScanRegister(_Protocol):
     """Scanner / tree / reload logic (Scan). Prepares for SyncModes."""
 
-    scanner: FolderScanning
-    filter: PathFiltering
+    scanner: _FolderScanning
+    filter: _PathFiltering
 
-    def scan_local_dir(self) -> list[Path]: ...
-    def walk_from_root(self) -> Iterator[Path]: ...
+    def scan_local_dir(self) -> list[_Path]: ...
+    def walk_from_root(self) -> _cabc.Iterator[_Path]: ...
     @classmethod
-    def sprout_at(cls, scan_root: Path) -> Self: ...
+    def sprout_at(cls, scan_root: _Path) -> _Self: ...
     def attach_local_files(self, *, clear: bool = False) -> list[File]: ...
-    def tree(self, root_name: str = "") -> PathTree: ...
+    def tree(self, root_name: str = "") -> _PathTree: ...
 
 
-class SyncRegister(Protocol):
+class SyncRegister(_Protocol):
     """Sync operations (mirror/absorb) using PathGuard (FileSync)."""
 
     mode: SyncMode
@@ -143,41 +143,30 @@ class SyncRegister(Protocol):
     ) -> list[File]: ...
 
     def mirror_from_registry(
-        self, external: Self, mode: SyncMode = SyncMode.IGNORE
+        self, external: _Self, mode: SyncMode = SyncMode.IGNORE
     ) -> list[File]: ...
 
     def absorb_from_registry(
-        self, external: Self, mode: SyncMode = SyncMode.INCREMENT
+        self, external: _Self, mode: SyncMode = SyncMode.INCREMENT
     ) -> list[File]: ...
 
     def clone_empty_registry(
         self,
-        root_dir: Path,
+        root_dir: _Path,
         /,
         *,
         exclude: set[str] | None = None,
         add_to_exclude: set[str] | None = None,
         exclude_unset: bool = False,
-    ) -> Self: ...
+    ) -> _Self: ...
 
 
-class ScanFiles[FileT: File](
-    ScanRegister,
-    QueryRegister,
-    FileRegister,
-    ListRegister[File],  # CHECK: without __iter__
-    Protocol,
-): ...
-
-
-# TASK: ListRegister changed heavily, adapt to this
-
-
-class Files(
+class Files[FileT: File = File, K: _cabc.Hashable = _Path](
     SyncRegister,
     ScanRegister,
     QueryRegister,
     FileRegister,
-    ListRegister[File, Path],  # CHECK: without __iter_
-    Protocol,
-): ...
+    _ListRegister[FileT, K],
+    _Protocol,
+):
+    """Define the Shape of the FileSystem tracking Files"""

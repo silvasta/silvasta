@@ -34,10 +34,11 @@ class SummaryFile:
     scanner: FileScanner
 
     @classmethod
-    def with_scanner(
+    def scan(
         cls,
         output_file: Path,
         target_files: list[Path],
+        /,
         local_root: Path,
         scan_mode: ScanMode,
     ) -> Self:
@@ -50,8 +51,7 @@ class SummaryFile:
         parts: list[str] = self.compose()
         return "\n".join(parts)
 
-    @property
-    def n_lines(self) -> int:
+    def __len__(self) -> int:
         return len(self.text.splitlines())
 
     @property

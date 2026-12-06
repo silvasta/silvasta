@@ -65,10 +65,10 @@ class SafeTyper(typer.Typer):
         @self.callback()
         def dispatcher(
             ctx: typer.Context,
-            verbose: args.Verbose = False,
-            quiet: args.Quiet = False,
-            settings: args.SettingFile = None,
-            home: args.Home = self._default_home,
+            verbose: args.Boot.Verbose = False,
+            quiet: args.Boot.Quiet = False,
+            settings: args.Boot.Settings = None,
+            home: args.Boot.Home = self._default_home,
         ):
             """Route and provide CLI args for Main app"""
             if ctx.parent is None:
@@ -93,15 +93,14 @@ class SafeTyper(typer.Typer):
         self.system: CliSystem = loader(**cli_args)
         self._update_system_context(ctx)
 
-        # NEXT: activate
-        # if self.system.config.defaults.shield_typer:  # PARAM:
-        #     self.errors.use_default_shield()
+        if self.system.config.defaults.shield_typer:  # PARAM:
+            self.errors.use_default_shield()
 
         self.errors.wire(emit=self.system.emitter.make())
-        # LATER: split quiet: scroll prints, subapps, general, ...
-        # if not quiet:
-        #     scroll.safe_typer.intro(ctx.info_name)
-        #     scroll.safe_typer.setup(self.system.config, loader)
+
+        if not cli_args.get("quiet"):
+            self.system.printer.panel(f"Welcome to {ctx.info_name}")
+            scroll.safe_typer.setup(self.system.config)
 
     def _update_system_context(
         self, ctx: typer.Context, system: CliSystem | None = None

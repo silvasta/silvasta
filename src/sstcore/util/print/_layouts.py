@@ -49,6 +49,9 @@ class PrinterLayouts(PrinterBase):
         self.render = DtoRenderHub(colors=self.colors)
 
     def panel(self, *content, **kw: _U[_p.PanelInput]) -> dto.PanelDTO:
+        # FIX: color parsing, here needed!!!
+        # print(f"{content=}")
+        # print(f"{kw.pop("color","no-color")=}")
         return self(self.dto.panel(*content, **kw))
 
     def md(

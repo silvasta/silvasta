@@ -5,7 +5,6 @@ Collect and assemble mini-tools for example app
 """
 
 from pathlib import Path
-from typing import Annotated
 
 from typer import Context, Option
 
@@ -18,9 +17,9 @@ from ...util.filter import ProjectFilter
 from ...util.path import any_root
 from ...util.print import printer
 from ...util.scan import SummaryFileMachine
-from .. import _args as args
+from .. import _args
 from .._engine import SafeTyper
-from ..select import TreeSelectorApp
+from ..select import TreeSelectorApp  # noqa:N814
 from ..tui import LogMonitorApp
 from ._monitor import log_monitor
 from ._scanner import folder_scanner
@@ -33,42 +32,26 @@ app = SafeTyper(
 )
 
 
-@app.command("writer")
-def launch_stub_engine(
-    ctx: Context,
-    _output_file: args.OutputFile = None,
-    # _file_type: StubFileMachine = StubFileMachine.TYPE,
-    _reset: args.CleanState = False,
-    _select: bool = False,
-):
-    """StubFile Writer for fast an efficient Typing!"""
-    system: System = ctx.obj["system"]
-    _paths: Paths = system.config.paths
-    stub_typer(Path())
-
-
-_filter_arg = args.enum_opt(FilterArgs, "Select preset", "--filter")
-_FilterArg = Annotated[FilterArgs, _filter_arg]
-
-
 @app.command("scanner")
 def launch_folder_scanner(
     ctx: Context,
-    root: args.Root = None,
-    output_file: args.OutputFile = None,
-    file_type: SummaryFileMachine = SummaryFileMachine.MD,  # TODO: help text
-    load_cache: args.CleanState = False,
-    sort: TreeSelectorApp.Sort = TreeSelectorApp.Sort.SELECTION,
-    filter_box: _FilterArg = FilterArgs.PROJECT,
-    include: args.Include = None,
-    exclude: args.Exclude = None,
-    hidden: args.Hidden = False,
+    root: _args.IO.Root = None,
+    preset: _args.Select.Preset = "",
+    select_cache: _args.Select.Cache = False,
+    filter_box: _args.Filter.Profile = FilterArgs.PROJECT,
+    include: _args.Filter.Include = None,
+    exclude: _args.Filter.Exclude = None,
+    require_all: _args.Filter.Require = None,
+    hidden: _args.Filter.Hidden = False,
+    output_file: _args.IO.Out = None,
+    file_type: _args.IO.FileType = SummaryFileMachine.MD,
+    sort: _args.Select.Sort = TreeSelectorApp.Sort.SELECTION,
 ):
     """Folder Scanner with TreeSelector: Write combined file!"""
 
     system: System = ctx.obj["system"]
     paths: Paths = system.config.paths
-    scan_root: Path = root or any_root()
+    scan_root: Path = (root or any_root()).resolve()  # LATER: make this auto
     cache_dir: Path = paths.scanner_cache(scan_root, suffix="")
 
     folder_scanner(
@@ -79,21 +62,35 @@ def launch_folder_scanner(
             filter_box.build(
                 include=include,
                 exclude=exclude,
+                require_all=require_all,
                 allow_hidden=hidden,
             )
         ),
         printer=system.printer,
-        preset=filter_box.name.lower(),  # CHECK:
-        load_cache=load_cache,
+        preset=preset,
+        select_cache=select_cache,
         sort=sort,
-        # LATER: scan_mode
     )
+
+
+@app.command("writer")
+def launch_stub_engine(
+    ctx: Context,
+    _output_file: _args.IO.Out = None,
+    # _file_type: StubFileMachine = StubFileMachine.TYPE,
+    _select_cache: _args.Select.Cache = False,
+    _select: bool = False,
+):
+    """StubFile Writer for fast an efficient Typing!"""
+    system: System = ctx.obj["system"]
+    _paths: Paths = system.config.paths
+    stub_typer(Path())
 
 
 @app.command("monitor")
 def launch_log_monitor_2(
     ctx: Context,
-    file: args.LogFile = None,
+    file: _args.IO.Log = None,
     tail: bool = Option(True, help="Keep watching the file for new entries"),
 ):
     """Log Console Monitor: Analyze log file entries!"""
@@ -111,13 +108,15 @@ def launch_log_monitor_2(
 
 
 @app.command("monitor1")
-def launch_log_monitor_1(file: args.LogFile = None):  # TODO: improveCLI hint
+def launch_log_monitor_1(file: _args.IO.Log = None):  # TODO: improveCLI hint
     """Log Console Scroll: Watch new log file entries!"""
     log_monitor(log_path=file)
 
 
 @app.command("config")
-def config_details_and_write(ctx: Context, write_config: args.Write = False):
+def config_details_and_write(
+    ctx: Context, write_config: _args.Exec.Write = False
+):
     """Print config to Console, optional write new json settings"""
     config: Config = ctx.obj["config"]
 

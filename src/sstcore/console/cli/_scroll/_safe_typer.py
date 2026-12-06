@@ -21,10 +21,10 @@ from typing import Any, Literal
 
 from ....brick.color import colorize
 from ....brick.color.box import Colors
+from ....port.color import Color
 from ....port.config import Config
 from ....system.boot import ConfigLoader
 from ....util.log import fetch_log_result
-from ....util.path.guard import PathGuard
 from ....util.print import Boxes, printer
 from ._print_option import PrintOption, SelectMode
 
@@ -157,10 +157,16 @@ class ConfigAndLogPanel(PrintOption[PathSignature]):
             "config": f"{c.blue('Config')} ",
         }
 
-        relative: Path = PathGuard.relative(path)
-        printer.panel(relative, title=table[mode], frame=frame, box=box)  # ty:ignore FIX:
+        # relative: Path = PathGuard.relative(path)
+        # printer.panel(relative, title=table[mode], frame=frame, box=box)
         # TODO: check absolute path as option
-        # printer.title(path, title=table[mode], frame=frame, box=box)
+        printer.panel(
+            path,
+            header_topic=table[mode],
+            color=Color.BLUE,
+            box=Boxes.ROUND,
+            topic=table[mode],  # FIX: add topic!
+        )
 
     def _set_more_if_desired(self):
         param_grid: dict[str, Any] = {
@@ -174,12 +180,9 @@ config_loader = ConfigLoaderScroll(select_mode=toggle["setup_"])
 log_or_config_path = ConfigAndLogPanel(select_mode=toggle["sub___"])
 
 
-def setup(config: Config, loader: Callable):
+def setup(config: Config):
     """Provide main callback text"""
 
-    # TODO: quiet?
-
-    config_loader(config, loader)
     log_or_config_path(config.settings.file, mode="config")
 
     if log_result := fetch_log_result():

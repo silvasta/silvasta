@@ -126,7 +126,7 @@ class PanelDTO(CliDTO[_ET.Vec], name="panel"):
 class MarkdownDTO(CliDTO[_ET.CliSpec], name="markdown"):
     """Store one Formatted Markdown SpecPoint"""
 
-    color: _Color = _Color.BLUE
+    color: _Color = _Color.TEAL
     frame: _p.FrameSpec = _dc.field(default_factory=_p.FrameSpec)
     maxlen: int = 400
 
@@ -154,7 +154,7 @@ class TableDTO(CliDTO[_ET.Grid], name="table"):  # TODO: Input
     row_name | content  | content  | content  |
     """
 
-    color: _Color = _Color.TEAL
+    color: _Color = _Color.BLUE
     col_names: _ET.Content[str] = _dc.field(default_factory=tuple)
     row_names: _ET.Content[str] = _dc.field(default_factory=tuple)
     corner: str = ""

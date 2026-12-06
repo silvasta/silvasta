@@ -93,8 +93,14 @@ class DtoVisualizer[DTO: dto.EventDTO = dto.EventDTO](
             if frame.topic
             else None
         )
+        _content = (  # TASK: better application of this!
+            f"[bold white]{content}[/]"
+            if isinstance(content := self.normalize(content), str)
+            else content
+        )
+
         return Panel(
-            renderable=self.normalize(content),
+            renderable=_content,
             title=topic,
             title_align="right",
             border_style=self._paint(color),

@@ -80,6 +80,7 @@ class LinePrinting(Protocol):
     def len(
         self,
         name: str,
+        /,
         *content: Any | Sequence[Any],
         **kw: _U[_p.LinePresetInput],
     ) -> dto.LineDTO: ...

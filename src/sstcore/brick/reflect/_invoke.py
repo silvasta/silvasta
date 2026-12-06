@@ -35,7 +35,7 @@ def call(
 
 def _represent(target: _Any, method: str, /, *, strict: bool) -> _Any:
     """Provide invoked value or default to str(target)"""
-    return call(target, method, str(target), strict=strict)
+    return call(target, method, f"{target}", strict=strict)
 
 
 def rich(target: _Any, /, *, strict: bool = False) -> _Any:

@@ -1,7 +1,7 @@
 """
 Scan Folders, Files, ... parsed with(out) syntax and context grouping
 
-                                                 DependencyLevel[5]
+                                  DependencyLevel.sstcore.port[0:5]
 """
 
 __all__: list[str] = [
@@ -29,6 +29,14 @@ from .represent import Stringable  # 0
 from .tree import PathTree  # 0
 
 
+class ScanMode(StrEnum):  # TASK: setup that works for all scanner
+    """Govern the execution modes of FileScanningner"""
+
+    READ = auto()
+    AST = auto()
+    FST = auto()  # file system tree
+
+
 class FolderScanning(Protocol):
     """Scans a directory with a PathFilter/ProjectFilter."""
 
@@ -47,31 +55,6 @@ class FileScanning(Protocol):
         """Provide str or container object that produces str"""
 
 
-class ScanMode(StrEnum):  # TASK: setup that works for all scanner
-    """Govern the execution modes of FileScanningner"""
-
-    READ = auto()
-    AST = auto()
-    FST = auto()  # file system tree
-
-
-@dataclass(frozen=True, slots=True)
-class PresetInfo:
-    """Metadata for Preset Selection ("selection of selection")"""
-
-    name: str
-    paths: tuple[Path, ...]
-    updated_at: datetime | None = None
-
-    @property
-    def count(self) -> int:
-        return len(self.paths)
-
-    @property
-    def is_last(self) -> bool:
-        return self.name == "__last__"
-
-
 @runtime_checkable
 class ScanCaching(Protocol):
     """Store and Provide Scanner Path-Selections and Presets"""
@@ -82,13 +65,14 @@ class ScanCaching(Protocol):
     def scan_root(self) -> Path:
         """Cache Location in FileSystem"""
 
-    def load(self, name: str = LAST) -> list[Path]:
+    def load(self, name: str = LAST, /) -> list[Path]:
         """Load existing Preset if exists and readable"""
 
     def save(
         self,
         selected: Iterable[Path],
         name: str = LAST,
+        /,
         *,
         update_last: bool = True,
     ) -> None:
@@ -104,7 +88,10 @@ class ScanCaching(Protocol):
         # IDEA: use for preset-picker TUI before launching TreeSelector on files
         """Provide full preset records mapped by preset name"""
 
-    def delete(self, name: str) -> bool:  # Register.clear(key)
+    def choices(self) -> dict[str, str]:
+        """Build {cache_key: display_label} for ListSelectorApp"""
+
+    def delete(self, name: str, /) -> bool:  # Register.clear(key)
         """Delete one preset by name and confirm success"""
 
     def clear(self) -> int:  # Register.clear(key)
@@ -119,6 +106,47 @@ class ScanCaching(Protocol):
     def __enter__(self) -> Self:
         """Ensure everything ready"""
 
-    def __exit__(self, _type, error: BaseException | None, _tb) -> None:
+    def __exit__(self, _type, error: BaseException | None, _tb) -> bool | None:
         # LATER: change None if ever intended to handle something
         """Ensure everything saved and released"""
+
+
+@dataclass(frozen=True, slots=True)
+class PresetInfo:
+    """Metadata for Preset Selection ("selection of selection")"""
+
+    # AI_QUESTION: maybe resolve this? replace by minimal tuple definition, like:
+    # class ScanRecordData(NamedTuple):
+    #   name:str
+    #   paths: tuple[Path, ...]
+    #   updated_at: datetime
+    #   some_fields:...
+    # and then inside data.cache:
+    # class ScanCacheRecord(ScanRecordData):
+    #   classmethod-construcor:...
+    #   transform,...
+    #   properties:...
+    # AI_TASK: check what will work how well
+
+    name: str
+    paths: tuple[Path, ...]
+    updated_at: datetime
+
+    @property
+    def count(self) -> int:
+        return len(self.paths)
+
+    @property
+    def is_last(self) -> bool:
+        return self.name == "__last__"
+
+    @property
+    def timestamp(self, format: str = "%Y-%m-%d %H:%M") -> str:
+        return self.updated_at.astimezone().strftime(format)
+
+    def __rich__(self):
+        """Define View in Tui Picker"""
+        _sample = ", ".join(path.name for path in self.paths[:2])
+        _more = f" +{len(self.paths) - 2}" if len(self.paths) > 2 else ""
+        # NOTE: fails because it only represents the part that startswith ScannerCache.HIST_PREFIX
+        return f"[dim]↺ {self.timestamp}[/] ({len(self.paths)} files · {_sample}{_more})"

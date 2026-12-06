@@ -10,16 +10,18 @@ StaticFuncMeta
 __all__: list[str] = [
     "StaticFuncMeta",
     "StaticFuncMetaData",
+    "LockedStaticMeta",
 ]
 
 
 import inspect
-from types import FunctionType
 from typing import Any
 
 from ...brick.color.box import Colors
 from ...port.link import portlink
+from ...port.primitives import LockedClsMeta
 from ...port.shape import Meta, MetaData
+from .. import labor
 from ._meta_view import ClsViewBase, ClsViewData
 
 colors = Colors()
@@ -43,14 +45,7 @@ class StaticFuncMeta(ClsViewBase, type):
     ):
         """Attach all methods as staticmethod and load input for dunder data"""
 
-        new_static_methods: dict[str, Any] = {
-            # EXTRACT: auto-staticmethods, add config for _private,...
-            key: staticmethod(value)
-            for key, value in namespace.items()
-            if not key.startswith("_") and isinstance(value, FunctionType)
-        }
-        namespace.update(new_static_methods)
-
+        labor.namespace.update_static_func(namespace)
         return super().__new__(mcls, name, bases, namespace, data=data)
 
     def __call__(cls, *_, **__) -> Any:
@@ -69,3 +64,17 @@ class StaticFuncMeta(ClsViewBase, type):
             and isinstance(inspect.getattr_static(cls, name), staticmethod)
         ]
         return sorted(names) if sort else names
+
+
+class LockedStaticMeta(LockedClsMeta):
+    """Locked namespace combining TypeAlias presets and static Option factories."""
+
+    def __new__(
+        mcls,
+        name: str,
+        bases: tuple[type, ...],
+        namespace: dict[str, Any],
+    ):
+
+        labor.namespace.update_static_func(namespace)
+        return super().__new__(mcls, name, bases, namespace)

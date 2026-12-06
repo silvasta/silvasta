@@ -60,6 +60,7 @@ class LinePrintFunctor(PrintFunctor[LineDTO]):
     def len(
         self,
         name: str,
+        /,
         *content: _ET.CliItem,
         **kw: _U[_p.LinePresetInput],
     ) -> LineDTO:

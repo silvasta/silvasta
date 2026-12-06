@@ -30,18 +30,25 @@ from .box import Colors
 
 colors = Colors()  # CHECK: how to handle/inject?
 
+_ = castarg
 
-@castarg
+
+# @castarg
 def modules(
     target: Any,
     /,
     project_color: ColorArg = "white",
+    # project_color: ColorArg = "azure",
+    # project_color: ColorArg = "purple",
     module_color: ColorArg = "azure",
+    # module_color: ColorArg = "purple",
     # module_color: ColorArg = "white",
     # module_color: ColorArg = "green",
     # LATER: qual_color, [0]-->target[-1]
-    # target_color: ColorArg = "purple",
-    target_color: ColorArg = "green",
+    # target_color: ColorArg = "orange",
+    target_color: ColorArg = "purple",
+    # target_color: ColorArg = "green",
+    # target_color: ColorArg = "white",
 ) -> str:
     """
     Colorize modules paths down to Object definition and up to Root
@@ -55,6 +62,11 @@ def modules(
     )
     return ".".join(
         (
+            # *(# REMOVE:
+            #     [f"[bold black on purple3]{_mp.project}[/]"]
+            #     if _mp.project
+            #     else []
+            # ),
             *([colors(_mp.project, project_color)] if _mp.project else []),
             *(colors(module, module_color) for module in _mp.submodules),
             # CHECK:colors(reflect.objname(target), target_color),
@@ -87,7 +99,7 @@ FILE_COLORS: dict[str, Callable[[str], str]] = {
     #
     ".yaml": colors.yellow,
     ".yml": colors.yellow,
-    ".md": colors.carbon,
+    ".md": colors.white,
     # Images / Media
     ".png": colors.purple,
     ".jpg": colors.purple,

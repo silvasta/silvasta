@@ -21,7 +21,7 @@ from ._types import _LockedClsMeta
 from .primitives import HashedTuple
 
 
-class PresetMeta(_LockedClsMeta):  # waiting for own module?
+class PresetMeta(_LockedClsMeta):
     def __new__(mcls, name: str, bases: _T.Bases, namespace: _T.NameSpace):
         """
         Convert Mutable Structures and lock everything possible
