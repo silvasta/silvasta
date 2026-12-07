@@ -10,7 +10,7 @@ Format and Parse Names in both directions
 
 - NameParser: Facade and Final Assembly 󰣏
 
-                                  DependencyLevel.sstcore.port[0:3]
+                     DependencyLevel.sstcore.port.structures[0.1:1]
 """
 
 # TASK: Parametrization

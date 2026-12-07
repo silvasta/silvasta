@@ -48,8 +48,7 @@ def any_root() -> Path:
 
 
 def find_project_root(
-    start: Path | None = None,
-    indicator: str = "pyproject.toml",
+    start: Path | None = None, indicator: str = ".git"
 ) -> Path | None:
     """Search Project Root"""
     start: Path = start or Path.cwd()

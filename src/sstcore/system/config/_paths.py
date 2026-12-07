@@ -26,6 +26,7 @@ from ...port.config import (
 from ...port.event.dto import CliDTO
 from ...port.link import portlink
 from ...util.path import ModuleTypes
+from ...util.path._search import any_root
 from ...util.path.guard import ModuleGuard, PathGuard
 from ._defaults import SstDefaults
 from ._names import SstNames
@@ -78,7 +79,8 @@ class SstPaths[D: Defaults = SstDefaults, N: Names = SstNames]:
     @PathGuard.unique(ensure_parent=True)
     def summary_file(self, suffix: str = "md") -> Path:
         filename: str = self._names.summary_file(suffix=suffix)
-        return self.data_dir / filename
+        # LATER: make this option: return self.data_dir / filename
+        return any_root() / "data" / filename
 
     def scanner_cache(self, root: Path | None = None, suffix=".db") -> Path:
         """Work around DiskCache Folder requirement..."""

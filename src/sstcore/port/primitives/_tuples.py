@@ -4,6 +4,7 @@ Most basic parts
 - Keep Attr Definition
 - Assign general methods and dunders
 
+                     DependencyLevel.sstcore.port.structures[0.1:2]
 """
 
 __all__: list[str] = [
