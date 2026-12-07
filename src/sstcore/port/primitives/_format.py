@@ -12,7 +12,6 @@ __all__: list[str] = [
     "join_items",
     "frame_body",
     "childspec",
-    "tuples",
     "named_value",
     "explain",
     "line_collapse",
@@ -21,14 +20,15 @@ __all__: list[str] = [
     "fmt",
 ]
 
+import typing as _t
 from collections.abc import Callable, Iterable, Iterator
-from typing import Any, ClassVar, Protocol, overload, runtime_checkable
+from typing import Any, ClassVar, Protocol
 
 from . import _formatting as _f
 from . import _zero as _z
 
 
-@runtime_checkable
+@_t.runtime_checkable
 class Formattable(Protocol):
     """Structural protocol for join-based formattable objects."""
 
@@ -41,14 +41,16 @@ class Formattable(Protocol):
 class FormatBase:
     """Metaclass-free marker for O(1) recursive child formatting detection"""
 
+    __slots__ = ()
     _is_formattable_: ClassVar[bool] = True
 
 
-def is_formattable(target: object, /) -> bool:
-    # IDEA: TypeIs or TypeGuard [Formattable|FormatBase|?] ??
-    """Fast O(1) check whether an object participates in composable formatting"""
+def is_formattable(target: object, /) -> _t.TypeGuard[Formattable | FormatBase]:
+    if isinstance(target, type):
+        return False
     return bool(
         getattr(target, "_is_formattable_", False)
+        or hasattr(target, "format_body")
         or (hasattr(target, "joins") and hasattr(target, "sep"))
     )
 
@@ -75,13 +77,9 @@ def render(
       2. frame_body(unit, body, frame=..., multiline=parsed.newline)
 
     """
-    active_gate: _f.FormatGate = gate or getattr(
-        unit, "format_gate", _f.FORMAT_GATE
-    )
+    active_gate: _f.FormatGate = gate or _find_format_gate(unit)
     parsed: _f.FormatSpec = active_gate(spec)
-    fallback_sep: str = getattr(unit, "sep", ", ")
-
-    # TASK: check all the getattr stringly attr names
+    fallback_sep: str = _find_sep_string(unit, ", ")
 
     if (body_hook := getattr(unit, "format_body", None)) is not None:
         raw: Any = body_hook(parsed)
@@ -151,11 +149,10 @@ def frame_body(
 
 
 def childspec(child: Any, spec: _f.FormatSpec, /) -> str:
-    """Recursively format a nested formattable unit or stringify a scalar."""
-    if is_formattable(child):  # IDEA: use TypeGuard to statically access type?
+    """Recursively format a nested formattable unit or stringify a scalar"""
+    if is_formattable(child):
         child_spec: _f.FormatSpec = spec.child
         _child_gate = getattr(child, "format_gate", None)
-        # WARN: "format_gate" or just "gate??"
         if (
             isinstance(_child_gate, _f.FormatGate)
             and _child_gate != child_spec.gate
@@ -165,8 +162,23 @@ def childspec(child: Any, spec: _f.FormatSpec, /) -> str:
     return _z.stringed(child, verbose=spec.verbose)
 
 
+def _find_format_gate(
+    target: object, default: _f.FormatGate = _f.FORMAT_GATE, /
+) -> _f.FormatGate:
+    gate: Any = getattr(target, "format_gate", default)
+    return gate if isinstance(gate, _f.FormatGate) else default
+
+
 def _find_icon_string(target: object, /) -> str:
     return icon if isinstance(icon := getattr(target, "icon", ""), str) else ""
+
+
+def _find_sep_string(target: object, default: str = ", ", /) -> str:
+    return (
+        sep
+        if isinstance(sep := getattr(target, "sep", default), str)
+        else default
+    )
 
 
 def _indent(line: str) -> str:
@@ -187,27 +199,26 @@ def _indent_lines(text: str) -> Iterator[str]:
 #  LINE: -- Specialized Domain Formatters -- -- - -- -- - -- -- - -- --
 
 
-def tuples(unit: Any, spec: str, /) -> str:
-    # REMOVE: what is  the benefit? just call render?
-    # - where is this Tuple specific?
-    """Format TupleBase instances via the composable formatting engine"""
-    return render(unit, spec)
-
-
 def named_value(unit: Any, spec: str = "", /) -> str:
-    """Format NamedValue / Var `name=value` pairs with recursive child support."""
-    active_gate: _f.FormatGate = getattr(unit, "format_gate", _f.FORMAT_GATE)
+    """Format NamedValue (Var::name=value) pairs with recursive child support"""
+    active_gate: _f.FormatGate = _find_format_gate(unit)
     parsed: _f.FormatSpec = active_gate(spec)
     val_str: str = childspec(unit.value, parsed)
-    body: str = f"{unit.name}{unit.sep}{val_str}"
-    return frame_body(unit, body, frame=parsed.frame, multiline=parsed.newline)
+    sep: str = _find_sep_string(unit, "=")
+    body: str = f"{unit.name}{sep}{val_str}"
+    base_frame: _f.FormatFrame | None = getattr(unit, "format_frame", None)
+    frame: _f.FormatFrame = parsed.resolve_frame(base_frame)
+    return frame_body(unit, body, frame=frame, multiline=parsed.newline)
 
 
 def explain(unit: Any, spec: str = "", /) -> str:
     """Format ExplainedTuple or duck-typed explanation units"""
-    parsed: _f.FormatSpec = _f.EXPLAIN_GATE(spec)
+    active_gate: _f.FormatGate = _find_format_gate(unit, _f.EXPLAIN_GATE)
+    parsed: _f.FormatSpec = active_gate(spec)
     body: str = explain_body(unit, parsed)
-    return frame_body(unit, body, frame=parsed.frame, multiline=parsed.newline)
+    base_frame: _f.FormatFrame | None = getattr(unit, "format_frame", None)
+    frame: _f.FormatFrame = parsed.resolve_frame(base_frame)
+    return frame_body(unit, body, frame=frame, multiline=parsed.newline)
 
 
 def line_collapse(text: str, *, multiline: bool, sep: str = " | ") -> str:
@@ -223,9 +234,7 @@ def explain_body(unit: Any, spec: _f.FormatSpec, /) -> str:
     title: str = line_collapse(unit.title, multiline=multiline, sep=line_sep)
     detail: str = line_collapse(unit.detail, multiline=multiline, sep=line_sep)
 
-    # IDEA: make this properties on FormatSpec?
-
-    title_only: bool = spec.title  # WARN: where is this defined?
+    title_only: bool = spec.title
     explain_only: bool = spec.extend
     include_both: bool = (
         (spec.verbose or (multiline and not title_only)) and not explain_only
@@ -235,9 +244,9 @@ def explain_body(unit: Any, spec: _f.FormatSpec, /) -> str:
         return detail
     if include_both and detail:
         if multiline:
-            indented: str = "\n".join(_indent_lines(unit.details))
-            return f"{title}\n{indented}"  # PARAM: empty line inbetween?
-        sep: str = spec.join_sep(default=getattr(unit, "sep", " — "))
+            indented: str = "\n".join(_indent_lines(unit.detail))
+            return f"{title}\n{indented}"
+        sep: str = spec.join_sep(default=_find_sep_string(unit, " — "))
         return f"{title}{sep}{detail}"
     return title
 
@@ -282,7 +291,9 @@ _FORMATTABLE: dict[str, str] = {
 
 
 class FormatMixin(FormatBase):
-    """Shared `__format__` mixin; subclasses implement `joins()` or `format_body()`."""
+    """Shared __format__ Mixin: subclasses implemente joins() or format_body()"""
+
+    __slots__ = ()
 
     icon: Any = "◈"
     sep: Any = ", "
@@ -301,9 +312,18 @@ class FormatMixin(FormatBase):
         return render(self, spec)
 
 
-@overload
+def _bind_format_dunder(name: str, default_spec: str) -> Callable[[Any], str]:
+    def _method(self: Any) -> str:
+        return self.__format__(default_spec)
+
+    _method.__name__ = name
+    _method.__qualname__ = name
+    return _method
+
+
+@_t.overload
 def fmt[C: type](cls: C, /) -> C: ...
-@overload
+@_t.overload
 def fmt[C: type](
     cls: None = None,
     /,
@@ -329,22 +349,22 @@ def fmt[C: type](
     """Attach universal __format__ to class without altering its MRO"""
 
     def inject(target: C) -> C:
-        _ns = vars(target)
-        target._is_formattable_ = True  # ty:ignore
+        ns = vars(target)
+        setattr(target, "_is_formattable_", True)  # noqa:B010
         if icon is not None:
             target.icon = icon  # ty:ignore
         if sep is not None:
-            target.sep = sep  # ty:ignore
-        if "format_gate" not in _ns:
+            setattr(target, "sep", sep)  # noqa:B010
+        if "format_gate" not in ns:
             target.format_gate = gate  # ty:ignore
-        if frame is not None and "format_frame" not in _ns:
-            target.format_frame = frame  # ty:ignore
-        if "__format__" not in _ns:
+        if frame is not None and "format_frame" not in ns:
+            setattr(target, "format_frame", frame)  # noqa:B010
+        if "__format__" not in ns:
             target.__format__ = render  # ty:ignore
-        if str_spec is not None and "__str__" not in _ns:
-            target.__str__ = lambda self, _s=str_spec: self.__format__(_s)  # ty:ignore
-        if repr_spec is not None and "__repr__" not in _ns:
-            target.__repr__ = lambda self, _s=repr_spec: self.__format__(_s)  # ty:ignore
+        if str_spec is not None and "__str__" not in ns:
+            setattr(target, "__str__", _bind_format_dunder("__str__", str_spec))  # noqa:B010
+        if repr_spec is not None and "__repr__" not in ns:
+            target.__repr__ = _bind_format_dunder("__repr__", repr_spec)  # ty:ignore
         return target
 
     return inject if cls is None else inject(cls)

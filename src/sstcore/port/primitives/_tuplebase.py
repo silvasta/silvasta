@@ -21,13 +21,12 @@ import typing as _typing
 from collections.abc import Callable
 from functools import cache
 from types import NotImplementedType
-from typing import Any, ClassVar, NamedTuple, Protocol, Self, overload
+from typing import Any, NamedTuple, Protocol, Self, overload
 
 from .._types import Types as _T  # noqa:N814
 from ..empty import VOID
 from . import _format
 from . import _zero as _z
-from ._formatting import FORMAT_GATE, FormatGate
 
 
 class TupleField[Value](_z.UnitField[Value]):
@@ -56,28 +55,16 @@ def is_tuplebase_cls(target: object, /) -> _typing.TypeIs[type[TupleBase]]:
     return isinstance(_origin, type) and issubclass(_origin, TupleBase)
 
 
-class TupleBase(_format.FormatBase):
+class TupleBase(_format.FormatMixin):
     """Inject Behaviour into NamedTuples"""
 
     __iter__: Any
-    format_gate: ClassVar[FormatGate] = FORMAT_GATE
     icon = TupleField[str]("◈")
     sep = TupleField[str](", ")
-
-    @property
-    def joined(self) -> str:
-        """Concat all items in joins: Bare (no box)"""
-        return self.__format__("b")
 
     def joins(self) -> _cabc.Iterator[Any]:
         """Stream the visual representation joins (independent of __iter__)."""
         yield from self
-
-    def __str__(self) -> str:
-        return self.__format__("")
-
-    def __format__(self, spec: str, /) -> str:
-        return _format.tuples(self, spec)
 
     def __reduce__(
         self,
@@ -278,9 +265,9 @@ def merge_into_sequence(target: _T.Seq, extra: _T.Seq, /) -> Any:
     """Apply [Target + Extra] to type of target with overwrites from extra"""
 
     if (cls := type(target)) is tuple:
-        return (*target, *extra)  # ty:ignore
+        return (*target, *extra)
     if cls is list:
-        return [*target, *extra]  # ty:ignore
+        return [*target, *extra]
     if issubclass(cls, (str, bytes, bytearray)):
         return NotImplemented
 

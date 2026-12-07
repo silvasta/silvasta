@@ -60,19 +60,6 @@ class SpecParts(NamedTuple):
     sep: str
     rest: str
 
-    @classmethod
-    def split(cls, format_spec: str, separator: str = ";", /) -> SpecParts:
-        """Partition SpecString to Front::Sep::Rest"""
-        return cls(*format_spec.partition(separator))
-
-    @property
-    def has_sep(self) -> bool:
-        return bool(self.sep)
-
-    @property
-    def is_valid(self) -> bool:
-        return bool(self.front or (self.has_sep and self.rest))
-
     @property
     def flags(self) -> frozenset[str]:
         """Provide before-split Part"""
@@ -82,6 +69,38 @@ class SpecParts(NamedTuple):
     def remaining(self) -> str | None:
         """Provide after-split Part if separated correctly"""
         return self.rest if self.has_sep else None
+
+    @classmethod
+    def split(cls, format_spec: str, separator: str = ";", /) -> SpecParts:
+        """Partition SpecString to Front::Sep::Rest"""
+        return (
+            cls("", "", "")
+            if not isinstance(format_spec, str)
+            else cls(*format_spec.partition(separator))
+        )
+
+    @property
+    def has_sep(self) -> bool:
+        return bool(self.sep)
+
+    @property
+    def is_valid(self) -> bool:
+        return bool(self.front or (self.has_sep and self.rest))
+
+    def matches(
+        self,
+        allowed: frozenset[str],
+        /,
+        *,
+        allow_sep: bool = True,
+        allow_empty: bool = False,
+    ) -> bool:
+        """Check if parsed spec conforms to gate rules (non-empty by default)"""
+        return (
+            (self.is_valid or (allow_empty and not self.has_sep))
+            and (not self.has_sep or allow_sep)
+            and self.flags <= allowed
+        )
 
 
 class StrFlag(StrEnum):
@@ -124,17 +143,21 @@ class StrFlag(StrEnum):
 
     @classmethod
     def _missing_(cls, value: object) -> Self | None:
-        if isinstance(value, str):
-            return cls._canonical_map().get(frozenset(value))
-        return None
+        return (
+            cls._canonical_map().get(frozenset(value))
+            if isinstance(value, str)
+            else None
+        )
 
     @classmethod
     def or_(cls, left: str, right: str, /) -> Self | FlagStr:
         """Define the Logic for A | B or B | A"""
         chars: frozenset[str] = frozenset(f"{left}{right}")
-        if (member := cls._canonical_map().get(chars)) is not None:
-            return member
-        return FlagStr("".join(sorted(chars)))
+        return (
+            FlagStr("".join(sorted(chars)))
+            if (member := cls._canonical_map().get(chars)) is None
+            else member
+        )
 
     def __or__(self, other: object) -> Self | FlagStr:
         return (
@@ -161,6 +184,10 @@ class StrFlag(StrEnum):
         return {flag.value: flag.doc for flag in cls if flag.doc} | {
             ";": "custom separator suffix, e.g. f'{obj:b; | }'"
         }
+
+
+def _if_none[T](backup: T, main: T | None, /) -> T:
+    return backup if main is None else main
 
 
 class FormatFrame(StrEnum):
@@ -248,10 +275,18 @@ class FormatGate(frozenset[str]):
         return hash(self._identity_key)
 
     def __eq__(self, other: object) -> bool:
-        return (
-            isinstance(other, FormatGate)
-            and self._identity_key == other._identity_key
-        )
+        if not isinstance(other, FormatGate):
+            return (
+                False if isinstance(other, (set, frozenset)) else NotImplemented
+            )
+        return self._identity_key == other._identity_key
+
+    def __ne__(self, other: object) -> bool:
+        if not isinstance(other, FormatGate):
+            return (
+                True if isinstance(other, (set, frozenset)) else NotImplemented
+            )
+        return self._identity_key != other._identity_key
 
     def __call__(self, spec: str = "", /) -> FormatSpec:
         """Memoize Specs for this Gate's validation and framing rules"""
@@ -261,18 +296,14 @@ class FormatGate(frozenset[str]):
             spec = str(spec)
         return _parse_and_cache_specs_for_gate(self, spec)
 
-    def accepts(self, spec: str, /) -> bool:
-        # CHECK: the accepts as classmethod was sometimes very useful
+    def accepts(self, spec: str, /, *, allow_empty: bool = False) -> bool:
         """
         Check if the Spec can apply formatting under the rules of this Gate
 
         - Safe for hybrids like IntFlag where ':b' or ':x' are reserved
         """
-        return (
-            # CHECK: SpecParts.is_valid catches "" and all other edge cases?
-            (parts := SpecParts.split(spec)).is_valid
-            and (not parts.has_sep or self.allow_sep)
-            and parts.flags.issubset(super().__iter__())
+        return isinstance(spec, str) and SpecParts.split(spec).matches(
+            self, allow_sep=self.allow_sep, allow_empty=allow_empty
         )
 
     def derive(
@@ -286,7 +317,6 @@ class FormatGate(frozenset[str]):
         lookalikes: frozenset[str] | str | None = None,
     ) -> Self:
         """Create independent child FormatGate derived from this gate"""
-        _if_none(self.default_frame, default_frame)
         return type(self)(
             (frozenset(self) | frozenset(include)) - frozenset(exclude),
             default_frame=_if_none(self.default_frame, default_frame),
@@ -311,7 +341,9 @@ def _parse_and_cache_specs_for_gate(
     if unknown := parts.flags - gate:
         if bad_convervion := unknown & gate.lookalikes:
             _ch = next(iter(sorted(bad_convervion)))
-            raise ValueError(f"Invalid Flag: {_ch!r} ( 󰉃 {gate.lookalikes})")
+            raise ValueError(
+                f"Invalid Flag: {_ch!r} (use '!{_ch}' conversion instead)"
+            )
         raise ValueError(f"Unknown Flags: {''.join(sorted(unknown))!r}")
 
     return FormatSpec.build(
@@ -326,10 +358,6 @@ EXPLAIN_GATE: FormatGate = FORMAT_GATE.derive(
     exclude="cq", default_frame=FormatFrame.BARE
 )
 INT_FLAG_GATE: FormatGate = EXPLAIN_GATE.derive(exclude="b")
-
-
-def _if_none[T](backup: T, main: T | None, /) -> T:
-    return backup if main is None else main
 
 
 #  LINE: -- FormatSpec(str) Value Object -- -- - -- -- - -- -- - -- --
@@ -374,13 +402,31 @@ class FormatSpec(str):
     def __reduce__(self) -> tuple[Any, ...]:
         return (self.gate, (f"{self}",))
 
-    @property
-    def _front(self) -> str:
-        return self.partition(";")[0] if self.sep is not None else f"{self}"
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}['{self}' frame={self.frame.value!r}]"
 
-    @property
-    def _may_sep(self) -> str:
-        return f";{self.sep}" if self.sep is not None else ""
+    def __and__(self, keep: str | frozenset[str]) -> FormatSpec:
+        """Project spec onto a subset of flags (drop custom separator)"""
+        _order = keep if isinstance(keep, str) else sorted(keep)
+        _target_gate = keep if isinstance(keep, FormatGate) else self.gate
+        return _target_gate(
+            "".join(ch for ch in dict.fromkeys(_order) if ch in self.flags)
+        )
+
+    def __or__(self, add: str | frozenset[str]) -> FormatSpec:
+        """Return FormatSpec with additional flags enabled"""
+        _extra = add if isinstance(add, str) else sorted(add)
+        merged: str = "".join(dict.fromkeys((*self._front, *_extra)))
+        return self.gate(f"{merged}{self._may_sep}")
+
+    def __ror__(self, add: str | frozenset[str]) -> FormatSpec:
+        return self.__or__(add)
+
+    def __sub__(self, drop_flags: str | frozenset[str]) -> FormatSpec:
+        """Return FormatSpec with specified flags removed"""
+        dropped: set[str] = set(drop_flags)
+        remaining: str = "".join(ch for ch in self._front if ch not in dropped)
+        return self.gate(f"{remaining}{self._may_sep}")
 
     def __contains__(self, flag_query: object) -> bool:
         """Check if all characters in the non-empty flag query are active"""
@@ -394,22 +440,13 @@ class FormatSpec(str):
         """Is Any of the given flag chars or combinations Active?"""
         return any(flag in self for flag in flag_queries)
 
-    def __and__(self, keep: str | frozenset[str]) -> FormatSpec:
-        """Project spec onto a subset of flags (drop custom separator)"""
-        _order = keep if isinstance(keep, str) else sorted(keep)
-        return self.gate("".join(ch for ch in _order if ch in self.flags))
-
-    def __or__(self, add: str | frozenset[str]) -> FormatSpec:
-        """Return FormatSpec with additional flags enabled"""
-        _extra = add if isinstance(add, str) else sorted(add)
-        merged: str = "".join(dict.fromkeys((*self._front, *_extra)))
-        return self.gate(f"{merged}{self._may_sep}")
-
-    def __sub__(self, drop_flags: str | frozenset[str]) -> FormatSpec:
-        """Return FormatSpec with specified flags removed"""
-        dropped: set[str] = set(drop_flags)
-        remaining: str = "".join(ch for ch in self._front if ch not in dropped)
-        return self.gate(f"{remaining}{self._may_sep}")
+    def join_sep(self, default: str = ", ") -> str:
+        """Resolve Item Separator: ';sep' >  multiline > default"""
+        return (
+            self.sep
+            if self.sep is not None
+            else ("\n" if StrFlag.NEWLINE in self else default)
+        )
 
     def resolve_frame(self, default: FormatFrame | None = None) -> FormatFrame:
         """Resolve active FormatFrame via gate frame_rules"""
@@ -417,6 +454,14 @@ class FormatSpec(str):
             if trigger in self:
                 return frame
         return default if default is not None else self.gate.default_frame
+
+    @property
+    def _front(self) -> str:
+        return self.partition(";")[0] if self.sep is not None else f"{self}"
+
+    @property
+    def _may_sep(self) -> str:
+        return f";{self.sep}" if self.sep is not None else ""
 
     @property
     def frame(self) -> FormatFrame:
@@ -431,28 +476,52 @@ class FormatSpec(str):
           - ':v' / ':vn' -> keep 'v' and optional 'n' (`self & "vn"`)
           - otherwise    -> force 'b' and keep optional 'q' (`(self & "q") | "b"`)
         """
-        return (
-            self & StrFlag.VN
-            if StrFlag.VERBOSE in self
-            else (self & StrFlag.QUIET) | StrFlag.BARE
-        )
+        if StrFlag.VERBOSE in self:
+            return self & StrFlag.VN
+        base: FormatSpec = self & StrFlag.QUIET
+        return base | StrFlag.BARE if StrFlag.BARE in self.gate else base
 
-    def join_sep(self, default: str = ", ") -> str:
-        """Resolve Item Separator: ';sep' >  multiline > default"""
-        return (
-            self.sep
-            if self.sep is not None
-            else ("\n" if StrFlag.NEWLINE in self else default)
-        )
+    @property
+    def zero(self) -> bool:
+        return not self.flags
 
-    def __repr__(self) -> str:
-        return f"{type(self).__name__}['{self}' frame={self.frame.value!r}]"
+    @property
+    def bare(self) -> bool:
+        return StrFlag.BARE in self
+
+    @property
+    def cls(self) -> bool:
+        return StrFlag.CLASS in self
+
+    @property
+    def extend(self) -> bool:
+        return StrFlag.EXTEND in self
+
+    @property
+    def icon(self) -> bool:
+        return StrFlag.ICON in self
+
+    @property
+    def newline(self) -> bool:
+        return StrFlag.NEWLINE in self
+
+    @property
+    def quiet(self) -> bool:
+        return StrFlag.QUIET in self
+
+    @property
+    def title(self) -> bool:  # ty:ignore
+        return StrFlag.TITLE in self
+
+    @property
+    def verbose(self) -> bool:
+        return StrFlag.VERBOSE in self
 
     def __getattr__(self, name: str) -> bool:
         """
-        Attribute access for every StrFlag member by lowercase name:
+        Attribute access for compound or future StrFlag members by lowercase name:
 
-        - spec.bare, spec.icon, spec.verbose, spec.newline, spec.bi, spec.zero
+        - spec.bi, spec.vn, spec.bq
         """
         if (member := StrFlag.__members__.get(name.upper())) is None:
             raise AttributeError(f"{self!r} object has no attribute {name!r}")
