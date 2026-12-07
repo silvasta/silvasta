@@ -59,22 +59,20 @@ __all__: list[str] = [
 from .._types import _LockedClsMeta as LockedClsMeta
 from ._explained import ExplainedTuple
 from ._format import (
+    EXPLAIN_GATE,
+    FORMAT_GATE,
+    INT_FLAG_GATE,
     FormatBase,
+    FormatFrame,
+    FormatGate,
     FormatMixin,
+    FormatSpec,
     Formattable,
+    StrFlag,
     fmt,
     frame_body,
     is_formattable,
     render,
-)
-from ._formatting import (
-    EXPLAIN_GATE,
-    FORMAT_GATE,
-    INT_FLAG_GATE,
-    FormatFrame,
-    FormatGate,
-    FormatSpec,
-    StrFlag,
 )
 from ._frozen import frozendict
 from ._hashed import HashedTuple
@@ -96,5 +94,5 @@ from ._params import (
     VarsView,
 )
 from ._set import DunderSet, FieldSet, NormSet
-from ._tuplebase import TupleBase, TupleField, is_tuplebase_cls, is_tuplebased
+from ._tupled import TupleBase, TupleField, is_tuplebase_cls, is_tuplebased
 from ._zero import get_slots, is_notext_iter, iter_slot_names, unpack_types

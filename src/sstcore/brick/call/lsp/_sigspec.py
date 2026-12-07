@@ -24,7 +24,7 @@ from ....port._types import Types as _T  # noqa: N814
 from ....port.empty import VOID, MayBe, MayNot
 from ....port.link import portlink
 from ....port.primitives import TupleField
-from ....port.primitives._tuples import _SigVar
+from ....port.primitives._tupled import _SigVar
 from ....port.sigspect import LspViolation
 from ... import reflect
 from . import _algebra, _rules

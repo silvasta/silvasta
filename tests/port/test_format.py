@@ -6,18 +6,20 @@ from typing import NamedTuple
 
 import pytest
 
+from sstcore.port.primitives import TupleBase, TupleField
 from sstcore.port.primitives._explained import ExplainedTuple
-from sstcore.port.primitives._format import FormatMixin, fmt, named_value
-from sstcore.port.primitives._formatting import (
+from sstcore.port.primitives._format import (
     EXPLAIN_GATE,
     FORMAT_GATE,
     INT_FLAG_GATE,
     FlagStr,
     FormatFrame,
+    FormatMixin,
     FormatSpec,
     StrFlag,
+    fmt,
+    named_value,
 )
-from sstcore.port.primitives._tuplebase import TupleBase, TupleField
 
 #  LINE: -- StrFlag & FlagStr Tests -- -- - -- -- - -- -- - -- -- - -- --
 

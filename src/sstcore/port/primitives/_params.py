@@ -22,10 +22,10 @@ from typing import Any, Literal, Self, SupportsIndex, TypeIs, overload
 
 from .._types import Types as _T  # noqa:N814
 from ..empty import VOID, MayNot
-from . import _tuplebase as _tb
+from . import _tupled as _tup
 from . import _zero as _z
 from ._frozen import frozendict
-from ._tuples import NamedValue, SingleTuple, _Variadics
+from ._tupled import NamedValue, SingleTuple, _Variadics
 
 type VarsView = _typing.Literal["live", "dict", "frozen"]
 
@@ -61,11 +61,11 @@ class _Feedable:
         return self.feed(func) if callable(func) else NotImplemented
 
 
-class Var[T: Any = Any](NamedValue[T], _Feedable, _tb.TupleBase):
+class Var[T: Any = Any](NamedValue[T], _Feedable, _tup.TupleBase):
     """Variable with Name and Value"""
 
-    sep = _tb.TupleField[str]("=")
-    keyformat = _tb.TupleField[KeyFormatting](lambda v: f"{v}")
+    sep = _tup.TupleField[str]("=")
+    keyformat = _tup.TupleField[KeyFormatting](lambda v: f"{v}")
 
     def __new__(cls, name: object, value: T, /) -> Self:
         if not isinstance(name, str):
@@ -103,13 +103,13 @@ class Var[T: Any = Any](NamedValue[T], _Feedable, _tb.TupleBase):
 
 
 class Args[S: _cabc.Sequence = _T.Tuple](
-    SingleTuple[S], _Feedable, _tb.TupleBase
+    SingleTuple[S], _Feedable, _tup.TupleBase
 ):
     """Capture and Visualize Positional Parameter"""
 
-    sep = _tb.TupleField[str](", ")
-    icon = _tb.TupleField[str]("*")
-    keyformat = _tb.TupleField[KeyFormatting](lambda v: f"{v}")
+    sep = _tup.TupleField[str](", ")
+    icon = _tup.TupleField[str]("*")
+    keyformat = _tup.TupleField[KeyFormatting](lambda v: f"{v}")
 
     @_typing.overload
     def __new__(cls) -> Args: ...
@@ -155,7 +155,7 @@ class Args[S: _cabc.Sequence = _T.Tuple](
 
     def __radd__[Seq: _cabc.Sequence](self, other: Seq) -> Seq:
         return (
-            _tb.merge_into_sequence(other, self.data)
+            _tup.merge_into_sequence(other, self.data)
             if _z.is_notext_iter(other)
             else NotImplemented
         )
@@ -205,11 +205,11 @@ class Args[S: _cabc.Sequence = _T.Tuple](
 type _KeyFilter = _cabc.Set[str] | _cabc.Mapping[str, Any] | Kwargs[Any]
 
 
-class Kwargs[M: _T.Map](SingleTuple[M], _Feedable, _tb.TupleBase):
+class Kwargs[M: _T.Map](SingleTuple[M], _Feedable, _tup.TupleBase):
     """Capture and Visualize Keyword Parameter"""
 
-    sep = _tb.TupleField[str](", ")
-    icon = _tb.TupleField[str]("**")
+    sep = _tup.TupleField[str](", ")
+    icon = _tup.TupleField[str]("**")
 
     @property
     def frozen(self):
@@ -269,7 +269,7 @@ class Kwargs[M: _T.Map](SingleTuple[M], _Feedable, _tb.TupleBase):
     def __or__(self, other: Self | _T.Map, /) -> Self:
         if (other_map := self._normalize(other)) is VOID:
             return NotImplemented
-        _merged = _tb.merge_into_mapping(self.data, other_map)
+        _merged = _tup.merge_into_mapping(self.data, other_map)
         if _merged is NotImplemented:
             _merged: _T.Map = {**self.data, **other_map}
         return type(self)(_merged)
@@ -284,7 +284,7 @@ class Kwargs[M: _T.Map](SingleTuple[M], _Feedable, _tb.TupleBase):
         if _typing.TYPE_CHECKING:
             other: Any = other
         return (
-            _tb.merge_into_mapping(other, self.data)
+            _tup.merge_into_mapping(other, self.data)
             if isinstance(other, _cabc.Mapping)
             else NotImplemented
         )
@@ -365,12 +365,12 @@ _EMPTY_KWARGS: Kwargs = Kwargs()
 
 
 class Params[A: _cabc.Sequence[Any] = _T.Tuple, K: _T.Map = _T.StrDict](
-    _Variadics[Args[A], Kwargs[K]], _Feedable, _tb.TupleBase
+    _Variadics[Args[A], Kwargs[K]], _Feedable, _tup.TupleBase
 ):
     """Capture and Visualize 1 Signature"""
 
-    sep = _tb.TupleField[str](", ")
-    icon = _tb.TupleField[str]("***")
+    sep = _tup.TupleField[str](", ")
+    icon = _tup.TupleField[str]("***")
 
     @_typing.overload
     def __new__(cls, args: Self, /) -> Self: ...
@@ -419,7 +419,7 @@ class Params[A: _cabc.Sequence[Any] = _T.Tuple, K: _T.Map = _T.StrDict](
 
     def __radd__(self, other: Args[Any] | _cabc.Sequence[Any], /) -> Self:
         if isinstance(other, Args) or (
-            not isinstance(other, _tb.TupleBase) and _z.is_notext_iter(other)
+            not isinstance(other, _tup.TupleBase) and _z.is_notext_iter(other)
         ):
             return type(self)(Args(other) + self.args, self.kwargs)
         return NotImplemented

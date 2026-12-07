@@ -1,10 +1,16 @@
 """
-Tuple Features
+Most basic parts
+
+- Keep Attr Definition
+- Assign general methods and dunders
 
                      DependencyLevel.sstcore.port.structures[0.1:1]
 """
 
 __all__: list[str] = [
+    "NamedValue",
+    "SingleTuple",
+    #
     "TupleField",
     "TupleBase",
     "is_tuplebase_cls",
@@ -15,18 +21,107 @@ __all__: list[str] = [
     "get_named_value_item",
 ]
 
+import builtins as _b
 import collections.abc as _cabc
 import inspect as _inspect
 import typing as _typing
 from collections.abc import Callable
 from functools import cache
+from inspect import _ParameterKind
 from types import NotImplementedType
 from typing import Any, NamedTuple, Protocol, Self, overload
 
+from .. import empty as _empty
 from .._types import Types as _T  # noqa:N814
 from ..empty import VOID
 from . import _format
 from . import _zero as _z
+from ._hashed import HashedTuple
+
+
+class _NamedValue[T: Any = Any](_typing.NamedTuple):
+    name: str
+    value: T
+
+
+class _SigVar(_typing.NamedTuple):
+    name: str
+    kind: _ParameterKind
+    default: Any = _empty.VOID
+    annotation: Any = _empty.VOID
+
+
+class _SingleTuple[T: Any = Any](_typing.NamedTuple):
+    data: T
+
+
+class _Variadics[
+    A: SingleTuple[Any] = SingleTuple[Any],
+    K: SingleTuple[Any] = SingleTuple[Any],
+](_typing.NamedTuple):
+    args: A
+    kwargs: K
+
+
+class _ExplainBase[T: Any = Any](_typing.NamedTuple):
+    origin: T
+    title: str
+    detail: str = ""
+
+
+#  LINE: -- Bases with Default Methods -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+class NamedValue[T: Any = Any](_NamedValue[T]):
+    """Define the Handling and Visualization of the Name and Value"""
+
+    def __bool__(self) -> bool:
+        return bool(self.value)
+
+    def __format__(self, spec: str) -> str:
+        return _format.named_value(self, spec)
+
+    def __getitem__(self, key: str | int) -> T | str:  # ty: ignore
+        """Hardcore Encode Default Behaviour plus Var()[name]=value access"""
+        return get_named_value_item(self, key)
+
+    def keys(self) -> _cabc.KeysView[str]:
+        return _cabc.KeysView({self.name: None})
+
+    def hashed(self, strict: bool = True) -> HashedTuple:
+        """Recursively Enforce Freeze and Hash (strict=False -> str(obj))"""
+        return HashedTuple(*self, strict=strict)
+
+
+class SingleTuple[T: Any = Any](_SingleTuple[T]):
+    """Define the Forwarding of the Single Data Point"""
+
+    def __iter__(self) -> _cabc.Iterator:
+        yield from self.data
+
+    def __len__(self) -> int:  # ty:ignore
+        return len(self.data)
+
+    def __bool__(self) -> bool:
+        return bool(self.data)
+
+    def __contains__(self, item: object) -> bool:
+        return item in self.data
+
+    @property
+    def tuple(self) -> _b.tuple[T]:
+        return _b.tuple(self.data)
+
+    @property
+    def list(self) -> _b.list[T]:
+        return _b.list(self.data)
+
+    @property
+    def set(self) -> _b.set[T]:
+        return _b.set(self.data) if HashedTuple.accepts(self.data) else set()
+
+
+#  LINE: -- Field -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 class TupleField[Value](_z.UnitField[Value]):
@@ -53,6 +148,9 @@ def is_tuplebased(target: object, /) -> _typing.TypeIs[TupleBase]:
 def is_tuplebase_cls(target: object, /) -> _typing.TypeIs[type[TupleBase]]:
     _origin = _typing.get_origin(target) or target
     return isinstance(_origin, type) and issubclass(_origin, TupleBase)
+
+
+#  LINE: -- TupleBase -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 class TupleBase(_format.FormatMixin):
@@ -217,6 +315,25 @@ class _TupleSchema(NamedTuple):
 #  LINE: -- Attach to Cls -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
+def get_named_value_item[T](self, key: str | int) -> T | str:
+    """Hardcore Encode Default Behaviour plus Var()[name]=value access"""
+    if _typing.TYPE_CHECKING:
+        key: Any = key
+    match key:
+        case int() as index if index == 0:
+            return self.name
+        case int() as index if index == 1:
+            return self.value
+        case int() as index:
+            raise IndexError(f"{self} got {index=} but needs [0, 1]")
+        case str() if key != (name := self.name):
+            raise KeyError(f"{self} got {key=} but needs {name=}")
+        case str():
+            return self.value
+        case _:
+            raise TypeError(f"{self}: Unknown {type(key)}[{key=}]")
+
+
 class _FromMapping(Protocol):
     def __init__(self, data: _T.Map, /) -> None: ...
 
@@ -284,22 +401,3 @@ def merge_into_sequence(target: _T.Seq, extra: _T.Seq, /) -> Any:
         return cls((*target, *extra))  # ty:ignore
     except TypeError:
         return NotImplemented
-
-
-def get_named_value_item[T](self, key: str | int) -> T | str:
-    """Hardcore Encode Default Behaviour plus Var()[name]=value access"""
-    if _typing.TYPE_CHECKING:
-        key: Any = key
-    match key:
-        case int() as index if index == 0:
-            return self.name
-        case int() as index if index == 1:
-            return self.value
-        case int() as index:
-            raise IndexError(f"{self} got {index=} but needs [0, 1]")
-        case str() if key != (name := self.name):
-            raise KeyError(f"{self} got {key=} but needs {name=}")
-        case str():
-            return self.value
-        case _:
-            raise TypeError(f"{self}: Unknown {type(key)}[{key=}]")

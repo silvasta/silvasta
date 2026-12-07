@@ -12,9 +12,8 @@ from collections.abc import Iterable, Mapping
 from typing import Any, ClassVar, Self
 
 from . import _format
-from ._formatting import EXPLAIN_GATE, FormatGate, FormatSpec
-from ._tuplebase import TupleBase, TupleField
-from ._tuples import _ExplainBase
+from ._format import EXPLAIN_GATE, FormatGate, FormatSpec
+from ._tupled import TupleBase, TupleField, _ExplainBase
 
 
 class ExplainedTuple[T: Any = Any](_ExplainBase[T], TupleBase):
