@@ -39,6 +39,10 @@ def folder_scanner(
 ):
     """Launch Scanner, select from Filesystem Tree and write to file"""
 
+    # AI_TASK: assuming in the input is a flag like: manage_cache
+    # - the idea is to create a mini tool that allow for operation at the cache
+    # - discuss different ideas for that
+
     with cache:
         selector = TreeSelectorApp(
             sst_tree=FolderScanner(scan_root, filter).tree(),
@@ -50,10 +54,10 @@ def folder_scanner(
             raise typer.Exit()
 
         printer.lines.len("Selected Files", selected_files, color=Color.PURPLE)
-        new_preset_name: str = input(  # LATER: make this Panel
-            "New Preset Name (Enter to confirm): "
-        ).strip()
-        cache.save(selected_files, new_preset_name)
+        new_preset_name: str = input("New Preset Name (Enter to confirm): ")
+        cache.save(selected_files, new_preset_name)  # LATER: make this Panel?
+        printer(cache)
+        printer(cache.names)
 
     summary: SummaryFile = SummaryFile.scan(
         output_file, selected_files, local_root=scan_root, scan_mode=scan_mode
@@ -73,17 +77,24 @@ def folder_scanner(
 def _select_preset(
     cache: ScanCaching, printer: Print, preset: str, select_cache: bool
 ) -> list[Path]:
-    pre_select: list[Path] = []
+    """Launch Picker or find by Preset Name to start File Picker from previous Selection"""
+
+    previous_selections: list[Path] = []
+
     if select_cache:
-        if choices := cache.choices():
+        if choices := cache.choices:
             try:
                 chosen_key: str = selector.single_linear(choices)
-                pre_select.extend(cache.load(chosen_key))
+                previous_selections.extend(cache.load(chosen_key))
             except TuiSelectorError:
                 printer.warn("Start with Empty Selection")
         else:
             printer.danger("No cached selections found for this root")
-    elif preset:
-        pre_select = cache.load(preset)
 
-    return pre_select
+    if preset:
+        if preset in cache:
+            previous_selections.extend(cache.load(preset))
+        else:
+            printer.warn(f"No {preset} Selection found in {cache}")
+
+    return previous_selections

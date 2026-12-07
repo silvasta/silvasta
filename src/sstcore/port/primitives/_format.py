@@ -237,6 +237,8 @@ class SpecParse(_typing.NamedTuple):
         )
 
 
+# STRATEGY: fill this as internal reference
+# - how to get use of this more directly?
 _FORMAT: dict[str, str] = {
     "a": "ascii - Don't use!",
     "b": "bit|bare - better drop bare",

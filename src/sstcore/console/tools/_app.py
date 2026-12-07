@@ -46,6 +46,7 @@ def launch_folder_scanner(
     output_file: _args.IO.Out = None,
     file_type: _args.IO.FileType = SummaryFileMachine.MD,
     sort: _args.Select.Sort = TreeSelectorApp.Sort.SELECTION,
+    # NEXT: flag for Cache manager?
 ):
     """Folder Scanner with TreeSelector: Write combined file!"""
 

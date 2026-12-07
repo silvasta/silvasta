@@ -35,7 +35,7 @@ class KeyFormatting(_typing.Protocol):
         """Render the Value to a valid Key"""
 
 
-class Feedable:
+class _Feedable:
     """Enable `container @ func`, `func @ container`, and `a @ b @ func` stacking."""
 
     def feed[R](self, func: Callable[..., R], /) -> R:
@@ -46,12 +46,12 @@ class Feedable:
         raise NotImplementedError
 
     @_typing.overload
-    def __matmul__(self, other: Feedable, /) -> Params: ...
+    def __matmul__(self, other: _Feedable, /) -> Params: ...
     @_typing.overload
     def __matmul__[R](self, other: Callable[..., R], /) -> R: ...
     def __matmul__(self, other: Any, /) -> Any:
-        """Check Feedable BEFORE callable() because Var defines __call__"""
-        if isinstance(other, Feedable):
+        """Check _Feedable BEFORE callable() because Var defines __call__"""
+        if isinstance(other, _Feedable):
             return self.params() | other.params()
         if callable(other):
             return self.feed(other)
@@ -61,7 +61,7 @@ class Feedable:
         return self.feed(func) if callable(func) else NotImplemented
 
 
-class Var[T: Any = Any](NamedValue[T], Feedable, _tb.TupleBase):
+class Var[T: Any = Any](NamedValue[T], _Feedable, _tb.TupleBase):
     """Variable with Name and Value"""
 
     sep = _tb.TupleField[str]("=")
@@ -103,7 +103,7 @@ class Var[T: Any = Any](NamedValue[T], Feedable, _tb.TupleBase):
 
 
 class Args[S: _cabc.Sequence = _T.Tuple](
-    SingleTuple[S], Feedable, _tb.TupleBase
+    SingleTuple[S], _Feedable, _tb.TupleBase
 ):
     """Capture and Visualize Positional Parameter"""
 
@@ -205,7 +205,7 @@ class Args[S: _cabc.Sequence = _T.Tuple](
 type _KeyFilter = _cabc.Set[str] | _cabc.Mapping[str, Any] | Kwargs[Any]
 
 
-class Kwargs[M: _T.Map](SingleTuple[M], Feedable, _tb.TupleBase):
+class Kwargs[M: _T.Map](SingleTuple[M], _Feedable, _tb.TupleBase):
     """Capture and Visualize Keyword Parameter"""
 
     sep = _tb.TupleField[str](", ")
@@ -365,7 +365,7 @@ _EMPTY_KWARGS: Kwargs = Kwargs()
 
 
 class Params[A: _cabc.Sequence[Any] = _T.Tuple, K: _T.Map = _T.StrDict](
-    _Variadics[Args[A], Kwargs[K]], Feedable, _tb.TupleBase
+    _Variadics[Args[A], Kwargs[K]], _Feedable, _tb.TupleBase
 ):
     """Capture and Visualize 1 Signature"""
 
