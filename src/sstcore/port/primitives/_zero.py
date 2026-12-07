@@ -149,6 +149,33 @@ class NameView:
 
 
 #  LINE: -- Field -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+class TEST:
+    # NEXT:TupleField / UnitField must tolerate a slotted tuple,
+    # or self.sep blows up the first time a record is formatted:
+
+    _default: Any
+    _name: Any
+    __setitem__: Any
+
+    def _store(self, unit: object) -> dict[str, Any] | None:
+        try:
+            return vars(unit)
+        except TypeError:
+            return None
+
+    def __contains__(self, target: object) -> bool:
+        store = self._store(target)
+        return store is not None and self._name in store
+
+    def __getitem__(self, unit: object):
+        store = self._store(unit)
+        if store is None:
+            if self._default is VOID:
+                raise RuntimeError(f"Assign Value or Default to Access: {self}")
+            return self._default
+        if self._name not in store:
+            self[unit] = self._default
+        return store[self._name]
 
 
 class UnitField[Value]:

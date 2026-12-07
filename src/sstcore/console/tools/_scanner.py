@@ -24,6 +24,7 @@ from ...util.filter import PathFilter
 from ...util.path.guard import PathGuard
 from ...util.scan import FolderScanner, SummaryFile
 from ..select import TreeSelectorApp, selector
+from ..tui.cache import CacheManagerApp
 
 
 def folder_scanner(
@@ -34,6 +35,7 @@ def folder_scanner(
     printer: Print,
     preset: str = "",
     select_cache: bool = False,
+    manage_cache: bool = False,
     sort: str = TreeSelectorApp.Sort.SELECTION,
     scan_mode: ScanMode = ScanMode.READ,
 ):
@@ -44,6 +46,13 @@ def folder_scanner(
     # - discuss different ideas for that
 
     with cache:
+        if manage_cache:
+            # CHECK:_manage_cache(cache, printer)
+            _chosen = CacheManagerApp(cache=cache, scan_root=scan_root).run()
+            if not _chosen:
+                return  # user pressed 'q' after editing; context manager saves changes
+            preset: str = _chosen  # user pressed Enter -> jump straight into TreeSelectorApp
+
         selector = TreeSelectorApp(
             sst_tree=FolderScanner(scan_root, filter).tree(),
             sort_method=sort,
@@ -98,3 +107,42 @@ def _select_preset(
             printer.warn(f"No {preset} Selection found in {cache}")
 
     return previous_selections
+
+
+def _manage_cache(cache: ScanCaching, printer: Print) -> None:
+    """Inspect and upkeep the selection cache for the current root."""
+    actions: dict[str, str] = {
+        "list": "Show all presets",
+        "delete": "Delete one preset",
+        "prune": "Drop missing paths + trim history",
+        "clear": "Delete ALL presets",
+        "done": "Back to scanning",
+    }
+    while True:
+        try:
+            match selector.single_linear(actions):
+                case "list":
+                    printer.panel(
+                        "\n".join(f"{r:vn}" for r in cache), "Cached Presets"
+                    )
+                case "delete":
+                    if victim := selector.single_linear(cache.choices):
+                        printer.dip.green("Deleted", victim) if cache.delete(
+                            victim
+                        ) else printer.warn("Nothing deleted")
+                case "prune":
+                    printer.dip.green(
+                        "Pruned", f"{cache.prune()} paths removed"
+                    )
+                case "clear":
+                    if (
+                        selector.single_linear(
+                            {"yes": "Confirm", "no": "Cancel"}
+                        )
+                        == "yes"
+                    ):
+                        printer.dip.green("Cleared", f"{cache.clear()} presets")
+                case _:
+                    return
+        except TuiSelectorError:
+            return

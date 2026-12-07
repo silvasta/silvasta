@@ -6,9 +6,9 @@ __all__: list[str] = [
 ]
 
 from collections.abc import Iterable, Iterator
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
-from typing import ClassVar, NamedTuple, Self
+from typing import ClassVar, Self
 
 import diskcache
 
@@ -16,9 +16,9 @@ from ...brick import reflect
 from ...forge.view import Cli, Rich, view
 from ...port.empty import MayNot
 from ...port.link import portlink
+from ...port.primitives import _format
 from ...port.printer import Print
 from ...port.scanner import ScanCaching
-from ...util.path.guard import PathGuard
 from ...util.print import Printer
 from ._record import ScanRecord
 
@@ -34,9 +34,9 @@ class DiskScanCache:
     LAST: ClassVar[str] = ScanRecord.LAST
     HIST_PREFIX: ClassVar[str] = ScanRecord.HIST_PREFIX
     MAX_HISTORY: ClassVar[int] = 10
-
     icon: ClassVar[str] = "󱃹"
     sep: ClassVar[str] = ", "
+    format_flags: ClassVar[frozenset[str]] = _format.FLAGS_COMMON
 
     def __init__(
         self, cache_dir: Path, scan_root: Path, printer: MayNot[Print] = None
@@ -48,7 +48,7 @@ class DiskScanCache:
 
     @property
     def names(self) -> tuple[str, ...]:
-        return tuple(self._keys())
+        return self.keys()
 
     @property
     def presets(self) -> dict[str, ScanRecord]:
@@ -56,11 +56,11 @@ class DiskScanCache:
 
     @property
     def named(self) -> dict[str, ScanRecord]:
-        return {r.name: r for r in self if r.is_named}
+        return {record.name: record for record in self if record.is_named}
 
     @property
     def recent(self) -> dict[str, ScanRecord]:
-        return {r.name: r for r in self if r.is_history}
+        return {record.name: record for record in self if record.is_history}
 
     @property
     def last(self) -> MayNot[ScanRecord]:
@@ -74,19 +74,34 @@ class DiskScanCache:
     def tag(self) -> str:
         return f"{self.scan_root}"
 
+    def keys(self, *, include_last: bool = False) -> tuple[str, ...]:
+        """Stored names. No-arg form is what ``**cache`` unpacks."""
+        return tuple(self._iter_names(include_last=include_last))
+
     #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
     def _raw_key(self, name: str = LAST, /) -> _RawKey:
         return (self.tag, name)
 
     def _write_raw(self, name: str, raw: _RawValue, /) -> None:
-        self._cache.set(self._raw_key(name), raw, tag=self.tag)
+        self._cache.set(self._raw_key(name), value=raw, tag=self.tag)
 
     def _read_raw(self, name: str, /) -> MayNot[_RawValue]:
         return self._cache.get(self._raw_key(name))
 
-    def _keys(self, *, include_last: bool = False) -> Iterator[str]:
-        """Yield keys for scan_root: named (A-Z), then history (newest-first)."""
+    def _rehydrate(
+        self, name: str, /, *, filter_exists: bool
+    ) -> MayNot[ScanRecord]:
+        return (
+            None
+            if (raw := self._read_raw(name)) is None
+            else ScanRecord.from_raw(
+                raw, self.scan_root, name, filter_exists=filter_exists
+            )
+        )
+
+    def _iter_names(self, *, include_last: bool = False) -> Iterator[str]:
+        """Yield for scan_root: named (A-Z), then history (newest-first)"""
         named: list[str] = []
         history: list[str] = []
         for item in self._cache:
@@ -105,27 +120,21 @@ class DiskScanCache:
         yield from sorted(named)
         yield from sorted(history, reverse=True)
 
-    def keys(self): ...  # TODO: only strings? or tuple[tag,name]?
-
     #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
     def __getitem__(self, name: str) -> ScanRecord:
-        # CHECK: find balance of __getitem__ and find
-        # - when using filter_exists?
-        # - at least once it needs to be without
-        if raw := self._read_raw(name):
-            return ScanRecord.from_raw(
-                raw, self.scan_root, name, filter_exists=False
-            )
-        raise LookupError(f"Missing Value for ['{name}'] of {self}")
+        """Storage view. Missing files are kept so prune can see them."""
+        if record := self._rehydrate(name, filter_exists=False):
+            return record
+        raise KeyError(name)
 
     def __iter__(self) -> Iterator[ScanRecord]:
-        for name in self._keys():
+        for name in self.keys():
             if record := self.find(name):
                 yield record
 
     def __len__(self) -> int:
-        return sum(1 for _ in self._keys())
+        return len(self.keys())
 
     def __contains__(self, item: object, /) -> bool:
         _name = item.name if isinstance(item, ScanRecord) else item
@@ -147,21 +156,17 @@ class DiskScanCache:
         return []
 
     def save(
-        self,
-        paths: Iterable[Path],
-        name: str = "",
-        /,
-        *,
-        update_last: bool = True,
-    ) -> None:
-        if not (_record := ScanRecord.capture(paths, self.scan_root, name)):
+        self, paths: Iterable[Path], name: str = "", /, *, touch: bool = True
+    ):
+        _record = ScanRecord.capture(paths, self.scan_root, name)
+        if not _record:
             return
+        _raw = _record.to_raw(self.scan_root)
         try:
-            if update_last or _record.is_last:
-                self._write_raw(self.LAST, _record.to_raw(self.scan_root))
-                # CHECK: what is difference of the 2 _write_raw??
+            if touch or _record.is_last:
+                self._write_raw(self.LAST, _raw)
             if not _record.is_last:
-                self._write_raw(_record.name, _record.to_raw(self.scan_root))
+                self._write_raw(_record.name, _raw)
                 if _record.is_history:
                     # CHECK: proper error message if this fails?
                     # IDEA: include another try/except in trim?
@@ -177,26 +182,29 @@ class DiskScanCache:
     def clear(self) -> int:
         return self._cache.evict(tag=self.tag)
 
-    def trim(self) -> int:
-        _hist = [k for k in self._keys() if k.startswith(self.HIST_PREFIX)]
-        return sum(self.delete(k) for k in _hist[self.MAX_HISTORY :])
+    def trim(self) -> int | None:
+        """None for catched Exc"""
+        try:
+            history: list[str] = [
+                name
+                for name in self.keys()
+                if name.startswith(self.HIST_PREFIX)
+            ][self.MAX_HISTORY :]
+            return sum(self.delete(name) for name in history)
+        except Exception as error:
+            self._print.dip.red(f"Failed to Trim History {self}", f"{error}")
 
     def prune(self) -> int:
+        """Drop missing paths. After this, getitem and find agree."""
         pruned = 0
-        # IDEA: **self??
-        for name in list(self._keys(include_last=True)):  # why list?
-            if not bool(record := self[name]):
+        for name in self.keys(include_last=True):
+            current: ScanRecord = self[name]
+            kept: ScanRecord = current.drop_missing(self.scan_root)
+            if not (dropped := current.counted - kept.counted):
                 continue
-            valid_rel: tuple[Path, ...] = tuple(
-                PathGuard.relative(  # MOVE: into ScanRecord
-                    record.paths, root=self.scan_root, existing=True
-                )  # IDEA: this as 1 property of ScanRecord
-            )
-            if valid_rel == tuple(record.paths):
-                continue
-            pruned += len(record.paths) - len(valid_rel)
-            if valid_rel:
-                self._write_raw(name, (valid_rel, record.updated_at))
+            pruned += dropped
+            if kept:
+                self._write_raw(name, kept.to_raw(self.scan_root))
             else:
                 self.delete(name)
         self.trim()
@@ -230,50 +238,3 @@ class DiskScanCache:
         for record in self:
             seen |= set(record.paths)
         return sorted(seen)
-
-
-class _ScanRecord(NamedTuple):
-    """Define proper input/output for Cache"""
-
-    # INFO: former version
-
-    paths: list[Path]
-    time: datetime
-
-    @classmethod
-    def now(cls, paths: Iterable[Path], local_root: Path | None = None) -> Self:
-        """Create with current UTC and optional trim paths to local_root"""
-        return cls(
-            paths=PathGuard.relative(paths, local_root, strict=False)
-            if local_root
-            else list(paths),
-            time=datetime.now(UTC),
-        )
-
-    def to_preset(self, name: str, local_root: Path, /) -> ScanRecord:
-        """Bridge internal Record to public ScanRecord"""
-        return ScanRecord(
-            name=name,
-            paths=tuple(self.absolute(local_root, filter_exists=True)),
-            updated_at=self.time,
-        )
-
-    def absolute(
-        self, local_root: Path, /, filter_exists: bool = False
-    ) -> list[Path]:
-        """Resolve to absolute paths and optional drop missing files"""
-        return PathGuard.absolute(
-            self.paths, local_root, filter_exists=filter_exists
-        )
-
-    # AI_TASK: check if absolute and valid still might be useful
-
-    def valid(self, local_root: Path, /) -> Self:
-        """Check FileSystem existance and drop missing paths"""
-        return self._replace(
-            paths=PathGuard.relative(
-                self.paths,
-                root=local_root,
-                existing=True,
-            )
-        )

@@ -227,7 +227,10 @@ class Select(metaclass=LockedStaticMeta):
         return Factory.flag("Load Named Preset", "--preset", *flags)
 
     def cache(*flags: str) -> Any:
-        return Factory.flag("Pick from Recent Runs", "--select", *flags)
+        return Factory.flag("Pick recent Selection", "--select", *flags)
+
+    def manage(*flags: str) -> Any:
+        return Factory.flag("Manage recent Selections", "--select", *flags)
 
     def sort(*flags: str) -> Any:
         return Factory.enum(
@@ -236,4 +239,5 @@ class Select(metaclass=LockedStaticMeta):
 
     Preset = Annotated[str, preset("-p")]
     Cache = Annotated[bool, cache("-s")]
+    Manage = Annotated[bool, manage("-m")]
     Sort = Annotated[TreeSelectorApp.Sort, sort()]

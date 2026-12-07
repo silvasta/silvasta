@@ -9,9 +9,9 @@ __all__: list[str] = [
 ]
 
 from collections.abc import Iterable, Mapping
-from typing import Any, Self
+from typing import Any, ClassVar, Self
 
-from ._format import format_explain
+from . import __format
 from ._tuplebase import TupleBase, TupleField
 from ._tuples import _ExplainBase
 
@@ -22,14 +22,14 @@ class ExplainedTuple[T: Any = Any](_ExplainBase[T], TupleBase):
     icon = TupleField[str]("ⓘ")
     sep = TupleField[str](" — ")
 
-    def __str__(self) -> str:
-        return self.__format__("")
+    # def __str__(self) -> str:
+    #     return self.__format__("")
+    #
+    # def __repr__(self) -> str:
+    #     return self.__format__("vn")
 
-    def __repr__(self) -> str:
-        return self.__format__("vn")
-
-    def __format__(self, format_spec: str, /) -> str:
-        return format_explain(self, format_spec)
+    # def __format__(self, format_spec: str, /) -> str:
+    #     return _format.format_explain(self, format_spec)
 
     def __call__(self, *, brief: bool = False) -> str:
         """Render human-readable explanation (brief title or multiline full)"""
@@ -40,6 +40,20 @@ class ExplainedTuple[T: Any = Any](_ExplainBase[T], TupleBase):
         from rich.panel import Panel
 
         return Group(Panel(str(self.origin)), Panel(self()))
+
+    # CHECK:
+    def format_body(self, parsed: __format.SpecParse) -> str:
+        return __format.explain_body(self, parsed)
+
+    format_flags: ClassVar[frozenset[str]] = __format._EXPLAIN_FLAGS
+
+    # CHECK:
+    def format_chrome(self, parsed: __format.SpecParse, body: str) -> str:
+        return __format.explain_chrome(self, parsed, body)
+
+    # CHECK:
+    def __format__(self, format_spec: str, /) -> str:
+        return __format.render(self, format_spec)
 
     @classmethod
     def table(cls, *items: Self) -> dict[T, Self]:
@@ -54,7 +68,7 @@ class ExplainedTuple[T: Any = Any](_ExplainBase[T], TupleBase):
         return out
 
     @classmethod
-    def _resolve_flag(cls, flag: T) -> ExplainedTuple[T]:
+    def resolve(cls, flag: T) -> ExplainedTuple[T]:
         explain: Any = getattr(flag, "explain", None)
         if isinstance(explain, cls):
             return explain
@@ -83,10 +97,11 @@ class ExplainedTuple[T: Any = Any](_ExplainBase[T], TupleBase):
         if not flags or (len(flags) == 1 and flags[0] == member):
             raise KeyError(member)
 
-        if table is not None:
-            parts: list[ExplainedTuple[T]] = [table[flag] for flag in flags]
-        else:
-            parts = [cls._resolve_flag(flag) for flag in flags]
+        parts: list[ExplainedTuple[T]] = (
+            [cls.resolve(flag) for flag in flags]
+            if table is None
+            else [table[flag] for flag in flags]
+        )
 
         return cls(
             origin=member,

@@ -13,12 +13,73 @@ __all__: list[str] = [
 
 import collections.abc as _cabc
 import typing as _typing
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ._zero import stringed
 
 _VALID_FLAGS: frozenset[str] = frozenset("bivn")
 _EXPLAIN_FLAGS: frozenset[str] = frozenset("bivnte")
+
+
+#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+FLAGS_COMMON: frozenset[str] = frozenset("bivn")
+FLAGS_EXPLAIN: frozenset[str] = frozenset("bivnte")
+
+FLAGS: dict[str, str] = {  # replaces the fill-in _FORMAT sketch
+    "b": "bare — body only",
+    "i": "icon-only wrapper",
+    "v": "verbose",
+    "n": "multiline",
+    "t": "title only",
+    "e": "detail only",
+    ";": "custom separator",
+}
+
+
+@_typing.runtime_checkable
+class FormattableUnit(_typing.Protocol):
+    icon: str
+    sep: str
+
+    def joins(self) -> _cabc.Iterator[Any]: ...
+
+
+class FormatMixin:
+    """Shared __format__ pipeline. Subclasses customize the body hook only."""
+
+    format_flags: _typing.ClassVar[frozenset[str]] = FLAGS_COMMON
+    if TYPE_CHECKING:
+        joins: _cabc.Callable[..., _cabc.Iterator]
+        sep: str
+
+    def _format_body(self, parsed: SpecParse, /) -> str:
+        """Default body: children joined per spec, nested units recurse."""
+        return parsed.active_sep(fallback=self.sep).join(
+            child.__format__(parsed.child_spec)
+            if isinstance(child, FormattableUnit)
+            else stringed(child, verbose=parsed.verbose)
+            for child in self.joins()
+        )
+
+    def __format__(self, spec: str, /) -> str:
+        parsed: SpecParse = SpecParse.read(spec, valid=self.format_flags)
+        body: str = self._format_body(parsed)
+        if parsed.multiline and body and not parsed.bare:
+            body = (
+                "\n"
+                + "\n".join(f"  {line}" for line in body.splitlines())
+                + "\n"
+            )
+        return (
+            body if parsed.bare else _format_box(self, parsed.icon_only, body)
+        )
+
+
+def format_unit(unit: Any, spec: str, /) -> str:
+    """Escape hatch: apply the pipeline to any object honoring the contract."""
+    return unit.__format__(spec)
 
 
 #  LINE: -- Format -- -- - -- -- - -- -- - -- -- - -- -- - -- --
@@ -80,7 +141,7 @@ def _maybe_next_tuple_format(self: Any, spec: str, /) -> str:
 
 
 @_typing.runtime_checkable
-class FormattableUnit(_typing.Protocol):
+class _FormattableUnit(_typing.Protocol):
     icon: str
     sep: str
 
@@ -240,9 +301,10 @@ class SpecParse(_typing.NamedTuple):
 # STRATEGY: fill this as internal reference
 # - how to get use of this more directly?
 _FORMAT: dict[str, str] = {
+    "": "default joins",
     "a": "ascii - Don't use!",
     "b": "bit|bare - better drop bare",
-    "c": "",
+    "c": "clsname?",
     "d": "",
     "e": "explain|extend",
     "f": "unsure",

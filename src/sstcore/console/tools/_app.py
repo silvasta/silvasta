@@ -38,6 +38,7 @@ def launch_folder_scanner(
     root: _args.IO.Root = None,
     preset: _args.Select.Preset = "",
     select_cache: _args.Select.Cache = False,
+    manage_cache: _args.Select.Manage = False,
     filter_box: _args.Filter.Profile = FilterArgs.PROJECT,
     include: _args.Filter.Include = None,
     exclude: _args.Filter.Exclude = None,
@@ -58,6 +59,9 @@ def launch_folder_scanner(
     folder_scanner(
         scan_root=scan_root,
         output_file=output_file or paths.summary_file(suffix=file_type),
+        preset=preset,
+        select_cache=select_cache,
+        manage_cache=manage_cache,
         cache=DiskScanCache(cache_dir, scan_root, system.printer),
         filter=ProjectFilter.clone(
             filter_box.build(
@@ -68,8 +72,6 @@ def launch_folder_scanner(
             )
         ),
         printer=system.printer,
-        preset=preset,
-        select_cache=select_cache,
         sort=sort,
     )
 

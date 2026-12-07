@@ -28,6 +28,8 @@ from ._types import _Stringable
 from .filter import PathFiltering as _PathFiltering
 from .tree import PathTree as _PathTree
 
+type _Paths = _cabc.Iterable[_Path]
+
 
 class ScanMode(_enum.StrEnum):  # TASK: setup that works for all scanner
     """Govern the execution modes of FileScanningner"""
@@ -75,14 +77,6 @@ class ScanData(_ScannedTuple, _primitives.TupleBase):
 
 
 @_typing.runtime_checkable
-# WARNING:
-#    ~/PolyBox/Code/sstcore/latest/src/sstcore/data/cache/  1
-# └╴󰌠  _scanner.py  1
-#   └╴  Argument to bound method `PortLinker.__call__` is incorrect: Expected `type[Unknown] & type[ScanCaching]`, found `<class 'DiskScanCache'>`
-#        info: type `<class 'DiskScanCache'>` is not assignable to element `type[ScanCaching]` of intersection `type[Unknown] & type[ScanCaching]`
-#        info: └── type `DiskScanCache` is not assignable to protocol `ScanCaching`
-#        info:     └── protocol member `presets` is incompatible
-#        info:         └── read type `dict[str, ScanRecord]` is not assignable to `dict[str, ScanData]` ty (invalid-argument-type) [29, 1]
 class ScanCaching(_typing.Protocol):
     """Store and Provide Scanner Path-Selections and Presets"""
 
@@ -95,41 +89,42 @@ class ScanCaching(_typing.Protocol):
 
     @property
     def tag(self) -> str:
-        """Cache Partition Identifier for scan_root"""
+        """Cache Partition Identifier"""
 
     @property
     def names(self) -> _cabc.Sequence[str]:
         """Available preset names (named A-Z, then history newest-first)"""
 
     @property
-    def presets(self) -> dict[str, ScanData]:
+    def presets(self) -> _cabc.Mapping[str, ScanData]:
         """Full preset records mapped by preset key"""
 
     @property
     def choices(self) -> dict[str, str]:
         """Build {cache_key: rich_label} for ListSelectorApp"""
 
+    def keys(self) -> _cabc.Sequence[str]:
+        """Storage names. ``**cache`` unpacks these, not ``__iter__``."""
+
+    def __getitem__(self, name: str, /) -> ScanData:
+        """Fetch raw stored record by preset name or raise KeyError"""
+
     def __iter__(self) -> _cabc.Iterator[ScanData]:
-        """Yield all ..."""  # CHECK:
+        """Yield all Records"""
 
     def __len__(self) -> int:
-        """How many Paths?"""  # CHECK:
+        """How many Records?"""
 
     def __contains__(self, item: object, /) -> bool:
-        """Check if Preset (or last selection) exists for current scan_root"""
+        """Check if Preset  exists for current scan_root"""
 
     def load(self, name: str = LAST, /) -> list[_Path]:
         """Load existing Preset if exists and readable"""
 
     def save(
-        self,
-        selected: _cabc.Iterable[_Path],
-        name: str = LAST,
-        /,
-        *,
-        update_last: bool = True,
+        self, selected: _Paths, name: str = "", /, *, touch: bool = True
     ) -> None:
-        """Save Path Selection (as next default for update_last=True)"""
+        """Save Path Selection (as next default for touch=True)"""
 
     def trim(self) -> int:
         """Delete oldest auto-saved history records exceeding MAX_HISTORY."""
