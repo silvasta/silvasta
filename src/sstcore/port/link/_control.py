@@ -126,6 +126,78 @@ class LinkSpec:  # RENAME: spec is now something different
         yield from ("", *_t.get_protocol_members(protocol))
 
 
+#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+def _unpack(
+    func: Callable[..., Any], qual: str, is_method: bool, args: tuple[Any, ...]
+) -> tuple[str, Sequence[Any]]:
+    """Resolve dynamic method sender and unbound args in one step."""
+
+    if is_method and args:
+        target, *unbound = args
+        return f"{target}.{func.__name__}", unbound  # ty:ignore
+
+    return qual, args
+
+
+def _dict_hits(
+    cls: type, *attrs: str, init: bool | None = False
+) -> list[Callable]:
+    """Extract matching callables if present directly from cls.__dict__"""
+
+    methods: list = [cls.__dict__[a] for a in attrs if a in cls.__dict__]
+
+    if init and (_init_ := _dict_hits(cls, *_LPs.INIT, init=False)):
+        methods.append(_init_[0])  # prefers __post_init__ if exists
+
+    return methods
+
+
+def _who(target: Any, /) -> str:
+    """Format a readable sender label for instances, classes, or strings."""
+    if target is None:
+        return ""
+    if isinstance(target, str):
+        return target
+    if isinstance(target, type):
+        return target.__name__
+    return str(target)
+
+
+def _noop(*_: Any, **__: Any) -> None:
+    """Zero-cost sink when debug is disabled."""
+
+
+def _inject_active_debug(tap: Tap, cls: type) -> bool:
+    def _debug(self, *args, **kwargs):
+        """Inject this to cls"""
+        tap.emit(*args, sender=self, **kwargs)
+
+    active: bool = bool(tap) and tap.watches(cls)
+    if not hasattr(cls, "_debug"):
+        cls._debug = _debug if active else _noop  # ty:ignore
+    return active
+
+
+def _prepare_emit(spec: LinkSpec) -> PortEmit:
+    def _emit(*args: Any, sender: Any = None, **kwargs: Any) -> None:
+        """Active emission pipeline: Filter sender against spec.channels!"""
+        if sender is not None and sender not in spec.channels:
+            return
+
+        # TASK: mute  this on demand
+        # _render._rich(sender, *args, **kwargs)
+
+        if spec.use_loguru:
+            _render._loguru(*args, sender=_who(sender), **kwargs)
+
+    return _emit if spec.channels else _noop
+
+
+#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
 class Tap:
     """Minimal debug probe for port, brick, and forge bring-up."""
 
@@ -239,69 +311,3 @@ class Tap:
 
 if _t.TYPE_CHECKING:  # TODO: use portlink1
     _config: type[_def.LinkConfig] = Tap
-
-
-def _noop(*_: Any, **__: Any) -> None:
-    """Zero-cost sink when debug is disabled."""
-
-
-def _inject_active_debug(tap: Tap, cls: type) -> bool:
-    def _debug(self, *args, **kwargs):
-        """Inject this to cls"""
-        tap.emit(*args, sender=self, **kwargs)
-
-    active: bool = bool(tap) and tap.watches(cls)
-    if not hasattr(cls, "_debug"):
-        cls._debug = _debug if active else _noop  # ty:ignore
-    return active
-
-
-def _prepare_emit(spec: LinkSpec) -> PortEmit:
-    def _emit(*args: Any, sender: Any = None, **kwargs: Any) -> None:
-        """Active emission pipeline: Filter sender against spec.channels!"""
-        if sender is not None and sender not in spec.channels:
-            return
-
-        # TASK: mute  this on demand
-        # _render._rich(sender, *args, **kwargs)
-
-        if spec.use_loguru:
-            _render._loguru(*args, sender=_who(sender), **kwargs)
-
-    return _emit if spec.channels else _noop
-
-
-def _unpack(
-    func: Callable[..., Any], qual: str, is_method: bool, args: tuple[Any, ...]
-) -> tuple[str, Sequence[Any]]:
-    """Resolve dynamic method sender and unbound args in one step."""
-
-    if is_method and args:
-        target, *unbound = args
-        return f"{target}.{func.__name__}", unbound  # ty:ignore
-
-    return qual, args
-
-
-def _dict_hits(
-    cls: type, *attrs: str, init: bool | None = False
-) -> list[Callable]:
-    """Extract matching callables if present directly from cls.__dict__"""
-
-    methods: list = [cls.__dict__[a] for a in attrs if a in cls.__dict__]
-
-    if init and (_init_ := _dict_hits(cls, *_LPs.INIT, init=False)):
-        methods.append(_init_[0])  # prefers __post_init__ if exists
-
-    return methods
-
-
-def _who(target: Any, /) -> str:
-    """Format a readable sender label for instances, classes, or strings."""
-    if target is None:
-        return ""
-    if isinstance(target, str):
-        return target
-    if isinstance(target, type):
-        return target.__name__
-    return str(target)

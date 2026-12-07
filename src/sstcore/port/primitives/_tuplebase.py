@@ -52,7 +52,6 @@ def is_tuplebased(target: object, /) -> _typing.TypeIs[TupleBase]:
 
 def is_tuplebase_cls(target: object, /) -> _typing.TypeIs[type[TupleBase]]:
     _origin = _typing.get_origin(target) or target
-    # _origin = _z.unpack_types(target)  # CHECK:
     return isinstance(_origin, type) and issubclass(_origin, TupleBase)
 
 
