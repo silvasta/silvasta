@@ -18,6 +18,7 @@ __all__: list[str] = [
     "EnumStr",
     "EnumRepr",
     "EnumRelation",
+    "EnumError",
     # enumfield
     "EnumMemberMap",
     "EnumFieldMap",
@@ -39,6 +40,16 @@ from ._dataclass import (
     SpecBase,
     create_field_resolver,
 )
-from ._enum import EnumId, EnumRelation, EnumRepr, EnumStr, SstEnumMeta
-from ._enumfield import EnumField, EnumFieldLoader, EnumFieldMap, EnumMemberMap
+from ._enum import (
+    EnumError,
+    EnumField,
+    EnumFieldLoader,
+    EnumFieldMap,
+    EnumId,
+    EnumMemberMap,
+    EnumRelation,
+    EnumRepr,
+    EnumStr,
+    SstEnumMeta,
+)
 from ._loader import Loader, LoaderInput, Loading, Prefer

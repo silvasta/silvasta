@@ -39,20 +39,18 @@ import typing as _t
 
 from .empty import VOID as _VOID
 from .empty import MayBe as _MayBe
-from .structures._enum import (
+from .structures import (
     EnumError,
+    EnumField,
+    EnumFieldLoader,
+    EnumFieldMap,
     EnumId,
+    EnumMemberMap,
     EnumRelation,
     EnumRepr,
     # NEXT: IntView
     EnumStr,
     SstEnumMeta,
-)
-from .structures._enumfield import (
-    EnumField,
-    EnumFieldLoader,
-    EnumFieldMap,
-    EnumMemberMap,
 )
 
 
