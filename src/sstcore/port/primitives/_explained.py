@@ -11,7 +11,8 @@ __all__: list[str] = [
 from collections.abc import Iterable, Mapping
 from typing import Any, ClassVar, Self
 
-from . import __format
+from . import _format
+from ._formatting import EXPLAIN_GATE, FormatGate, FormatSpec
 from ._tuplebase import TupleBase, TupleField
 from ._tuples import _ExplainBase
 
@@ -19,17 +20,9 @@ from ._tuples import _ExplainBase
 class ExplainedTuple[T: Any = Any](_ExplainBase[T], TupleBase):
     """Hold explanation data and formatting rules for an origin object or Enum/IntFlag."""
 
+    format_gate: ClassVar[FormatGate] = EXPLAIN_GATE
     icon = TupleField[str]("ⓘ")
     sep = TupleField[str](" — ")
-
-    # def __str__(self) -> str:
-    #     return self.__format__("")
-    #
-    # def __repr__(self) -> str:
-    #     return self.__format__("vn")
-
-    # def __format__(self, format_spec: str, /) -> str:
-    #     return _format.format_explain(self, format_spec)
 
     def __call__(self, *, brief: bool = False) -> str:
         """Render human-readable explanation (brief title or multiline full)"""
@@ -41,19 +34,8 @@ class ExplainedTuple[T: Any = Any](_ExplainBase[T], TupleBase):
 
         return Group(Panel(str(self.origin)), Panel(self()))
 
-    # CHECK:
-    def format_body(self, parsed: __format.SpecParse) -> str:
-        return __format.explain_body(self, parsed)
-
-    format_flags: ClassVar[frozenset[str]] = __format._EXPLAIN_FLAGS
-
-    # CHECK:
-    def format_chrome(self, parsed: __format.SpecParse, body: str) -> str:
-        return __format.explain_chrome(self, parsed, body)
-
-    # CHECK:
-    def __format__(self, format_spec: str, /) -> str:
-        return __format.render(self, format_spec)
+    def format_body(self, spec: FormatSpec, /) -> str:
+        return _format.explain_body(self, spec)
 
     @classmethod
     def table(cls, *items: Self) -> dict[T, Self]:

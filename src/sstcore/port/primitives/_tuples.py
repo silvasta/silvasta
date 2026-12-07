@@ -19,7 +19,7 @@ from inspect import _ParameterKind
 from typing import Any
 
 from .. import empty as _empty
-from ._format import format_named_value
+from . import _format
 from ._hashed import HashedTuple
 from ._tuplebase import get_named_value_item
 
@@ -66,7 +66,7 @@ class NamedValue[T: Any = Any](_NamedValue[T]):
         return bool(self.value)
 
     def __format__(self, spec: str) -> str:
-        return format_named_value(self, spec)
+        return _format.named_value(self, spec)
 
     def __getitem__(self, key: str | int) -> T | str:  # ty: ignore
         """Hardcore Encode Default Behaviour plus Var()[name]=value access"""

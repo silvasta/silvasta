@@ -18,7 +18,6 @@ __all__: list[str] = [
     ## control & bases
     "NamedValue",
     "SingleTuple",
-    # "Variadics", CHECK: out of order
     "TupleBase",
     "TupleField",
     "is_tuplebase_cls",
@@ -41,9 +40,42 @@ __all__: list[str] = [
     "iter_slot_names",
     # cls namespaces
     "LockedClsMeta",
+    # formatting
+    "StrFlag",
+    "FormatFrame",
+    "FormatGate",
+    "FormatSpec",
+    "FORMAT_GATE",
+    "EXPLAIN_GATE",
+    "INT_FLAG_GATE",
+    "Formattable",
+    "is_formattable",
+    "FormatBase",
+    "FormatMixin",
+    "fmt",
+    "render",
+    "frame_body",
 ]
 from .._types import _LockedClsMeta as LockedClsMeta
 from ._explained import ExplainedTuple
+from ._format import (
+    FormatBase,
+    FormatMixin,
+    Formattable,
+    fmt,
+    frame_body,
+    is_formattable,
+    render,
+)
+from ._formatting import (
+    EXPLAIN_GATE,
+    FORMAT_GATE,
+    INT_FLAG_GATE,
+    FormatFrame,
+    FormatGate,
+    FormatSpec,
+    StrFlag,
+)
 from ._frozen import frozendict
 from ._hashed import HashedTuple
 from ._name import (

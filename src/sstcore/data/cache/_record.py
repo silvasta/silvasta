@@ -11,9 +11,9 @@ __all__: list[str] = [
 from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import ClassVar, Self
+from typing import Self
 
-from ...port.primitives import __format, _format
+from ...port.primitives import _format
 from ...port.scanner import ScanData
 from ...util.path.guard import PathGuard
 
@@ -21,10 +21,12 @@ type _RawKey = tuple[str, str]
 type _RawValue = tuple[tuple[Path, ...], datetime]
 
 
+# NEXT:yy
+# NEXT:yy
+# NEXT:yy
+# NEXT:yy
 class ScanRecord(ScanData):
     """Extend the Data with Features"""
-
-    format_flags: ClassVar[frozenset[str]] = _format.FLAGS_COMMON
 
     def __new__(
         cls,
@@ -131,49 +133,8 @@ class ScanRecord(ScanData):
 
     #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
-    def _format_body(self, parsed: _format.SpecParse, /) -> str:
-        sep: str = parsed.active_sep(fallback=self.sep)
-        if parsed.verbose and parsed.multiline:
-            head: str = sep.join((self.label, self.timestamp, self.count_label))
-            lines: str = "\n".join(f"{path}" for path in self.paths)
-            return f"{head}\n{lines}" if lines else head
-        return sep.join(self.joins())
-
-    # CHECK:
-    def format_chrome(self, parsed: __format.SpecParse, body: str) -> str:
-        # Compact view hides the class name. Verbose keeps it.
-        # bare+icon prefixes, because this type is used in dense lists.
-        if parsed.bare and not parsed.verbose:
-            return f"{self.icon} {body}" if parsed.icon_only else body
-        return __format.format_box(
-            self, parsed.icon_only or not parsed.verbose, body
-        )
-
-    def ___format__(self, spec: str, /) -> str:  # CHECK:
-        parsed: _format.SpecParse = _format.SpecParse.read(spec)
-        _sep = parsed.separator if parsed.separator is not None else self.sep
-
-        if parsed.verbose and parsed.multiline:
-            _head = _sep.join((self.label, self.timestamp, self.count_label))
-            _lines = "\n".join(f"  {p}" for p in self.paths)
-            _body = f"{_head}\n{_lines}" if _lines else _head
-            if parsed.bare:
-                return _body
-            else:
-                return _format._format_box(self, parsed.icon_only, _body)
-        else:
-            _body = _sep.join(self.joins())
-            if parsed.bare and not parsed.verbose:
-                if parsed.icon_only:
-                    return f"{self.icon} {_body}"
-                else:
-                    return _body
-            else:
-                _icon_only = parsed.icon_only or not parsed.verbose
-                return _format._format_box(self, _icon_only, _body)
-
     def __format__(self, spec: str, /) -> str:
-        return __format.render(self, spec)
+        return _format.render(self, spec)
 
     def __rich__(self) -> str:
         """Render uniform TUI Picker label for Named, History, and Last."""

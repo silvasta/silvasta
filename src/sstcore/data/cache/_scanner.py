@@ -25,8 +25,10 @@ from ._record import ScanRecord
 type _RawKey = tuple[str, str]
 type _RawValue = tuple[tuple[Path, ...], datetime]
 
+_ = _format
 
-@portlink(ScanCaching)
+
+@portlink(ScanCaching)  # ty:ignore FIX:
 @view(Rich.MODULE, Cli.PATHSTAT)
 class DiskScanCache:
     """DiskCache for local Scanner storage"""
@@ -36,7 +38,6 @@ class DiskScanCache:
     MAX_HISTORY: ClassVar[int] = 10
     icon: ClassVar[str] = "󱃹"
     sep: ClassVar[str] = ", "
-    format_flags: ClassVar[frozenset[str]] = _format.FLAGS_COMMON
 
     def __init__(
         self, cache_dir: Path, scan_root: Path, printer: MayNot[Print] = None

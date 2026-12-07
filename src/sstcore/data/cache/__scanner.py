@@ -8,7 +8,7 @@ __all__: list[str] = [
 from collections.abc import Iterable, Iterator
 from datetime import datetime
 from pathlib import Path
-from typing import Any, ClassVar, Self
+from typing import ClassVar, Self
 
 import diskcache
 
@@ -16,7 +16,7 @@ from ...brick import reflect
 from ...forge.view import Cli, Rich, view
 from ...port.empty import MayNot
 from ...port.link import portlink
-from ...port.primitives.___format import SpecParse, formattable
+from ...port.primitives import fmt
 from ...port.printer import Print
 from ...port.scanner import ScanCaching
 from ...util.print import Printer
@@ -26,9 +26,9 @@ type _RawKey = tuple[str, str]
 type _RawValue = tuple[tuple[Path, ...], datetime]
 
 
-@portlink(ScanCaching)
+@portlink(ScanCaching)  # ty:ignore FIX:
 @view(Rich.MODULE, Cli.PATHSTAT)
-@formattable(icon="󱃹", sep=", ", str_spec="", repr_spec="e")
+@fmt(icon="󱃹", sep=", ", str_spec="", repr_spec="e")
 class DiskScanCache:
     """DiskCache for local Scanner storage (supports **cache unpacking)."""
 
@@ -150,7 +150,7 @@ class DiskScanCache:
             return None
         _name: str = name.strip() or self.LAST
         return ScanRecord.from_raw(
-            self._read_raw(_name),
+            self._read_raw(_name),  # ty:ignore FIX:
             self.scan_root,
             _name,
             filter_exists=filter_exists,
@@ -233,22 +233,6 @@ class DiskScanCache:
 
     def joins(self) -> Iterator[ScanRecord]:
         yield from self
-
-    def _format_body(self, spec: SpecParse, /) -> str | Iterable[Any]:
-        count_num: int = len(self)
-        count_str: str = f"{count_num} preset{'s' * (count_num != 1)}"
-        if spec.quiet:
-            return f"{count_num}"
-        if spec.verbose:
-            return (f"{count_str} @ {self.scan_root}", *self)
-        if spec.extended and spec.multiline:
-            return (
-                f"{count_str} @ {self.scan_root}",
-                *(f"{r:bi}" for r in self),
-            )
-        if spec.extended:
-            return f"{count_str} | {self.scan_root}"
-        return count_str
 
     def _panel_paths(self) -> Iterable[Path]:
         """Subhook for Cli.PathTableMixin - Provide unique Paths across presets."""

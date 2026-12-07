@@ -193,7 +193,7 @@ class CacheManagerApp(App[str | None]):
         def apply_rename(new_name: str | None) -> None:
             if not new_name:
                 return
-            self.cache.rename(key, new_name)
+            self.cache.rename(key, new_name)  # ty:ignore FIX:
             self.notify(f"Renamed '{key}' -> '{new_name}'")
             self._refresh_list()
 
@@ -210,8 +210,9 @@ class CacheManagerApp(App[str | None]):
             self.notify(f"Deleted '{key}'", severity="warning")
             self._refresh_list()
 
-        self.push_screen(
-            ConfirmModal(f"Delete cached entry '{key}'?"), apply_delete
+        self.push_screen(  # ty:ignore FIX:
+            ConfirmModal(f"Delete cached entry '{key}'?"),
+            apply_delete,
         )
 
     def action_reset_cache(self) -> None:
@@ -221,11 +222,11 @@ class CacheManagerApp(App[str | None]):
         def apply_reset(confirmed: bool) -> None:
             if not confirmed:
                 return
-            self.cache.reset()
+            self.cache.reset()  # ty:ignore FIX:
             self.notify("Cache cleared", severity="warning")
             self._refresh_list()
 
-        self.push_screen(
+        self.push_screen(  # ty:ignore FIX:
             ConfirmModal(
                 f"Reset ALL {len(self._keys)} entries for {self.scan_root.name}?"
             ),

@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Self, overload
 
 from ...port.empty import MayNot
-from ...port.primitives.___format import SpecParse
 from ...port.scanner import ScanData
 from ...util.path.guard import PathGuard
 
@@ -107,21 +106,6 @@ class ScanRecord(ScanData):
         yield self.count_label
         if self.sample:
             yield self.sample
-
-    def _format_body(self, spec: SpecParse, /) -> str:
-        """Hook into generalized TupleBase.__format__."""
-        sep: str = spec.inline_sep(self.sep)
-        if spec.quiet:
-            return f"'{self.label}' ({self.counted})"
-        if spec.title_only:
-            return self.label
-        if (spec.verbose or spec.extended) and spec.multiline:
-            head: str = sep.join((self.label, self.timestamp, self.count_label))
-            lines: str = "\n".join(f"  {p}" for p in self.paths)
-            return f"{head}\n{lines}" if lines else head
-        if spec.extended or spec.verbose:
-            return sep.join((*self.joins(), self.timestamp))
-        return sep.join(self.joins())
 
     def __repr__(self) -> str:
         return self.__format__("e")

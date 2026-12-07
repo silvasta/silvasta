@@ -27,8 +27,7 @@ from enum import Enum, EnumDict, EnumMeta, IntFlag
 from typing import Any, NamedTuple, Self
 
 from .._error import SstError
-from ..primitives import ExplainedTuple
-from ..primitives._format import SpecParse
+from ..primitives import ExplainedTuple, FormatGate
 from ._enumfield import EnumField, EnumFieldMap
 from ._gate import GateRaiser
 
@@ -223,7 +222,7 @@ class ExplainedIntFlag(IntFlag):
         match format_spec:
             case "b":
                 return self.bits
-            case spec if SpecParse.accepts(spec):
+            case spec if FormatGate().accepts(spec):
                 return self.explain.__format__(spec)
             case _:
                 if (

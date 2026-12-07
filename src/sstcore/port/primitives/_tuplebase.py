@@ -21,12 +21,13 @@ import typing as _typing
 from collections.abc import Callable
 from functools import cache
 from types import NotImplementedType
-from typing import Any, NamedTuple, Protocol, Self, overload
+from typing import Any, ClassVar, NamedTuple, Protocol, Self, overload
 
 from .._types import Types as _T  # noqa:N814
 from ..empty import VOID
+from . import _format
 from . import _zero as _z
-from ._format import _TupleFormat, tuple_format
+from ._formatting import FORMAT_GATE, FormatGate
 
 
 class TupleField[Value](_z.UnitField[Value]):
@@ -55,27 +56,28 @@ def is_tuplebase_cls(target: object, /) -> _typing.TypeIs[type[TupleBase]]:
     return isinstance(_origin, type) and issubclass(_origin, TupleBase)
 
 
-class TupleBase(_TupleFormat):
+class TupleBase(_format.FormatBase):
     """Inject Behaviour into NamedTuples"""
 
     __iter__: Any
+    format_gate: ClassVar[FormatGate] = FORMAT_GATE
     icon = TupleField[str]("◈")
     sep = TupleField[str](", ")
 
     @property
     def joined(self) -> str:
-        """Concat all items in joins (equivalent to f'{self:b}')."""
+        """Concat all items in joins: Bare (no box)"""
         return self.__format__("b")
 
-    def joins(self) -> _cabc.Iterator:
-        """Stream the visual representation joins (indepenent of __iter__)"""
+    def joins(self) -> _cabc.Iterator[Any]:
+        """Stream the visual representation joins (independent of __iter__)."""
         yield from self
 
     def __str__(self) -> str:
         return self.__format__("")
 
     def __format__(self, spec: str, /) -> str:
-        return tuple_format(self, spec)
+        return _format.tuples(self, spec)
 
     def __reduce__(
         self,
@@ -123,7 +125,6 @@ class TupleBase(_TupleFormat):
 
         _missing = [f for f, v in zip(_fields, resolved) if v is VOID]  # noqa:B905
         if _missing or _tasks.pending:
-            # NEXT:
             raise TypeError(f"{_fn(cls)} failed! {_missing=} [{_tasks}]")
 
         return cls(*resolved)
