@@ -27,7 +27,7 @@ class FunctorMetaData(SstMetaData):
 
 @portlink(Meta)
 class FunctorMeta(SstMeta):
-    """Create the Skeleton for dynamic and flexibel Functorials"""
+    """Create the Skeleton for dynamic and flexible Functorials"""
 
     def __new__(
         mcls,

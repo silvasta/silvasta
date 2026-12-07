@@ -278,9 +278,9 @@ def merge_into_sequence(target: _T.Seq, extra: _T.Seq, /) -> Any:
     """Apply [Target + Extra] to type of target with overwrites from extra"""
 
     if (cls := type(target)) is tuple:
-        return (*target, *extra)  # ty:ignor
+        return (*target, *extra)  # ty:ignore
     if cls is list:
-        return [*target, *extra]  # ty:ignor
+        return [*target, *extra]  # ty:ignore
     if issubclass(cls, (str, bytes, bytearray)):
         return NotImplemented
 

@@ -3,7 +3,7 @@ Create Global RenderHub that visualizes all EventDTOs
 
 - Specialize Functors for EventDTO rendering
   - Update EventDTO.registry if needed
-- Mount them reliably with DescriporFields
+- Mount them reliably with DescriptorFields
 
                         DependencyLevel.sstcore.forge.view[c.2.4.0]
 """

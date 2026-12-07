@@ -123,7 +123,7 @@ def relative_main(  # AI: this is mounted to PathGuard.relative
     raise NotImplementedDispatchError(target, root)
 
 
-#  LINE: -- Absolut -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+#  LINE: -- Absolute -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 def _absolute_one(

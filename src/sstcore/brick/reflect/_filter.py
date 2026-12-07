@@ -33,7 +33,7 @@ class AttrFilter(metaclass=CachedDataclassMeta):
     Immutable Flyweight-cached Attribute Acceptance Filter
 
     - Deduplicat Instances globally from CachedDataclassMeta
-    - Chache Constructor or Evolver with equivalent parameters
+    - Cache Constructor or Evolver with equivalent parameters
     - Resolve repeated calls to the same instance in memory
 
     Precedence (before optional inversion `~filter`):

@@ -141,7 +141,7 @@ class ConfigManager[
         return [self.defaults, self.names, self.paths, self.settings]
 
     def __repr__(self) -> str:
-        # LATER: format spec  for mulitline and full repr/str of objects
+        # LATER: format spec  for multiline and full repr/str of objects
         return f"{self}[{', '.join(repr(m) for m in self._members())}]"
 
     def __log__(self) -> LogDTO:

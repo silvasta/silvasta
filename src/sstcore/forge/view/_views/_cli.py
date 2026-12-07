@@ -15,7 +15,7 @@ __all__: list[str] = [
     "PanelMixin",
     "FullPanelMixin",
     "PathPanelMixin",
-    "PathTabelMixin",
+    "PathTableMixin",
 ]
 
 from collections.abc import Iterable
@@ -132,7 +132,7 @@ def _iter_fields(unit, /) -> Iterable[tuple[str, Any]]:
         yield from vars(unit).items()
 
 
-class PathTabelMixin:
+class PathTableMixin:
     """Show _panel_paths with check if they exists"""
 
     def _panel_paths(self) -> Iterable[tuple[str, Path]]:

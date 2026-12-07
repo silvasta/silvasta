@@ -54,7 +54,7 @@ class BaseFunctor[**Args, Result](
         self.__qualname__: str = _name
 
     def _format_name(self, name: str = "") -> str:
-        """Prepare Name if empty or by critera defined in Subhook"""
+        """Prepare Name if empty or by criteria defined in Subhook"""
         return name or funcname(self._call, default=f"{clsname(self)}Unit")
 
     @classmethod

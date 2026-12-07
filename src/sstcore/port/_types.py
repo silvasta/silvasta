@@ -102,7 +102,7 @@ class _LockedClsMeta(type):
 
 
 class Types(metaclass=_LockedClsMeta):
-    """Collect Types.. for Types: Meta, Mixin, Composit Stuff"""
+    """Collect Types.. for Types: Meta, Mixin, Composite Stuff"""
 
     type Bases[Unit: Any] = tuple[type[Unit], ...]
     type Errors[E: BaseException = Exception] = tuple[type[E], ...]

@@ -44,7 +44,7 @@ class PathGuardField(DecoratedField[PathArg, Path]):
 
 
 class DirField(PathGuardField):
-    """Ensure Directory exists on Attribut Access"""
+    """Ensure Directory exists on Attribute Access"""
 
     def transform(self, _unit: object, raw: PathArg, /) -> Path:
         return _ensure._dir_logic(super().transform(_unit, raw))

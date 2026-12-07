@@ -152,7 +152,7 @@ def frame_body(
 
 def childspec(child: Any, spec: _f.FormatSpec, /) -> str:
     """Recursively format a nested formattable unit or stringify a scalar."""
-    if is_formattable(child):  # IDEA: use TypeGuard to statically acces type?
+    if is_formattable(child):  # IDEA: use TypeGuard to statically access type?
         child_spec: _f.FormatSpec = spec.child
         _child_gate = getattr(child, "format_gate", None)
         # WARN: "format_gate" or just "gate??"
@@ -245,7 +245,7 @@ def explain_body(unit: Any, spec: _f.FormatSpec, /) -> str:
 #  LINE: -- Track Progress -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-_FORMATABLE: dict[str, str] = {
+_FORMATTABLE: dict[str, str] = {
     "": "default joins",
     "a": "ascii - Don't use!",
     "b": "bit|bare - better drop bare",

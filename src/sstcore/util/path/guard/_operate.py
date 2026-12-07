@@ -154,7 +154,7 @@ def _trash(path: Path):
     send2trash(path)
 
 
-#  LINE: -- Functor Instanciation -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+#  LINE: -- Functor Instantiation -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 #  INFO: -- transfer -- -- - -- -- - -- -- - -- -- - -- -- - -- --
@@ -200,7 +200,7 @@ Trash = DeleteStrategy(
 
 #  LINE: -- Assemble -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
-# TASK: collapse this even more, castarg on functor, functor on PahtGuard
+# TASK: collapse this even more, castarg on functor, functor on PathGuard
 
 #  INFO: -- transfer -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 

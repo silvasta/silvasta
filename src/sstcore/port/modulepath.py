@@ -112,7 +112,7 @@ class ModulePath(_ModulePathBase):
         """Generic Path Format of Module optional with Separator and Qualname"""
         return f"{module}{f'{sep}{qualname}' if qualname else ''}"
 
-    def concating(self, sep: str, /) -> str:
+    def concatenating(self, sep: str, /) -> str:
         """Format Path per Instance State and with custom Separator"""
         return self.concat(self.module, sep, self.qualname)
 
@@ -188,7 +188,7 @@ class ModulePath(_ModulePathBase):
         ensure_exists: bool = False,
         package: str | None = None,
     ) -> _cabc.Callable[[], _Any]:
-        """Bind Zero-Arg Closure that importes resolved Target"""
+        """Bind Zero-Arg Closure that imports resolved Target"""
 
         if ensure_exists and not self.importable(package=package):
             raise (

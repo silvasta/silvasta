@@ -135,7 +135,7 @@ def union[S: SigSpecing](left: S, right: S) -> S:
 
 def _union[S: SigSpecing](left: S, right: S) -> S:
     # CHECK: Why left | right = left + (right - left) Breaks union
-    # - maybe this will be reqired at some point
+    # - maybe this will be required at some point
     """Compute structural capability union (left | right)."""
     left_pos = left.positionals
     right_pos = right.positionals

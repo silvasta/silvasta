@@ -87,10 +87,10 @@ class VaultCore[Item, V: _RT.Vault, K: Hashable](VaultAccess[Item, V, K]):
         )
 
     def _replace_where(self, fn: _RT.Predicate[Item], item: Item) -> None:
-        for hitted_index in (
+        for hit_index in (
             index for index, item in enumerate(self._iter_items()) if fn(item)
         ):
-            self._index_put(hitted_index, item)
+            self._index_put(hit_index, item)
 
 
 @portlink(Register)

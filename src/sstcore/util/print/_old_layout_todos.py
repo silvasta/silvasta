@@ -1,7 +1,7 @@
 """
 Final TODOs
 
-- Save the remaing highly usable settings for access and application
+- Save the remaining highly usable settings for access and application
 
 """
 

@@ -184,7 +184,7 @@ class DiskScanCache:
         return self._cache.evict(tag=self.tag)
 
     def trim(self) -> int | None:
-        """None for catched Exc"""
+        """None for caught Exc"""
         try:
             history: list[str] = [
                 name
@@ -234,7 +234,7 @@ class DiskScanCache:
         yield from self
 
     def _panel_paths(self) -> Iterable[Path]:
-        """Subhook for Cli.PathTabelMixin - Provide Paths to show"""
+        """Subhook for Cli.PathTableMixin - Provide Paths to show"""
         seen: set[Path] = set()  # LATER: probably reduce...
         for record in self:
             seen |= set(record.paths)

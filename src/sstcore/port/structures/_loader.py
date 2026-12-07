@@ -94,7 +94,7 @@ class Loader[**P, T](LoaderView):
         return self.value
 
     def load(self, *args: P.args, **kwargs: P.kwargs) -> MayBe[T]:
-        """Fetch Value or Assign from launched Loaders in Prefered Order"""
+        """Fetch Value or Assign from launched Loaders in Preferred Order"""
         if self:
             return self._value
         for maybe_loaded_value in self._load(*args, **kwargs):
@@ -104,7 +104,7 @@ class Loader[**P, T](LoaderView):
         return VOID
 
     def _load(self, *args, **kwargs) -> Iterator:
-        """Invoke Locations in Prefered Order to Install new Value"""
+        """Invoke Locations in Preferred Order to Install new Value"""
         match self._prefer:
             case "func":
                 yield self._call(*args, **kwargs)
@@ -127,7 +127,7 @@ class Loader[**P, T](LoaderView):
         return self._func(*args, **kwargs)
 
     def reset(self) -> int:
-        """Delete the current Value and  provide the reseted Counter"""
+        """Delete the current Value and  provide the reset Counter"""
         _counted, self._counter = self._counter, 0
         self._value: VOID = VOID
         return _counted

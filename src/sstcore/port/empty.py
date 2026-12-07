@@ -13,7 +13,7 @@ Sentinel:
 
 Replace None and Any with Type Safe Alternatives
 - Avoid Any to erasure the type just for widening the annotation
-- Avoid None as unprecise and unpredictable placeholder
+- Avoid None as imprecise and unpredictable placeholder
 
 Use the VOID Sentinel as Value and as Type!
 - number: int | VOID = VOID

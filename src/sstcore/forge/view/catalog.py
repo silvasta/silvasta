@@ -60,7 +60,7 @@ class Cli(_solid.MixinCatalog):
                 return _views.cli.PathPanelMixin
 
             case self.PATHSTAT:
-                return _views.cli.PathTabelMixin
+                return _views.cli.PathTableMixin
 
             case self.DEBUG:
                 return _views.cli.FullPanelMixin

@@ -202,7 +202,7 @@ EnumRepr = EnumRepr1
 
 
 class ExplainedIntFlag(IntFlag):
-    """Base View and Formattings for IntFlags"""
+    """Base View and Formatting for IntFlags"""
 
     explain: EnumField[ExplainedTuple] | ExplainedTuple
 
