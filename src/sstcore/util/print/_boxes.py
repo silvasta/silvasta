@@ -22,8 +22,28 @@ from ...port.event._param import _Boxes as Boxes
 
 #  LINE: -- Regular -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
+CORNER = Box(  # LATER: select final corners
+    "╋━┳╋\n"  # 1. Top border (cross corners, heavy T column divider)
+    "┃ ┃┃\n"  # 2. Header walls & column divider
+    "┣━╋┫\n"  # 3. Header divider (heavy T edges, heavy cross intersection)
+    "┃ ┃┃\n"  # 4. Body walls & column divider
+    "┣━╋┫\n"  # 5. Body row divider (used when show_lines=True)
+    "┣━╋┫\n"  # 6. Footer divider
+    "┃ ┃┃\n"  # 7. Footer walls & column divider
+    "╋━┻╋\n"  # 8. Bottom border (cross corners, heavy inverted-T divider)
+)
+MIXED_CORNER = Box(
+    "╆━━╅\n"  # 1. Top border
+    "┃  ┃\n"  # 2. Header walls
+    "┃  ┃\n"  # 3. Header divider
+    "┃  ┃\n"  # 4. Body walls
+    "┃  ┃\n"  # 5. Body row divider
+    "┃  ┃\n"  # 6. Footer divider
+    "┃  ┃\n"  # 7. Footer walls
+    "╄━━╃\n"  # 8. Bottom border
+)
 
-CORNER = Box(
+THIN_CORNER = Box(
     ""
     "┼──┼\n"  # 1. Top border (Crosses at corners, solid horizontal)
     "│  │\n"  # 2. Header walls (Solid vertical)
