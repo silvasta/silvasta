@@ -1,57 +1,129 @@
 """
 Transform to str, be the pattern and parse the pattern
 
-  (Experimental Setup)
-                                                       DependencyLevel[2]
+                        DependencyLevel.sstcore.brick.format[1.0:0]
 """
 
 from pathlib import Path
 from typing import Any, Self
 
-from ._parse import NameParser
+from ....port.link import portlink
+from ....port.normalize import NameParsing
+from ....port.primitives import NameParser
 
 __all__: list[str] = [
     "Name",
 ]
 
 
+@portlink(NameParsing)
 class Name(NameParser, str):
-    """
-    EXPERIMENTAL!
+    """Integrate the NameParser and Pattern directly into str"""
 
-    Immutable string that knows its own pattern.
+    def __new__(cls, pattern: str | Path, /, **kwargs: Any) -> Self:
+        """Create str from prepared Pattern and attach NameParser"""
+        if isinstance(pattern, Path):
+            pattern = pattern.name
 
-    Useful for event names, bus keys, or any place where you want
-    a validated string that can still parse itself.
+        parser = NameParser(pattern=getattr(cls, "pattern", pattern), **kwargs)
+        parser.extract(pattern)  # Validate on construction
 
-    Example:
-        class EventName(Name):
-            pattern = "{namespace}.{event}"
-
-        ev = EventName("ui.click")
-        data = ev.parse()          # → dict
-    """
-
-    # IDEA: slots?
-
-    def __new__(cls, value: str | Path, **kwargs: Any) -> Self:
-        if isinstance(value, Path):
-            value = value.name
-
-        parser = NameParser(pattern=getattr(cls, "pattern", value), **kwargs)
-        parser.extract(value)  # Validate on construction
-
-        new_name: Self = str.__new__(cls, value)
+        new_name: Self = str.__new__(cls, pattern)
         new_name._parser = parser  # ty:ignore
         return new_name
 
-    def parse(self) -> dict[str, Any]:
-        return self.extract(str(self))
+    def render(self, keys: dict | list | tuple) -> Name:
+        # CHECK: is this even helpful? the parsed string contains probably no {keys}
+        new_pattern: str = super().render(keys)
+        return type(self)(new_pattern)
 
-    def format(self, keys: dict | list | tuple) -> Name:  # ty:ignore
-        """Override str.format with NameParser.format"""  # CHECK:
-        new_value: str = self.format(keys)
-        return type(self)(new_value)
 
-    def __rich__(self) -> str:
-        return f"[bold {self._color}]{self}[/]"
+if __name__ == "__main__":
+    from rich.console import Console
+
+    print = Console().print
+
+    def _str_repr_raw(x):
+        print("STR_", end=" ")
+        print(str(x))
+        print("REPR", end=" ")
+        print(repr(x))
+        print(x)
+        print()
+        print("RAW_", end=" ")
+        print(x)
+
+    names = [
+        name1 := Name("Hello {user}, select {task} to {do}"),
+        name2 := Name("New {input} for {Raiser}?"),
+    ]
+
+    print("\n", "--- basic", "\n")
+    for name in names:
+        _str_repr_raw(name)
+        print(name.keys)
+        print(name.__rich__())
+
+    render = [
+        [
+            ("silvan", "refactor", "delay"),
+            ("silvan", "refactor", "complete"),
+        ],
+        [
+            ("Parser", "RAISER"),
+            ("Input", "Error"),
+        ],
+    ]
+
+    print("\n", "--- render")
+    for name, task in zip(names, render, strict=True):
+        print("\n", name, "\n", f"{task=}", "\n")
+        for i in task:
+            print(name(i))
+
+    extract = [
+        [
+            "Hello Raiser, select failure to raise",
+            "Hello Silvan, select beer to drink",
+        ],
+        [
+            "New color for paint?",
+            "New target for RAISE?",
+        ],
+    ]
+
+    print("\n", "--- extract")
+    for name, task in zip(names, extract, strict=True):
+        print("\n", name, "\n", f"{task=}", "\n")
+        for i in task:
+            print(name(i))
+
+    print("\n", "ColorFlip", "\n")
+
+    class NewName(Name): ...
+
+    name3 = NewName("My {new} Pattern")
+
+    print(f"{name1.color=}")
+    print(name1)
+    print(name2)
+    print(name3)
+    print()
+
+    name1.color = "red"
+
+    print(f"{name1.color=}")
+    print(name1)
+    print(name2)
+    print(name3)
+    print()
+
+    name3.color = "purple3"
+    print(name1)
+    print(name2)
+    print(name3)
+
+    name2.color = "gold3"
+    print(name1)
+    print(name2)
+    print(name3)
