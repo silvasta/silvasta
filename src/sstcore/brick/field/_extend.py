@@ -27,7 +27,7 @@ from ._base import VOID, DeleteField, WriteField
 class ResetField[DefaultT](DeleteField):
     def __init__(self, *args, default: DefaultT, **kwargs) -> None:
         self.default: DefaultT = default
-        super().__init__(*args, **kwargs)
+        super().__init__(*args, default=default, **kwargs)
 
     def remove(self, unit: object) -> None:
         if self.default is not VOID:
@@ -38,7 +38,7 @@ class ResetField[DefaultT](DeleteField):
 
 @portlink(attach.ValidDescriptor)
 class ValidField[FieldT](WriteField[FieldT]):
-    def validate(self, unit: object, value: FieldT) -> FieldT:
+    def validate(self, unit: object, value: FieldT, /) -> FieldT:
         """Finish the loop and return the value"""
         _ = unit
         return value
@@ -55,8 +55,8 @@ class TypedField[AnnoT](ValidField[AnnoT]):
         super().__init__(*args, **kwargs)
 
     def raise_on_typing(self, unit: object, value: AnnoT) -> Never:
-        # TODO: raiser, Validation error or new typed error
-        _m = f"{self.name(unit)} expected {self.types!r}, got {clsname(value)}"
+        _ = unit  # NEXT: use Raiser
+        _m = f"{self} expected {self.types!r}, got {clsname(value)}"
         raise TypeError(_m)
 
     def validate(self, unit: object, value: AnnoT) -> AnnoT:

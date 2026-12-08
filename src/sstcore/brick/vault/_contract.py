@@ -1,7 +1,7 @@
 """
 Basic Definitions and Responsibilities
 
--
+                         DependencyLevel.sstcore.brick.vault[1.2:0]
 """
 
 __all__: list[str] = [
@@ -10,12 +10,12 @@ __all__: list[str] = [
 
 
 from collections.abc import Hashable, Iterator
-from typing import Any
+from typing import Any, Never
 
-from ...port.register import registry_types as _r
+from ...port.register import RegistryTypes as _RT  # noqa:N814
 
 
-class VaultContract[Item, V: _r.Vault, K: Hashable]:
+class VaultContract[Item, V: _RT.Vault, K: Hashable]:
     """
     Set the direction and prepare the main processes (no abc here!)
 
@@ -23,7 +23,21 @@ class VaultContract[Item, V: _r.Vault, K: Hashable]:
     """
 
     vault: V
-    ident: _r.Ident[Item]
+
+    # LATER: where to apply the views?
+    def __str__(self) -> str:
+        return f"{type(self).__name__}[{len(self.vault)}]"
+
+    def __repr__(self) -> str:
+        return f"{self}[{self.vault}]"
+
+    def _item_id(self, item: Item, /) -> K:
+        """Compute the unique identity key for an item"""
+        return item  # ty:ignore
+
+    def _on_collision(self, collisions: V, /) -> Never:
+        """Subhook invoked when VaultPolicy.RAISE detects conflicting items"""
+        raise ValueError(f"vault collision: {collisions}")
 
     def _empty(self) -> V:
         """Create an empty backing container"""
@@ -47,6 +61,10 @@ class VaultContract[Item, V: _r.Vault, K: Hashable]:
 
     def _iter_items(self) -> Iterator[Item]:
         """Yield each item stored in the backing container"""
+        raise NotImplementedError
+
+    def _iter_keys(self) -> Iterator[K]:
+        """Yield each item's unique identity key"""
         raise NotImplementedError
 
     def _index_item(self, idx: int) -> Item:
@@ -81,25 +99,21 @@ class VaultContract[Item, V: _r.Vault, K: Hashable]:
         """Assign values across the range defined by a slice"""
         raise NotImplementedError(s, value)
 
-    def _where(self, fn: _r.Predicate[Item]) -> V:
+    def _where(self, fn: _RT.Predicate[Item]) -> V:
         """Filter items satisfying a predicate into a new vault"""
         raise NotImplementedError(fn)
 
-    def _replace_where(self, fn: _r.Predicate[Item], item: Item) -> None:
+    def _replace_where(self, fn: _RT.Predicate[Item], item: Item) -> None:
         """Replace all items matching a predicate with a replacement item"""
         raise NotImplementedError(fn, item)
 
-    def _gather(self, keys: tuple[Any,]) -> V:
+    def _gather(self, keys: tuple[Any, ...]) -> V:
         """Collect multiple items by selector tuple into a new vault"""
         raise NotImplementedError(keys)
 
     def _normalize(self, value: Any) -> Item:
         """Cast or validate incoming data into a canonical item instance"""
         return value
-
-    def _item_id(self, item: Item, /) -> Any:
-        """Compute the unique identity key for an item"""
-        return self.ident(item)
 
     def _normalize_index(self, idx: int) -> int:
         """Resolve negative offsets and assert positive index bounds"""

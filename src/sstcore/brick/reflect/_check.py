@@ -8,26 +8,29 @@ Inspect arbitrary objects and safely pull out specific attributes
 """
 
 __all__: list[str] = [
+    "Visibility",
+    # checks
     "is_private",
     "is_dunder",
     "is_protocol",
-    "is_private_not_calling",
     "is_typing_generic",
-    #
-    "AttrFilter",
+    "is_variadic",
 ]
 
-from collections.abc import Iterable, Iterator, Mapping
-from dataclasses import dataclass, field, replace
-from typing import Generic, Protocol, Self
+
+import typing as _t
+from collections.abc import Mapping
+from enum import IntFlag, auto
+from typing import Generic, Protocol
+
+type _Variadic = _t.ParamSpec | _t.TypeVarTuple
+
+_VARIADICS = _t.get_args(_Variadic.__value__)
 
 
-def is_private(attr: str, /) -> bool:
-    return attr.startswith("_")
-
-
-def is_dunder(attr: str, /) -> bool:
-    return attr.startswith("__") and attr.endswith("__")
+def is_variadic(target: object, /) -> _t.TypeIs[_Variadic]:
+    # CHECK: generally variadic? maybe better name
+    return isinstance(target, _VARIADICS)
 
 
 def is_protocol(cls: type) -> bool:
@@ -39,138 +42,55 @@ def is_protocol(cls: type) -> bool:
     )
 
 
-def is_private_not_calling(attr: str) -> bool:  # TODO: resolve by AttrFilter?
-    exclude: set[str] = {"__call__", "__getitem__"}
-    return attr.startswith("_") and attr not in exclude
-
-
 def is_typing_generic(cls: type) -> bool:
+    # RENAME:
     return cls in (object, Protocol, Generic)
 
 
-PROTOCOL_DUNDERS: frozenset[str] = frozenset(
-    {
-        "__call__",
-        "__getitem__",
-        "__iter__",
-        "__enter__",
-        "__exit__",
-        "__next__",
-        "__await__",
-        "__aiter__",
-        "__anext__",
-    }
-)
+def is_private(attr: str, /) -> bool:
+    return attr.startswith("_")
 
 
-@dataclass(frozen=True, slots=True)
-class AttrFilter:
-    """High-performance attribute acceptance filter.
+def is_dunder(attr: str, /) -> bool:
+    return len(attr) > 4 and attr.startswith("__") and attr.endswith("__")
 
-    Precedence:
-        1. include -> True
-        2. exclude -> False
-        3. dunder  -> self.dunder
-        4. private -> self.private
-        5. public  -> self.public
-    """
 
-    public: bool = True
-    private: bool = False
-    dunder: bool = False
-    include: frozenset[str] = field(default_factory=frozenset)
-    exclude: frozenset[str] = field(default_factory=frozenset)
+class Visibility(IntFlag):
+    NONE = 0
+    PUBLIC = auto()
+    PRIVATE = auto()
+    DUNDER = auto()
+    HIDDEN = PRIVATE | DUNDER
+    ALL = PUBLIC | PRIVATE | DUNDER
 
-    def __post_init__(self) -> None:
-        """Coerce any incoming iterable (lists/sets) to immutable frozensets"""
-        if not isinstance(self.include, frozenset):
-            object.__setattr__(self, "include", frozenset(self.include))
-        if not isinstance(self.exclude, frozenset):
-            object.__setattr__(self, "exclude", frozenset(self.exclude))
-
-    def evolve(
-        self,
-        *,
-        public: bool | None = None,
-        private: bool | None = None,
-        dunder: bool | None = None,
-        include: Iterable[str] | None = None,
-        exclude: Iterable[str] | None = None,
-        add_include: Iterable[str] | None = None,
-        add_exclude: Iterable[str] | None = None,
-    ) -> Self:
-        """Create a new AttrFilter with updated flags or merged sets."""
-        _new_include = self.include if include is None else frozenset(include)
-        if add_include:
-            _new_include = _new_include | frozenset(add_include)
-
-        _new_exclude = self.exclude if exclude is None else frozenset(exclude)
-        if add_exclude:
-            _new_exclude = _new_exclude | frozenset(add_exclude)
-
-        return replace(
-            self,
-            public=self.public if public is None else public,
-            private=self.private if private is None else private,
-            dunder=self.dunder if dunder is None else dunder,
-            include=_new_include,
-            exclude=_new_exclude,
-        )
-
-    def excluding(self, *names: str) -> Self:
-        """Return a copy with additional excluded names."""
-        return replace(self, exclude=self.exclude | frozenset(names))
-
-    def including(self, *names: str) -> Self:
-        """Return a copy with additional whitelisted names."""
-        return replace(self, include=self.include | frozenset(names))
-
-    def __call__(self, name: str, /) -> bool:
-        """Predicate check: returns True if attribute should be kept."""
-        if name in self.include:
-            return True
-        if name in self.exclude:
-            return False
+    @classmethod
+    def classify(cls, name: str, /) -> Visibility:
+        """Map Visibility according to _Attribute __Name__"""
         if is_dunder(name):
-            return self.dunder
-        if name.startswith("_"):
-            return self.private
-        return self.public
-
-    def filter_names(self, names: Iterable[str]) -> Iterator[str]:
-        """Yield only matching attribute names."""
-        for name in names:
-            if self(name):
-                yield name
-
-    def filter_dict[V](self, mapping: Mapping[str, V]) -> dict[str, V]:
-        """Filter a dictionary/mapping by attribute keys."""
-        return {k: v for k, v in mapping.items() if self(k)}
+            return cls.DUNDER
+        if is_private(name):
+            return cls.PRIVATE
+        return cls.PUBLIC
 
     @classmethod
-    def default(cls) -> Self:
-        """Public attributes only."""
-        return cls(public=True, private=False, dunder=False)
+    def combine(
+        cls, public: bool, private: bool, dunder: bool, /
+    ) -> Visibility:
+        """Merge all 3 Flags to Visibility"""
+        mask: Visibility = cls.NONE
+        if public:
+            mask |= cls.PUBLIC
+        if private:
+            mask |= cls.PRIVATE
+        if dunder:
+            mask |= cls.DUNDER
+        return mask
 
     @classmethod
-    def all(cls, *, exclude: Iterable[str] = ()) -> Self:
-        """Include everything except an explicit blacklist."""
-        return cls(
-            public=True, private=True, dunder=True, exclude=frozenset(exclude)
-        )
-
-    @classmethod
-    def protocol(
-        cls,
-        *,
-        include_dunders: Iterable[str] = PROTOCOL_DUNDERS,
-        exclude: Iterable[str] = (),
-    ) -> Self:
-        """Standard stub/protocol extractor: public methods + designated interface dunders."""
-        return cls(
-            public=True,
-            private=False,
-            dunder=False,
-            include=frozenset(include_dunders),
-            exclude=frozenset(exclude),
-        )
+    def resolve(cls, vis: int, /) -> Visibility:
+        # LATER: add some views, for member, combined member, and error
+        """Cast Int to Visibility or show clear Error"""
+        if 0 <= vis <= (max := 2 ** len(cls) - 1):
+            return cls(vis)
+        member: Mapping = cls.__members__
+        raise ValueError(f"Bad Flag Number: {vis}, {max=}, {member=}")

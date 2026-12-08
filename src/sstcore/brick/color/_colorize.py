@@ -10,14 +10,13 @@ Functions:
 Ideas:
     Exceptions, Enums, maybe dataclass, like any special built-in type
     -> from raw to amazing to watch, track and debug in CLI
-"""
+"""  # TODO: DependencyLevel
 
 __all__: list[str] = [
     "modules",
     "path",
+    # TODO: file_by_type??
 ]
-
-# NEXT: make this modular feature stack of ColorBox
 
 
 from collections.abc import Callable
@@ -25,37 +24,56 @@ from pathlib import Path
 from typing import Any
 
 from ...port.color import ColorArg
-from .. import reflect
+from ...port.modulepath import ModulePath
 from ..call import castarg
 from .box import Colors
 
-colors = Colors()
+colors = Colors()  # CHECK: how to handle/inject?
+
+_ = castarg
 
 
-@castarg
+# @castarg
 def modules(
     target: Any,
     /,
-    project_color: ColorArg = "azure",
-    module_color: ColorArg = "green",
+    project_color: ColorArg = "white",
+    # project_color: ColorArg = "azure",
+    # project_color: ColorArg = "purple",
+    module_color: ColorArg = "azure",
+    # module_color: ColorArg = "purple",
+    # module_color: ColorArg = "white",
+    # module_color: ColorArg = "green",
+    # LATER: qual_color, [0]-->target[-1]
+    # target_color: ColorArg = "orange",
     target_color: ColorArg = "purple",
+    # target_color: ColorArg = "green",
+    # target_color: ColorArg = "white",
 ) -> str:
     """
     Colorize modules paths down to Object definition and up to Root
 
     - Process class <- map instances, handle as well functions!
     """
-
-    module: str = reflect.attr.module(target, default="builtins")
-    _raw_project, *_raw_modules = module.split(".")
-
-    project: str = colors(_raw_project, project_color)
-    modules: list[str] = [
-        colors(module, module_color) for module in _raw_modules
-    ]
-    cls_or_instance = f"{colors(reflect.objname(target), target_color)}"
-
-    return ".".join((project, *modules, cls_or_instance))
+    _mp = (
+        target
+        if isinstance(target, ModulePath)
+        else ModulePath.identify(target)
+    )
+    return ".".join(
+        (
+            # *(# REMOVE:
+            #     [f"[bold black on purple3]{_mp.project}[/]"]
+            #     if _mp.project
+            #     else []
+            # ),
+            *([colors(_mp.project, project_color)] if _mp.project else []),
+            *(colors(module, module_color) for module in _mp.submodules),
+            # CHECK:colors(reflect.objname(target), target_color),
+            # "-TEST-",
+            *(colors(qual, target_color) for qual in _mp.quals),
+        )
+    )
 
 
 def path(target: Path, /) -> str:
@@ -81,12 +99,14 @@ FILE_COLORS: dict[str, Callable[[str], str]] = {
     #
     ".yaml": colors.yellow,
     ".yml": colors.yellow,
-    ".md": colors.carbon,
+    ".md": colors.white,
     # Images / Media
     ".png": colors.purple,
     ".jpg": colors.purple,
     ".jpeg": colors.purple,
     ".gif": colors.purple,
+    # CHECK: empty?
+    "": colors.teal,
 }
 
 

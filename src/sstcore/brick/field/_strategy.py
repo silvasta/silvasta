@@ -3,6 +3,7 @@ Exchange Callables on Classes
 
 - StrategyField: strict signature-checked callable field
 - MorphingField: signature-agnostic callable field
+- BoundStrategy: opt-in inspector and controller view for a StrategyField on a unit
 
                                                  DependencyLevel[3]
 """
@@ -10,193 +11,252 @@ Exchange Callables on Classes
 __all__: list[str] = [
     "StrategyField",
     "MorphingField",
-    #
-    "MethodFieldEngine",
     "BoundStrategy",
 ]
 
-import inspect as _inspect
 from collections.abc import Callable
-from inspect import Parameter, Signature, _ParameterKind
 from typing import Any, Concatenate, Literal, Self, overload
 
 from ...port import attach
+from ...port.empty import MayNot
 from ...port.link import portlink
+from ...port.sigspect import LspViolation
 from .. import reflect
-from ._base import DeleteField, ReadField
-from ._decorate import FieldDecorator
-from ._zero import FieldView
+from ..call.lsp import SigSpec
+from ._decorate import CallableField, MayBind, SelfBound
 
 
-@portlink(attach.DecoDescriptor)
-class MethodFieldEngine[**In, Out](
-    ReadField[Callable[In, Out]], FieldDecorator[In, Out], DeleteField
-):
-    """Base Engine for dynamic Callable fields."""
+@portlink(attach.CallingDescriptor)
+class StrategyField[**In, Out](CallableField[In, Out]):
+    """
+    Base Engine for Dynamic Callable Fields
+
+    - unit.field: return the direct Callable[In, Out] (or mounted Functor)
+    - Owner.field.switch(fn) toggle the strategy for the entire class
+    - unit.field = fn or Owner.field.switch(fn, unit) overrides for one instance
+    - Owner.field.bound(unit): return a BoundStrategy inspector/controller
+    """
 
     @overload
     def __init__(
         self,
-        func: Callable[Concatenate[Any, In], Out],
-        *args: Any,
+        func: SelfBound[In, Out],
+        *args,
         bind_to_self: Literal[True] = True,
-        **kwargs: Any,
+        tolerance: LspViolation = LspViolation.ZERO,
+        abstract: bool = False,
+        **kwargs,
     ) -> None: ...
     @overload
     def __init__(
         self,
         func: Callable[In, Out],
-        *args: Any,
+        *args,
         bind_to_self: Literal[False],
-        **kwargs: Any,
+        tolerance: LspViolation = LspViolation.ZERO,
+        abstract: bool = False,
+        **kwargs,
     ) -> None: ...
     @overload
     def __init__(
         self,
         func: None = None,
-        *args: Any,
+        *args,
         bind_to_self: bool = True,
-        **kwargs: Any,
+        tolerance: LspViolation = LspViolation.ZERO,
+        abstract: bool = False,
+        **kwargs,
     ) -> None: ...
     def __init__(
         self,
-        func: Callable[..., Out] | None = None,
-        *args: Any,
+        func: MayBind[In, Out] | None = None,
+        *args,
         bind_to_self: bool = True,
-        **kwargs: Any,
+        tolerance: LspViolation = LspViolation.ZERO,
+        abstract: bool = False,
+        **kwargs,
+    ):
+        """Overload for Method or Function"""
+
+        self.abstract: bool = abstract
+        self.tolerance: LspViolation = tolerance
+        self.signature: MayNot[SigSpec] = None
+        super().__init__(func, *args, bind_to_self=bind_to_self, **kwargs)
+
+    def clone(
+        self,
+        func: MayNot[Callable[..., Any]] = None,
+        *,
+        bind_to_self: MayNot[bool] = None,
+        tolerance: MayNot[LspViolation] = None,
+    ) -> Self:
+        return type(self)(  # ty:ignore
+            func=self.target_func if func is None else func,
+            bind_to_self=self._evaluate_bind(bind_to_self),
+            tolerance=self.tolerance if tolerance is None else tolerance,
+            abstract=self.abstract if func is None else False,
+            default=self.default,
+            frozen=self.frozen,
+        )
+
+    def bound(self, unit: object) -> BoundStrategy[In, Out]:
+        """Return an explicit BoundStrategy controller/inspector for `unit`."""
+        return BoundStrategy(self, unit)
+
+    def bind_target_func(
+        self, func: Callable[Concatenate[Any, In], Out] | Callable[In, Out]
     ) -> None:
-        self.bind_to_self: bool = bind_to_self
-        super().__init__(func, *args, **kwargs)
+        super().bind_target_func(func)
+        self.signature: MayNot[SigSpec] = (
+            None if self.abstract else self._create_sig(func)
+        )
 
-    def bind(self, func: Callable[..., Out]) -> None:
-        super().bind(func)
-        if self.signature is not None:
-            self.signature = _extract_signature(
-                func, bind_to_self=self.bind_to_self
+    def _create_sig(
+        self,
+        func: Callable,
+        /,
+        *,
+        bind_to_self: MayNot[bool] = None,
+        tolerance: MayNot[LspViolation] = None,
+    ) -> SigSpec:
+        return SigSpec.detect(
+            func,
+            bind_to_self=self._evaluate_bind(bind_to_self),
+            tolerance=self.tolerance if tolerance is None else tolerance,
+        )
+
+    def _evaluate_bind(
+        self, to_self: MayNot[bool], unit: MayNot[object] = None
+    ) -> bool:
+        return (
+            (self.bind_to_self if unit is None else False)
+            if to_self is None
+            else to_self
+        )
+
+    @portlink.tap.watch
+    def _guard_signature(
+        self,
+        unit: object | None,
+        value: Callable[..., Any],
+        *,
+        bind_to_self: MayNot[bool] = None,
+    ) -> None:
+        _bind = self._evaluate_bind(bind_to_self, unit)
+        candidate: SigSpec = self._create_sig(value, bind_to_self=_bind)
+        if self.signature is not None and not self.signature.allows(candidate):
+            raise self.raiser.Signature(
+                self, unit, value=value, sig1=self.signature, sig2=candidate
             )
 
-    def read(self, unit: object) -> BoundStrategy[In, Out]:
-        if self._has_val(unit):
-            return BoundStrategy(self, unit, self._get_val(unit), bind=False)
-        if self.target_func is not None:
-            return BoundStrategy(
-                self, unit, self.target_func, bind=self.bind_to_self
-            )
-        raise self.raiser.Function(self, unit, "Missing target_func")
-
-    def switch(self, func: Callable[In, Out]) -> Self:
-        """Modify the Class-Level baseline strategy."""
-        self.bind(func)
-        return self
-
-
-@portlink(attach.CallingDescriptor)
-class StrategyField[**In, Out](MethodFieldEngine[In, Out]):
-    """Forces the override to match the default function's signature."""
-
-    def validate(
-        self, unit: object, value: Callable[In, Out]
-    ) -> Callable[In, Out]:
-        """Enforce strict signature rules for instance-level overrides."""
-
-        value: Callable[In, Out] = super().validate(unit, value)
-
-        if self.signature is None or not _valid_sig(
-            value, baseline=self.signature
-        ):
-            raise self.raiser.Signature(self, unit, value=value)
-
+    def validate(self, unit: object, value: Callable, /) -> Callable[In, Out]:
+        """Callable check, then LSP check against the class-level baseline."""
+        value = super().validate(unit, value)
+        self._guard_signature(unit, value)
         return value
+
+    def switch(
+        self,
+        func: Callable[..., Any],
+        unit: object | None = None,
+        *,
+        bind_to_self: MayNot[bool] = None,
+    ) -> Self:
+        """Swap class-level baseline (``unit is None``) or instance strategy."""
+        if unit is None:
+            self.bind_to_self = self._evaluate_bind(bind_to_self, unit=None)
+            _func = self.validate(unit, func)
+            self.bind_target_func(_func)
+        else:
+            self.write(unit, func)
+        return self
 
 
 @portlink(attach.MorphingDescriptor)
-class MorphingField[**In, Out](MethodFieldEngine[In, Out]):
-    """Allows swapping methods with arbitrary new signatures."""
+class MorphingField[**In, Out](StrategyField[In, Out]):
+    """Allows swapping methods with arbitrary new signatures via .morph()"""
 
-    def morph(self, func: Callable[..., Any]) -> Self:
-        """Unsafe Function Exchange on the Class Level."""
-        self.bind(func)
-        return self
-
-
-class BoundStrategy[**In, Out](FieldView):
-    """Proxy object that acts as a bound method and provides swap mutations."""
-
-    def __init__(
+    def _guard_signature(
         self,
-        engine: MethodFieldEngine[In, Out],
-        unit: Any,
-        func: Callable[..., Out],
-        bind: bool = True,
-    ):
-        self.engine: MethodFieldEngine[In, Out] = engine
+        unit: object | None,
+        value: Callable[..., Any],
+        *,
+        bind_to_self: MayNot[bool] = None,
+    ) -> None:
+        _ = unit, value, bind_to_self
+
+    def morph(
+        self, func: Callable[..., Any], unit: object | None = None
+    ) -> Self:
+        """Exchange the callable on the class or instance, ignoring LSP"""
+        return self.switch(func, unit)
+
+
+class BoundStrategy[**In, Out]:
+    """Obtain via OwnerClass.field.bound(unit)"""
+
+    def __init__(self, field: StrategyField[In, Out], unit: Any):
+        self.field: StrategyField[In, Out] = field
         self.unit: Any = unit
-        self.func: Callable[..., Out] = func
-        self.bind: bool = bind
+        self.__name__: str = reflect.funcname(self.func)
 
     @property
-    def __name__(self) -> str:
-        return reflect.funcname(self.func)
+    def is_overridden(self) -> bool:
+        """Does the instance hold a custom strategy override?"""
+        return self.field._has_val(self.unit)
+
+    @property
+    def is_bound(self) -> bool:
+        """Is the Unit passed as leading 'self' argument?"""
+        if self.field._has_val(self.unit):
+            return False
+        return self.field.bind_to_self
+
+    @property
+    def func(self) -> Callable[..., Out]:
+        """Currently active underlying Callable"""
+
+        if self.field._has_val(self.unit):
+            return self.field._get_val(self.unit)
+
+        if self.field.target_func is not None:
+            return self.field.target_func
+
+        raise self.field.raiser.Function(
+            self.field, self.unit, "Missing Target Function"
+        )
+
+    @property
+    def signature(self) -> SigSpec:
+        """Active SigSpec of the currently mounted callable."""
+        if (
+            not self.is_overridden
+            and self.func is self.field.target_func
+            and self.field.signature is not None
+        ):
+            return self.field.signature
+        return SigSpec.detect(
+            self.func,
+            bind_to_self=self.is_bound,
+            tolerance=self.field.tolerance,
+        )
+
+    @property
+    def violation(self) -> LspViolation:
+        """LSP violation flags of the active callable relative to the field baseline."""
+        if self.field.signature is None:
+            return LspViolation.ZERO
+        return self.field.signature >> self.signature
 
     def __call__(self, *args: In.args, **kwargs: In.kwargs) -> Out:
-        if self.bind:
-            return self.func(self.unit, *args, **kwargs)
-        return self.func(*args, **kwargs)
+        return self.field.read(self.unit)(*args, **kwargs)
 
-    def switch(self, new_func: Callable[In, Out]) -> Self:
-        """Swap function while ensuring LSP-consistency"""
-        self.engine.write(self.unit, new_func)
-        self.func: Callable[In, Out] = new_func
-        self.bind = False
+    def switch(self, new_func: Callable[..., Any]) -> Self:
+        """Swap instance function while ensuring LSP-consistency."""
+        self.field.switch(new_func, self.unit)
         return self
 
-    def morph[**Bound, Opened](self, new_func: Callable[Bound, Opened]) -> Self:
-        """Swap function while ignoring LSP-violatons"""
-        if not isinstance(self.engine, MorphingField):  # CHECK: needed?
-            raise self.engine.raiser.Function(
-                self.engine,  # LATER: raise from engine??
-                self.unit,
-                message="Morphing forbidden on StrategyField!",  # CHECK:
-                value=new_func,
-            )
-        self.engine.write(self.unit, new_func)  # ty:ignore
-        self.func: Callable[Bound, Opened] = new_func
-        self.bind = False
+    def reset(self) -> Self:
+        """Restore the instance strategy back to the class-level baseline."""
+        self.field.remove(self.unit)
         return self
-
-
-#  MOVE: -- probably to brick.call._inspect
-#  LINE: -- Signature Checks -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-def _extract_signature(func: Callable, *, bind_to_self: bool) -> Signature:
-    sig: Signature = _inspect.signature(func)
-    if not bind_to_self:
-        return sig
-    params: list[Parameter] = list(sig.parameters.values())
-    if params and params[0].kind in (
-        Parameter.POSITIONAL_ONLY,
-        Parameter.POSITIONAL_OR_KEYWORD,
-    ):
-        return sig.replace(parameters=params[1:])
-    return sig
-
-
-def _valid_sig(func: Callable, baseline: Signature) -> bool:
-    try:
-        new_sig: Signature = _inspect.signature(func)
-    except ValueError:
-        return False
-    if _is_open_signature(baseline) or _is_open_signature(new_sig):
-        return True
-    return len(new_sig.parameters) == len(baseline.parameters)
-
-
-def _is_open_signature(sig: Signature) -> bool:
-    """Placeholder (*args, **kwargs) is not a real contract."""
-    kinds: list[_ParameterKind] = [p.kind for p in sig.parameters.values()]
-    return kinds in (
-        [],
-        [Parameter.VAR_POSITIONAL],
-        [Parameter.VAR_POSITIONAL, Parameter.VAR_KEYWORD],
-    )
