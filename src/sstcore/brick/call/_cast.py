@@ -1,62 +1,88 @@
 """
-Intercept Function Input and Apply Rules before Entry
+brick.call._cast
 
-- inspect typing.Annotated in signatures and extract rules
-- unpack typing.TypedDict and apply rules to flattened params
-
-What is the meaning of "cast" in this context?
-- active process of enforcing rules to signatures
-  (not equivalent to typing.cast but useful)
-
+-
 """
 
 __all__: list[str] = [
-    "iter_type_hints",
-    #
+    "find_annotated_caster",
+    "resolve_caster",
+    "build_plan",
+    "mapping",
     "param_spec",
     "typed_dict",
 ]
 
-
 import typing as _t
-from collections.abc import Callable, Iterator
-from inspect import BoundArguments, Parameter, Signature
-from typing import Any, Unpack
+from inspect import BoundArguments, Parameter
+from typing import Annotated, Any, NotRequired, Required
 
-from ...port.casting import ArgCasting, CastPlan
-
-
-def iter_type_hints(target: Callable | type, /) -> Iterator[tuple[str, Any]]:
-    # MOVE: _inspect?
-    """Yield (name, annotation) and if needed unpacke TypedDict"""
-
-    for name, hint in _t.get_type_hints(target, include_extras=True).items():
-        if name == "return":  # reject annotation of return type for casting
-            continue
-
-        if _t.get_origin(hint) is Unpack:
-            yield from iter_type_hints(_t.get_args(hint)[0])
-
-        else:
-            yield name, hint
+from ...port._types import CallingTypes as _CT  # noqa: N814
+from ...port._types import _ArgCasting as ArgCasting
+from ...port.empty import MayNot
+from .. import reflect
 
 
-#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+def build_plan(
+    target: _CT.Castable, registry: _CT.CastRegistry, /
+) -> _CT.CastPlan:
+    """Match target annotations with explicit Annotated casters or fallback to Registry."""
+    return {
+        name: caster
+        for name, annotation in reflect.typehint.iter(target)
+        if (caster := resolve_caster(annotation, registry)) is not None
+    }
 
 
-def find_annotated_caster(plan: CastPlan, name: str, annotation) -> None:
-    """Iterate over Annotated metadata and register first Hit"""
-    for caster in _t.get_args(annotation)[1:]:
-        if isinstance(caster, ArgCasting):
-            plan[name] = caster
-            return
+def resolve_caster(
+    annotation: Any, registry: _CT.CastRegistry, /
+) -> MayNot[ArgCasting]:
+    """
+    Resolve a single type annotation to an ArgCasting instance.
+
+    Priority:
+    1. Unwrap TypedDict Required / NotRequired wrappers if present
+    2. First ArgCasting found in Annotated[T, ...] metadata
+    3. Base type T of Annotated[T, ...] if T is in registry
+    4. Direct annotation T if T is in registry
+    """
+    if annotation in registry:
+        return registry[annotation]
+
+    while isinstance(annotation, _t.TypeAliasType):
+        annotation = annotation.__value__
+        if annotation in registry:
+            return registry[annotation]
+
+    if _t.get_origin(annotation) in (Required, NotRequired):
+        annotation = _t.get_args(annotation)[0]
+
+    if _t.get_origin(annotation) is Annotated:
+        if (caster := find_annotated_caster(annotation)) is not None:
+            return caster
+        annotation = _t.get_args(annotation)[0]
+
+    return registry.get(annotation)
 
 
-def param_spec(plan: CastPlan, bound: BoundArguments, sig: Signature, /):
-    """Cast regular Positional and Keyword Arguments"""
+def find_annotated_caster(annotation: Any, /) -> MayNot[ArgCasting]:
+    """Iterate over Annotated metadata and provide first Caster"""
+    for meta in _t.get_args(annotation)[1:]:
+        if isinstance(meta, ArgCasting):
+            return meta
+
+
+def mapping(plan: _CT.CastPlan, data: _CT.Data, /) -> None:
+    """Apply CastPlan directly to mutable mapping in-place"""
+    for key in plan.keys() & data.keys():
+        data[key] = plan[key](data[key])
+
+
+def param_spec(plan: _CT.CastPlan, bound: BoundArguments, /) -> None:
+    """Cast regular Positional and Keyword Arguments in BoundArguments"""
 
     for name in plan.keys() & bound.arguments.keys():
-        param: Parameter = sig.parameters[name]
+        param: Parameter = bound.signature.parameters[name]
 
         if param.kind is Parameter.VAR_KEYWORD:
             continue
@@ -68,9 +94,17 @@ def param_spec(plan: CastPlan, bound: BoundArguments, sig: Signature, /):
         )
 
 
-def typed_dict(plan: CastPlan, bound: BoundArguments):
-    """Unpack and Cast TypedDict inside bound.kwargs"""
+def typed_dict(plan: _CT.CastPlan, bound: BoundArguments, /) -> None:
+    """Cast VAR_KEYWORD (**kwargs / Unpack[TypedDict]) in BoundArguments"""
 
-    if kw := bound.kwargs:
-        for key in plan.keys() & kw.keys():
-            kw[key] = plan[key](kw[key])
+    for name, param in bound.signature.parameters.items():
+        if param.kind is not Parameter.VAR_KEYWORD:
+            continue
+
+        if (kw_data := bound.arguments.get(name)) is not None:
+            # 1. Cast flattened TypedDict fields (or extra kwargs casters)
+            mapping(plan, kw_data)
+            # 2. Apply whole-dict caster if registered for TypedDict
+            if name in plan:
+                bound.arguments[name] = plan[name](kw_data)
+        return

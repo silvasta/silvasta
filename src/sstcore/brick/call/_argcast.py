@@ -12,47 +12,77 @@ What is the meaning of "cast" in this context?
 
 __all__: list[str] = [
     "ArgCast",
-    "castarg",
-    "CastPlan",
+    "ArgCaster",
+    "ArgCasting",
+    "CastInput",
 ]
-
 
 import functools
 import inspect as _inspect
 import typing as _t
 from collections.abc import Callable
 from inspect import BoundArguments, Signature
-from typing import Annotated, Any
+from typing import Any
 
-from ...port.casting import ArgCasting, CastPlan, TypeRegistry
+from loguru import logger
+from typing_extensions import TypedDict as _TypedDict
+
+from ...port._types import CallingTypes as _CT  # noqa: N814
+from ...port._types import _ArgCasting as ArgCasting
+from ...port.empty import VOID, MayBe
+from ...port.link import portlink
 from . import _cast
-from ._cast import iter_type_hints
+
+
+class CastInput[T](_TypedDict, total=False):
+    """Base Input for TypedKwarg Pipeline"""
+
+    default: MayBe[T]
 
 
 class ArgCast:
-    """Cast Arguments in Function Signature"""
+    """
+    Cast Arguments in Function Signatures and Spec Mappings.
 
-    pass_defaults: bool = True  # CHECK: needed here?
-    _registry: TypeRegistry = {}  # CHECK: on class or unit? most likely class
-    # LATER: develop registry in forge.func with brick.vault.* + brick.call.*
+    Subclasses can register domain casters without instantiation:
+        class PathCastPlugin(ArgCast, register={Path: PathCaster()}): ...
+    """
 
-    def __init__(
-        self, *, pass_defaults: bool | None = None, **overrides: ArgCasting
-    ) -> None:
-        if pass_defaults is not None:
-            self.pass_defaults: bool = pass_defaults
-        self.overrides: CastPlan = overrides
+    pass_defaults: bool = True
+    _registry: _CT.CastRegistry = {}
 
-    def casts(self, target_type, /) -> bool:
-        """Check if type is registered for casting"""
-        return target_type in self._registry
+    def __init__(self, *, pass_defaults: bool = True, **caster: ArgCasting):
+        """Add predefined casters to use together with internal registry"""
+        self.pass_defaults: bool = pass_defaults
+        self.caster: _CT.CastPlan = caster
+
+    def __contains__(self, target, /) -> bool:
+        """Is the Target registered for Casting?"""
+        return target in self._registry
+
+    @classmethod
+    def register(cls, key: Any, caster: ArgCasting, /) -> None:
+        """Register single type caster directly"""
+        if (old := cls._registry.get(key)) is not None:
+            logger.debug(f"Replacing caster for {key!r}: {old!r} -> {caster!r}")
+        cls._registry[key] = caster
+
+    @classmethod
+    def walk(cls, target: _CT.Castable, /) -> _CT.CastPlan:
+        """Inspect Signature by walking all Params"""
+        return _cast.build_plan(target, cls._registry)
+
+    @classmethod
+    def apply(cls, data: _CT.Data, target: _CT.Castable, /) -> _CT.Data:
+        """Standalone helper: cast a kwargs dict against a Class/TypedDict/Func."""
+        if plan := cls.walk(target):
+            _cast.mapping(plan, data)
+        return data
 
     def __call__[**P, R](self, func: Callable[P, R]) -> Callable[P, R]:
         """Compile CastPlan once at Startup for continuous Execution"""
 
-        plan: CastPlan = self.walk_plan(func) | self.overrides
-
-        if not plan:
+        if not (plan := self.walk(func) | self.caster):
             return func
 
         signature: Signature = _inspect.signature(func)
@@ -60,33 +90,49 @@ class ArgCast:
         @functools.wraps(func)
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
 
-            # IMPORTANT: expose logic for usage without decorator
             bound: BoundArguments = signature.bind(*args, **kwargs)
 
             if self.pass_defaults:
                 bound.apply_defaults()
 
-            _cast.param_spec(plan, bound, signature)
+            _cast.param_spec(plan, bound)
             _cast.typed_dict(plan, bound)
 
             return func(*bound.args, **bound.kwargs)
 
         return wrapper
 
-    @staticmethod
-    def walk_plan(target: Callable[..., Any] | type[Any], /) -> CastPlan:
-        """
-        Map all Signatures to their Annotated resolver
 
-        - reversed: first Caster overwrites any subsequent ones
-        """
-        return {  # LATER: decompose fragments and assemble, eg PathSpec
-            name: caster
-            for name, annotation in iter_type_hints(target)
-            if _t.get_origin(annotation) is Annotated
-            for caster in reversed(_t.get_args(annotation)[1:])
-            if isinstance(caster, ArgCasting)
-        }
+@portlink(ArgCasting)
+class ArgCaster[ArgSpace, Target]:
+    """Orchestrate ArgCasting implementations"""
 
+    _input_types: _t.ClassVar[type | tuple[type, ...]] = object
 
-castarg = ArgCast()  # TARGET: main result for export
+    def __init__(self, default: MayBe[Target] = VOID, **kwargs):
+        self.default: MayBe[Target] = default
+        self.kwargs: dict[str, Any] = kwargs
+
+    def cast(self, target: ArgSpace | Target | VOID, /) -> Target:
+        """Subhook for Casting"""
+        raise NotImplementedError(target)
+
+    def aim(
+        self, target: MayBe[ArgSpace], default: MayBe[Target] = VOID
+    ) -> ArgSpace | Target | VOID:
+        """Select target from Incoming Value, Signature- or Caster Default"""
+        if target is VOID:
+            return self.default if default is VOID else default
+        if isinstance(target, self._input_types):
+            return target
+        return VOID
+
+    def __call__(
+        self,
+        target: MayBe[ArgSpace] = VOID,
+        /,
+        *,
+        default: MayBe[Target] = VOID,
+    ) -> Target:
+        """Aim for Target and execute Casting"""
+        return self.cast(self.aim(target, default))
