@@ -17,11 +17,12 @@ __all__: list[str] = [
 ]
 
 import collections.abc as _cabc
+import inspect as _inspect
 import typing as _typing
 from collections.abc import Callable
 from functools import cache
 from types import UnionType
-from typing import Any, ClassVar, Self, Union, overload
+from typing import Any, Self, Union
 
 from .._types import Types as _T  # noqa:N814
 from ..empty import VOID, MayBe, MayNot
@@ -119,7 +120,7 @@ class NameView:
     pattern: str
     keys: _T.Tuple[str]
 
-    _color: ClassVar[str] = "cyan"
+    _color: _typing.ClassVar[str] = "cyan"
 
     @property
     def color(self) -> str:
@@ -149,33 +150,6 @@ class NameView:
 
 
 #  LINE: -- Field -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-class TEST:
-    # NEXT:TupleField / UnitField must tolerate a slotted tuple,
-    # or self.sep blows up the first time a record is formatted:
-
-    _default: Any
-    _name: Any
-    __setitem__: Any
-
-    def _store(self, unit: object) -> dict[str, Any] | None:
-        try:
-            return vars(unit)
-        except TypeError:
-            return None
-
-    def __contains__(self, target: object) -> bool:
-        store = self._store(target)
-        return store is not None and self._name in store
-
-    def __getitem__(self, unit: object):
-        store = self._store(unit)
-        if store is None:
-            if self._default is VOID:
-                raise RuntimeError(f"Assign Value or Default to Access: {self}")
-            return self._default
-        if self._name not in store:
-            self[unit] = self._default
-        return store[self._name]
 
 
 class UnitField[Value]:
@@ -183,41 +157,16 @@ class UnitField[Value]:
 
     def __init__(self, default: MayBe[Value], /):
         self._default: MayBe[Value] = default
+        self._name: str = "waiting..."
+        self._host: type = type(self)
 
-    @overload
-    def __get__(self, unit: None, caller: type) -> Self: ...
-    @overload
-    def __get__(self, unit: object, caller: type) -> Value: ...
-    def __get__(self, unit: MayNot, _caller: type) -> Self | Value:
-        """Extract per Unit from Cache or try set Default"""
-        return self if unit is None else self[unit]
-
-    def __set__(self, unit: object, value: Value) -> None:
-        """Update the per Instance Cache with the Value"""
-        self[unit] = value
-
-    def __set_name__(self, host: type, name: str) -> None:
-        """Define the Name, Assigner:{initial owner} and Hoster:{last owner}"""
-        self._name: str = name
-        self._host: type = host
+    def __call__[Fn: Callable](self, func: Fn) -> Self:
+        self._default: Fn = func  # TASK: how to wire this?
+        return self
 
     def __contains__(self, target: object):
         """Heavily Wired! Change with care..."""
         return self._name in vars(target)
-
-    def __getitem__(self, unit: object):
-        if unit not in self:
-            self[unit] = self._default
-        return vars(unit)[self._name]
-
-    def __setitem__(self, unit: object, value: Any):
-        if value is VOID:
-            raise RuntimeError(f"Assign Value or Default to Access: {self}")
-        vars(unit)[self._name] = value
-
-    def __delete__(self, unit: object) -> None:
-        """Remove the Value of Unit from the Cache"""
-        vars(unit).pop(self._name, None)
 
     def __str__(self):
         """Represent (HostCls::)Cls.field_name"""
@@ -225,7 +174,87 @@ class UnitField[Value]:
         scope: str = f"::{caller.__name__}" if caller is not self._host else ""
         return f"{self._host.__name__}{scope}.{self._name}"
 
-    def __call__[Fn: Callable](self, func: Fn) -> Fn:
-        """Make a Method Exchangeable"""
-        self._default: Fn = func
-        return func
+    def __set_name__(self, host: type, name: str) -> None:
+        """Define the Name, Assigner:{initial owner} and Hoster:{last owner}"""
+        self._name: str = name
+        self._host: type = host
+
+    def __set__(self, unit: object, value: Value) -> None:
+        """Update the per Instance Cache with the Value"""
+        if not hasattr(unit, "__dict__"):
+            raise TypeError(f"Missing {self}.__dict__: Unit Cache Impossible!")
+        self[unit] = value
+
+    def __setitem__(self, unit: object, value: Any):
+        if value is VOID:
+            raise RuntimeError(f"Assign Value or Default to Access: {self}")
+        vars(unit)[self._name] = value
+
+    def __getitem__(self, unit: object):
+        if unit not in self:
+            self[unit] = self._default
+        return vars(unit)[self._name]
+
+    @_typing.overload
+    def __get__(self, unit: None, caller: type) -> Self: ...
+    @_typing.overload
+    def __get__(self, unit: object, caller: type) -> Value: ...
+    def __get__(self, unit: MayNot, _caller: type) -> Self | Value:
+        """Extract per Unit from Cache or try set Default"""
+        return self if unit is None else self[unit]
+
+    def __delete__(self, unit: object) -> None:
+        """Remove the Value of Unit from the Cache"""
+        vars(unit).pop(self._name, None)
+
+
+class EvalField[Unit, Value](UnitField[Value]):
+    """UnitField that evaluates callable values against the host."""
+
+    def __init__(
+        self,
+        default: _EvalFunc[Unit, Value],  # IDEA: Callable[...] here sent down?
+        /,
+    ):
+        target: Any = default  # satisfy type checker
+        if not looks_like_evalfunc(target):  # NOTE: always True or Raise
+            raise TypeError(f"{self}: Invalid Func: {default=}")
+        super().__init__(target)
+
+    def __set__(self, unit: object, value: Any) -> None:
+        if not looks_like_evalfunc(value):  # NOTE: always True or Raise
+            raise TypeError(f"{self}: Invalid Func: {value=}")
+        super().__set__(unit, value)
+
+    def __getitem__(self, unit: object) -> Value:
+        func: _EvalFunc = super().__getitem__(unit)
+        return func(unit)
+
+
+@_typing.runtime_checkable
+class _EvalFunc[Unit: Any = Any, Value: Any = Any](_typing.Protocol):
+    def __call__(self, unit: Unit, /) -> Value:
+        """Calculate the based on the Instance State"""
+
+
+def looks_like_evalfunc(func: object, /) -> _typing.TypeIs[_EvalFunc]:
+    """
+    Evaluate basic Parameters to confirm EvalFunc
+
+    - Is the target callable, has len==1 and is positional only?
+    - Desired signature is only: unit = self = host = instance
+
+    """
+    if not isinstance(func, _EvalFunc):
+        raise TypeError(f"Function has no __call__! {func=}")
+
+    sig: _inspect.Signature = _inspect.signature(func)
+    if (num_params := len(sig.parameters)) != 1:
+        raise TypeError(f"Only 1 Positional Param allowed! {num_params=}")
+
+    _P = _inspect.Parameter  # noqa:N806
+    param: _P = next(iter(sig.parameters.values()))
+    if param.kind not in (_P.POSITIONAL_ONLY, _P.POSITIONAL_OR_KEYWORD):
+        raise TypeError(f"Only 1 Positional Param allowed! {param.kind=}")
+
+    return True

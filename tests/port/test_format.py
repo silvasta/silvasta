@@ -6,7 +6,7 @@ from typing import NamedTuple
 
 import pytest
 
-from sstcore.port.primitives import TupleBase, TupleField
+from sstcore.port.primitives import TupleBase, UnitField
 from sstcore.port.primitives._explained import ExplainedTuple
 from sstcore.port.primitives._format import (
     EXPLAIN_GATE,
@@ -191,8 +191,8 @@ class _PairBase(NamedTuple):
 
 
 class Pair(_PairBase, TupleBase):
-    icon = TupleField[str]("◈")
-    sep = TupleField[str](", ")
+    icon = UnitField[str]("◈")
+    sep = UnitField[str](", ")
 
 
 class Perm(IntFlag):

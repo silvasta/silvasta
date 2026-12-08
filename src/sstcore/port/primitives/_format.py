@@ -413,6 +413,10 @@ class FormatFrame(StrEnum):
         return DEFAULT_FRAME_RULES
 
 
+def _if_none[T](backup: T, main: T | None, /) -> T:
+    return backup if main is None else main
+
+
 DEFAULT_FRAME_RULES: tuple[FrameRule, ...] = (
     (StrFlag.CLASS, FormatFrame.BOX),
     (StrFlag.BI, FormatFrame.BADGE),
@@ -764,10 +768,6 @@ _FORMATTABLE: dict[str, str] = {
     #
     ";": "custom separator",
 }  # LATER: check set or mapping for gate
-
-
-def _if_none[T](backup: T, main: T | None, /) -> T:
-    return backup if main is None else main
 
 
 def _indent(line: str) -> str:

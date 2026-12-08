@@ -64,8 +64,8 @@ class _Feedable:
 class Var[T: Any = Any](NamedValue[T], _Feedable, _tup.TupleBase):
     """Variable with Name and Value"""
 
-    sep = _tup.TupleField[str]("=")
-    keyformat = _tup.TupleField[KeyFormatting](lambda v: f"{v}")
+    sep = _tup.UnitField[str]("=")
+    keyformat = _tup.UnitField[KeyFormatting](lambda v: f"{v}")
 
     def __new__(cls, name: object, value: T, /) -> Self:
         if not isinstance(name, str):
@@ -107,9 +107,9 @@ class Args[S: _cabc.Sequence = _T.Tuple](
 ):
     """Capture and Visualize Positional Parameter"""
 
-    sep = _tup.TupleField[str](", ")
-    icon = _tup.TupleField[str]("*")
-    keyformat = _tup.TupleField[KeyFormatting](lambda v: f"{v}")
+    sep = _tup.UnitField[str](", ")
+    icon = _tup.UnitField[str]("*")
+    keyformat = _tup.UnitField[KeyFormatting](lambda v: f"{v}")
 
     @_typing.overload
     def __new__(cls) -> Args: ...
@@ -208,8 +208,8 @@ type _KeyFilter = _cabc.Set[str] | _cabc.Mapping[str, Any] | Kwargs[Any]
 class Kwargs[M: _T.Map](SingleTuple[M], _Feedable, _tup.TupleBase):
     """Capture and Visualize Keyword Parameter"""
 
-    sep = _tup.TupleField[str](", ")
-    icon = _tup.TupleField[str]("**")
+    sep = _tup.UnitField[str](", ")
+    icon = _tup.UnitField[str]("**")
 
     @property
     def frozen(self):
@@ -369,8 +369,8 @@ class Params[A: _cabc.Sequence[Any] = _T.Tuple, K: _T.Map = _T.StrDict](
 ):
     """Capture and Visualize 1 Signature"""
 
-    sep = _tup.TupleField[str](", ")
-    icon = _tup.TupleField[str]("***")
+    sep = _tup.UnitField[str](", ")
+    icon = _tup.UnitField[str]("***")
 
     @_typing.overload
     def __new__(cls, args: Self, /) -> Self: ...

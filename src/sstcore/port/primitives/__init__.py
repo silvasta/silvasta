@@ -19,7 +19,7 @@ __all__: list[str] = [
     "NamedValue",
     "SingleTuple",
     "TupleBase",
-    "TupleField",
+    "UnitField",
     "is_tuplebase_cls",
     "is_tuplebased",
     "is_notext_iter",
@@ -94,5 +94,5 @@ from ._params import (
     VarsView,
 )
 from ._set import DunderSet, FieldSet, NormSet
-from ._tupled import TupleBase, TupleField, is_tuplebase_cls, is_tuplebased
+from ._tupled import TupleBase, UnitField, is_tuplebase_cls, is_tuplebased
 from ._zero import get_slots, is_notext_iter, iter_slot_names, unpack_types

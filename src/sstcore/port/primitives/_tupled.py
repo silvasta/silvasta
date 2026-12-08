@@ -11,7 +11,7 @@ __all__: list[str] = [
     "NamedValue",
     "SingleTuple",
     #
-    "TupleField",
+    "UnitField",
     "TupleBase",
     "is_tuplebase_cls",
     "is_tuplebased",
@@ -124,21 +124,14 @@ class SingleTuple[T: Any = Any](_SingleTuple[T]):
 #  LINE: -- Field -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class TupleField[Value](_z.UnitField[Value]):
+class UnitField[Value](_z.UnitField[Value]):  # REMOVE: or purpose?
     """
     Generate Non-Member Field for (Named)Tuple with mutable values
 
     Assign WITHOUT type hint, like:
-      - sep = TupleField[str]("=")
+      - sep = UnitField[str]("=")
       - otherwise the Field is included as tuple member!
     """
-
-    def __set__(self, unit: object, value: Value) -> None:
-        """Update the per Instance Cache with the Value"""
-        if hasattr(unit, "__dict__"):  # CHECK: mount to UnitField?
-            super().__set__(unit, value)
-            return
-        raise TypeError(f"Missing {self}.__dict__: per unit cache not possible")
 
 
 def is_tuplebased(target: object, /) -> _typing.TypeIs[TupleBase]:
@@ -157,8 +150,8 @@ class TupleBase(_format.FormatMixin):
     """Inject Behaviour into NamedTuples"""
 
     __iter__: Any
-    icon = TupleField[str]("◈")
-    sep = TupleField[str](", ")
+    icon = UnitField[str]("◈")
+    sep = UnitField[str](", ")
 
     def joins(self) -> _cabc.Iterator[Any]:
         """Stream the visual representation joins (independent of __iter__)."""

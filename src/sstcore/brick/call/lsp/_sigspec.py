@@ -23,7 +23,7 @@ from typing import Any, ParamSpecArgs, ParamSpecKwargs, Self, TypeVar, get_args
 from ....port._types import Types as _T  # noqa: N814
 from ....port.empty import VOID, MayBe, MayNot
 from ....port.link import portlink
-from ....port.primitives import TupleField
+from ....port.primitives import UnitField
 from ....port.primitives._tupled import _SigVar
 from ....port.sigspect import LspViolation
 from ... import reflect
@@ -38,8 +38,8 @@ type SigVars = tuple[SigVar, ...]
 class SigVar(_SigVar):
     """Normalized specification of a single signature parameter."""
 
-    icon = TupleField[str]("λ")
-    sep = TupleField[str](": ")
+    icon = UnitField[str]("λ")
+    sep = UnitField[str](": ")
 
     def __new__(
         cls,

@@ -13,15 +13,15 @@ from typing import Any, ClassVar, Self
 
 from . import _format
 from ._format import EXPLAIN_GATE, FormatGate, FormatSpec
-from ._tupled import TupleBase, TupleField, _ExplainBase
+from ._tupled import TupleBase, UnitField, _ExplainBase
 
 
 class ExplainedTuple[T: Any = Any](_ExplainBase[T], TupleBase):
     """Hold explanation data and formatting rules for an origin object or Enum/IntFlag."""
 
     format_gate: ClassVar[FormatGate] = EXPLAIN_GATE
-    icon = TupleField[str]("ⓘ")
-    sep = TupleField[str](" — ")
+    icon = UnitField[str]("ⓘ")
+    sep = UnitField[str](" — ")
 
     def __call__(self, *, brief: bool = False) -> str:
         """Render human-readable explanation (brief title or multiline full)"""

@@ -14,7 +14,7 @@ from .empty import MayNot
 from .modulepath import ModulePath
 from .primitives import ExplainedTuple
 from .structures import DataClass, EnumField
-from .structures._enum import ExplainedIntFlag
+from .structures._enum import ExplainedIntFlag  # MOVE: to package.__init__
 
 
 class LspViolation(ExplainedIntFlag):
