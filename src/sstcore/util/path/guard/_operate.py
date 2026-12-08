@@ -4,12 +4,11 @@ File System Operations
 - Transfer: from source to target
 - Delete: from target to ...
 
-                         DependencyLevel.sstcore.util.path.guard[3]
+                 DependencyLevel.sstcore.util.path.guard[c.4.3.0.3]
 """
 
-# IMPORTANT: Ensure PathArg is annotated for any Path in .__init__.pyi
 
-# NEXT: create tests for this!
+# TODO: create tests for this!
 # - when everything works, run _atomic on them
 
 __all__: list[str] = [  # LATER: what about Rotate,Trash,.. functor instances?
@@ -28,24 +27,31 @@ __all__: list[str] = [  # LATER: what about Rotate,Trash,.. functor instances?
 ]
 
 from pathlib import Path
+from typing import Never
 
 from loguru import logger
 
+from ....brick.call import castarg
 from ....brick.field import StrategyField
 from ....brick.reflect import clsname
 from ....error import PathGuardError, PathGuardReason
 from ....forge.func import SafeFunctor
 from ....port.files import SyncMode
 from ....port.functorial import ErrorPolicy
+from ....port.link import portlink
+from ....port.modulepath import DotPath
+from ....port.sigspect import LspViolation
+from .._pathcast import PathArg
+from .._pathcast import PathTypes as _PT  # noqa:N814
 from . import _ensure, _increment
-from ._arg import PathArg, ResolvedSource, SourcePath, TargetPath, castpath
 
 
-def check_sync_mode(target: TargetPath, mode: SyncMode) -> Path:
+def check_sync_mode(target: _PT.TargetPath, mode: SyncMode) -> Path:
     """Provide SyncMode Path that is valid to write or Raise"""
 
     if not target.exists():
-        return _ensure._dir_logic(target.parent)
+        _ensure._dir_logic(target.parent)
+        return target
 
     match mode:
         case SyncMode.OVERRIDE:
@@ -69,6 +75,7 @@ class PathStrategy[**Args, Result](SafeFunctor[Args, Result]):
         return f"PathGuard::{name or super()._format_name()}"
 
 
+@portlink.tap.trace
 class TransferStrategy(PathStrategy[[Path, Path], Path]):
     """Execute Transfer Operation in Safe Environment"""
 
@@ -77,12 +84,13 @@ class TransferStrategy(PathStrategy[[Path, Path], Path]):
         return self(source, check_sync_mode(target, mode))
 
 
+@portlink.tap.trace
 class DeleteStrategy(PathStrategy[[Path], bool]):
     """Execute Delete Operation in Safe Environment"""
 
-    @StrategyField
+    @StrategyField(bind_to_self=True, tolerance=LspViolation.ZERO)
+    # @StrategyField(bind_to_self=True, tolerance=LspViolation.FUNCTOR_SLOT)
     def _catch(self, error: Exception, target: PathArg) -> bool:
-        # LATER: add some nice views! maybe to intermediate PathStrategy?
         logger.warning(f"{self.__name__}: {clsname(error)}", error, target)
         return False
 
@@ -115,7 +123,7 @@ def _hardlink(source: Path, target: Path) -> Path:
     return target
 
 
-def _handle_hardlink(error: Exception, source: Path, target: Path):
+def _handle_hardlink(error: Exception, source: Path, target: Path) -> Never:
     if isinstance(error, OSError):
         raise PathGuardError(
             PathGuardReason.HARDLINK,
@@ -130,13 +138,14 @@ def _handle_hardlink(error: Exception, source: Path, target: Path):
 #  INFO: -- delete -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-def _remove(path: Path) -> None:
+def _remove(path: Path):
     if path.is_dir():
         import shutil  # LATER: upgrade with pathlib?
 
         shutil.rmtree(path)
     else:
         path.unlink()
+    return True
 
 
 def _trash(path: Path):
@@ -145,7 +154,7 @@ def _trash(path: Path):
     send2trash(path)
 
 
-#  LINE: -- Functor Instanciation -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+#  LINE: -- Functor Instantiation -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 #  INFO: -- transfer -- -- - -- -- - -- -- - -- -- - -- -- - -- --
@@ -169,7 +178,7 @@ Rotate: TransferStrategy = TransferStrategy(
 Hardlink = TransferStrategy(
     name="Hardlink",
     call=_hardlink,
-    catch=_handle_hardlink,
+    catch=_handle_hardlink,  # AI: here the error gets lost...
     policy=ErrorPolicy.RE_RAISE,
 )
 
@@ -191,15 +200,15 @@ Trash = DeleteStrategy(
 
 #  LINE: -- Assemble -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
-# TASK: collapse this even more, castpath on functor, functor on PahtGuard
+# TASK: collapse this even more, castarg on functor, functor on PathGuard
 
 #  INFO: -- transfer -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-@castpath
+@castarg
 def rotate(
-    source: SourcePath,
-    target: TargetPath,
+    source: _PT.SourcePath,
+    target: _PT.TargetPath,
     mode: SyncMode = SyncMode.INCREMENT,
     reset: bool = False,  # LATER: accept default file
 ) -> Path:
@@ -216,28 +225,41 @@ def rotate(
     return transferred
 
 
-@castpath
+@castarg
 def copy(
-    source: SourcePath,
-    target: TargetPath,
+    source: _PT.SourcePath,
+    target: _PT.TargetPath,
     mode: SyncMode = SyncMode.INCREMENT,
 ) -> Path:
     return Copy.synced(source, target, mode=mode)
 
 
-@castpath
+def backup(target: Path, /, suffix: str = ".bak") -> Path:
+    # CHECK: new function, add to stub
+    if not target.exists():  # CHECK: how does it behave without?
+        return target
+
+    suffix: DotPath | str = DotPath.merge(*target.suffixes, suffix)
+    return copy(
+        source=target,
+        target=target.with_suffix(suffix),  # CHECK: covers multi suffixes?
+        mode=SyncMode.INCREMENT,
+    )
+
+
+@castarg
 def symlink(
-    source: ResolvedSource,
-    target: TargetPath,
+    source: _PT.ResolvedSource,
+    target: _PT.TargetPath,
     mode: SyncMode = SyncMode.INCREMENT,
 ) -> Path:
     return Symlink.synced(source, target, mode=mode)
 
 
-@castpath
+@castarg
 def hardlink(
-    source: SourcePath,
-    target: TargetPath,
+    source: _PT.SourcePath,
+    target: _PT.TargetPath,
     mode: SyncMode = SyncMode.INCREMENT,
 ) -> Path:
     return Hardlink.synced(source, target, mode=mode)
@@ -246,21 +268,21 @@ def hardlink(
 #  INFO: -- delete -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-@castpath
-def remove(target: TargetPath) -> bool:
+@castarg
+def remove(target: _PT.TargetPath) -> bool:
     """Remove file or folder at target location"""
     return Remove(target)
 
 
-@castpath
-def trash(target: TargetPath) -> bool:
+@castarg
+def trash(target: _PT.TargetPath) -> bool:
     """Move file or folder at target location to system trash"""
     return Trash(target)
 
 
-@castpath
+@castarg
 def prune(
-    base_target: TargetPath, remaining: int = 5, *, use_trash: bool = False
+    base_target: _PT.TargetPath, remaining: int = 5, *, use_trash: bool = False
 ) -> list[Path]:
     """Prune files of incremental PathName Sequence until remaining"""
 

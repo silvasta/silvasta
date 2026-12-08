@@ -4,8 +4,6 @@ Incremental Sequence
 .
 """
 
-import re
-
 __all__: list[str] = [
     "unique_candidate",
     "iter_unique_candidates",
@@ -14,16 +12,20 @@ __all__: list[str] = [
 ]
 
 import itertools
+import re
 from collections.abc import Iterator
 from pathlib import Path
 
 from loguru import logger
 
-from ._arg import TargetPath, castpath
+from ....brick.call import castarg
+from .._pathcast import PathTypes as _PT  # noqa:N814
 
 
-@castpath.uno_plus
-def unique_candidate(path: TargetPath, ensure_parent: bool) -> Path:
+@castarg
+def unique_candidate(
+    path: _PT.TargetPath, /, ensure_parent: bool = False
+) -> Path:
     """PathGuard.unique implementation logic: Increment until Path is unique"""
 
     if not path.exists():
@@ -69,17 +71,17 @@ def _unique_pattern(stem: str, counter: int, suffixes: str) -> str:
     return f"{stem}_{counter}{suffixes}"
 
 
-def _document_unique_path(path: Path, ensure_parent: bool):
+def _document_unique_path(path: Path, ensure_parent: bool) -> None:
     if not path.parent.exists():
         if ensure_parent:
-            path.mkdir(parents=True, exist_ok=True)  # REMOVE:
+            path.parent.mkdir(parents=True, exist_ok=True)
             logger.debug("path already unique, parent ensured!")
         else:
             logger.info(f"Path unique but without directory! {path=}")
 
 
-@castpath
-def find_sequence(base: TargetPath) -> list[Path]:
+@castarg
+def find_sequence(base: _PT.TargetPath) -> list[Path]:
     """
     Find all Paths of a Sequence (base name + auto-incremented versions)
 

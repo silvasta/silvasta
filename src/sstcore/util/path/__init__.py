@@ -1,13 +1,19 @@
 """
 Handle basic File System Operations, find and extract from Paths
 
-                                    DependencyLevel.sstcore.util[X]
+                                  DependencyLevel.sstcore.util[4.X]
 """
 
-# IMPORTANT: all of this is loaded before any PathGuard
-# - check if it makes sense to load certain parts lazy
-
 __all__: list[str] = [
+    "PathCaster",
+    "PathSpec",
+    "PathArg",
+    "PathTypes",
+    # modulepaths
+    "ModuleCaster",
+    "ModuleSpec",
+    "ModuleArg",
+    "ModuleTypes",
     # search
     "recursive_root",
     "recursive_parent",
@@ -24,15 +30,10 @@ __all__: list[str] = [
     "XdgDefaults",
     "XdgHomes",
     "HomeDirs",
-    # modules
-    "package_dir",
-    "module_name",
-    "public_package",
-    "get_stub_dir",
 ]
-
 from . import _toml as pytoml
-from ._module import get_stub_dir, module_name, package_dir, public_package
+from ._modulecast import ModuleArg, ModuleCaster, ModuleSpec, ModuleTypes
+from ._pathcast import PathArg, PathCaster, PathSpec, PathTypes
 from ._search import (
     any_root,
     find_project_root,
@@ -40,10 +41,5 @@ from ._search import (
     recursive_parent,
     recursive_root,
 )
-from ._toml import (
-    ProjectInfo,
-    pyproject_name,
-    pyproject_path,
-    pyproject_sns,
-)
+from ._toml import ProjectInfo, pyproject_name, pyproject_path, pyproject_sns
 from ._xdg import HomeDirs, XdgDefaults, XdgHomes
