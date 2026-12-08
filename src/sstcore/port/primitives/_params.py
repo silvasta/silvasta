@@ -64,15 +64,16 @@ class _Feedable:
 class Var[T: Any = Any](NamedValue[T], _Feedable, _tup.TupleBase):
     """Variable with Name and Value"""
 
-    sep = _tup.UnitField[str]("=")
-    keyformat = _tup.UnitField[KeyFormatting](lambda v: f"{v}")
+    sep = _z.UnitField[str]("=")
+    keyformat = _z.EvalField(lambda v: f"{v}")
 
     def __new__(cls, name: object, value: T, /) -> Self:
         if not isinstance(name, str):
-            name: str = (
-                cls.keyformat(func=lambda name: f"{name}")(name)
-                if (formatter := cls.keyformat._default) is VOID
-                else formatter(name)
+            name = (
+                f"{name}"  # FIX:
+                # cls.keyformat(func=lambda name: f"{name}")(name)
+                # if (formatter := cls.keyformat._default) is VOID
+                # else formatter(name)
             )
         return super().__new__(cls, name, value)
 

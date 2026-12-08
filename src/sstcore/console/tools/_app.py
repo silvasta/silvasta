@@ -61,7 +61,7 @@ def launch_folder_scanner(
         preset=preset,
         select_cache=select_cache,
         manage_cache=manage_cache,
-        cache=DiskScanCache(cache_dir, scan_root, system.printer),  # ty:ignore FIX:
+        cache=DiskScanCache(cache_dir, scan_root, system.printer),
         filter=ProjectFilter.clone(
             filter_box.build(
                 include=include,

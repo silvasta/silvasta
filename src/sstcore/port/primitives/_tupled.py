@@ -11,7 +11,6 @@ __all__: list[str] = [
     "NamedValue",
     "SingleTuple",
     #
-    "UnitField",
     "TupleBase",
     "is_tuplebase_cls",
     "is_tuplebased",
@@ -35,8 +34,8 @@ from .. import empty as _empty
 from .._types import Types as _T  # noqa:N814
 from ..empty import VOID
 from . import _format
-from . import _zero as _z
 from ._hashed import HashedTuple
+from ._zero import UnitField
 
 
 class _NamedValue[T: Any = Any](_typing.NamedTuple):
@@ -122,16 +121,6 @@ class SingleTuple[T: Any = Any](_SingleTuple[T]):
 
 
 #  LINE: -- Field -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-class UnitField[Value](_z.UnitField[Value]):  # REMOVE: or purpose?
-    """
-    Generate Non-Member Field for (Named)Tuple with mutable values
-
-    Assign WITHOUT type hint, like:
-      - sep = UnitField[str]("=")
-      - otherwise the Field is included as tuple member!
-    """
 
 
 def is_tuplebased(target: object, /) -> _typing.TypeIs[TupleBase]:
