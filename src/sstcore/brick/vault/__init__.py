@@ -22,14 +22,20 @@ they don't need to look like the initial plan but like registries,
 solid built thanks to the plan.
 
 
-                                                 DependencyLevel[1]
+                                 DependencyLevel.sstcore.brick[1.2]
 """
 
 __all__: list[str] = [
+    # specifications
     "ListVault",
+    "ListVaultCore",
     "TupleVault",
-    "DictVault",
+    "TupleVaultCore",
+    "DictVault",  # TODO:
+    # extras
+    "FuncVault",
     # bases
+    "VaultCore",
     "BaseVault",
     "Mapped",
     "Sequential",
@@ -42,7 +48,14 @@ __all__: list[str] = [
 
 
 from ._access import VaultAccess, VaultReader, VaultWriter
-from ._base import BaseVault
+from ._base import BaseVault, VaultCore
 from ._contract import VaultContract
+from ._func import FuncVault
 from ._mapping import DictVault, Mapped
-from ._sequence import ListVault, Sequential, TupleVault
+from ._sequence import (
+    ListVault,
+    ListVaultCore,
+    Sequential,
+    TupleVault,
+    TupleVaultCore,
+)
