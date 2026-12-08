@@ -8,63 +8,47 @@ Provide pure functional fragments ready to use or assemble
 """
 
 __all__: list[str] = [
-    # reflect
     "clsname",
     "funcname",
     "objname",
-    # scan
-    "data",
-    "pydantic",
-    "scan"
-    # check
-    "AttrFilter",
-    "is_private",
-    "is_dunder",
-    "is_protocol",
-    "is_private_not_calling",
-    "is_typing_generic",
-    # attr
+    # modules
     "attr",
-    "doc",
-    "module",
-    "name",
-    "text",
-    # invoke
+    "scan",
     "invoke",
+    "typehint",
+    "types",
+    "sig",
+    ## invoke
     "rich",
     "cli",
     "log",
-    # __dict__
-    "dict",
+    # check
+    "is_private",
+    "is_dunder",
+    "is_protocol",
+    "is_typing_generic",
+    "is_variadic",
+    "Visibility",
+    #
+    "AttrFilter",
 ]
 
-import sys
-from types import ModuleType
-from typing import Any
+# LATER: add dict::__dict__ again
 
 from . import _attr as attr
-from . import _dict as dict
 from . import _invoke as invoke
-from . import _scan as scan  # noqa:F401
-from ._attr import doc, module, name, text
+from . import _scan as scan
+from . import _sig as sig
+from . import _typehint as typehint
+from . import _types as types
 from ._check import (
+    Visibility,
     is_dunder,
     is_private,
-    is_private_not_calling,
     is_protocol,
     is_typing_generic,
+    is_variadic,
 )
 from ._core import clsname, funcname, objname
+from ._filter import AttrFilter
 from ._invoke import cli, log, rich
-from ._scan import data, pydantic
-
-
-class CallablePackage(ModuleType):
-    # IDEA: make __core__ == CallableModule.__call__
-    # define it only once, on the module class,
-    # - apply it from there :D
-    def __call__(self, target: Any, /, default: str = "") -> str:
-        return objname(target, default)
-
-
-sys.modules[__name__].__class__ = CallablePackage

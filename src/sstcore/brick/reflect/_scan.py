@@ -4,69 +4,99 @@ Inspect arbitrary objects and safely pull out specific attributes
                              DependencyLevel.sstcore.brick.labor[0]
 """
 
-__all__: list[str] = [  # NEXT: module name, scan, detect?
+__all__: list[str] = [
     "data",
     "pydantic",
 ]
 
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any
 
-from ...port.represent import PydanticModel
-from ._check import AttrFilter
+from ...port.empty import VOID, May
+from ...port.represent import PydanticModel, is_basemodel
+from ._filter import AttrFilter
 
-
-def _old_data(
-    target: Any,
-    /,
-    public: bool = True,
-    # LATER: get here flags by ArgCast, show single flags in pyi, maybe dto
-    private: bool = False,
-    dunder: bool = False,
-    *,
-    exclude: set[str] | None = None,
-) -> dict[str, Any]:
-    """Extract public attributes filtered by exclude"""
-
-    flags = AttrFilter(public, private, dunder)
-    _filter: Callable[[str], bool] = flags.get_filter()  # ty:ignore
-    exclude: set[str] = exclude or set()
-
-    return {
-        k: v
-        for k, v in vars(target).items()
-        # LATER: check dir(target) as well, dispatch
-        if _filter(k) and k not in exclude
-    }
+_IGNORE = (classmethod, staticmethod, property)
 
 
 def data(
     target: Any,
     /,
-    filter: AttrFilter | None = None,
+    filter: May[AttrFilter] = VOID,
     *,
-    exclude: set[str] | None = None,
+    exclude: Iterable[str] = (),
 ) -> dict[str, Any]:
-    """Extract attributes matching filter criteria."""
-    active_filter: AttrFilter = filter or AttrFilter.default()
+    """
+    Extract and Filter Object Attributes with Excludes
 
-    if exclude:
-        active_filter: AttrFilter = active_filter.excluding(*exclude)
+    - Use filter=None for no filtering, default for no change filter=VOID
+    """
 
-    return active_filter.filter_dict(vars(target))
+    if is_basemodel(target):
+        return pydantic(target, filter, exclude=exclude)
+
+    _active = AttrFilter.resolve(filter, exclude=exclude)
+
+    return _scan_object(target, _active)
 
 
 def pydantic(
-    target: Any, /, *, exclude: set[str] | None = None
+    target: PydanticModel,
+    /,
+    filter: May[AttrFilter] = VOID,
+    *,
+    exclude: Iterable[str] = (),
 ) -> dict[str, Any]:
-    """Extract public Pydantic attributes filtered by exclude"""
+    """
+    Extract and Filter pydantic.BaseModel Attributes with Excludes
 
-    exclude: set[str] = exclude or set()
+    - Use filter=None for no filtering, default for no change filter=VOID
+    """
 
-    if isinstance(target, PydanticModel):
-        # TODO: extension of data, including FilterFlags?
-        return target.model_dump(exclude=exclude)
-    else:
-        # LATER: raise or: return data(target, exclude) ??
-        raise ValueError("Target is not BaseModel!")
+    if not is_basemodel(target):
+        raise TypeError(f"Invalid 'PydanticModel' {type(target)}::{target}")
+
+    active_filter: AttrFilter = AttrFilter.resolve(filter, exclude=exclude)
+    dump_exclude: set[str] = {
+        name
+        for name in type(target).model_fields.keys()
+        if not active_filter(name)
+    }
+    dumped: dict[str, Any] = target.model_dump(exclude=dump_exclude)
+
+    return active_filter.mapped(dumped)
+
+
+def _scan_object(  # LATER: expose?
+    target: Any, accept: Callable[[str], bool] | None = None, /
+) -> dict[str, Any]:
+    """Extract and Filter Instance and relevant Class Attributes"""
+
+    accept: Callable[[str], bool] = accept or AttrFilter.default()
+    is_cls: bool = isinstance(target, type)
+    cls: type = target if is_cls else type(target)
+
+    # LATER: compare with port.link.Detector or ._detect and forge._labor
+
+    result: dict[str, Any] = {}
+
+    for base in reversed(cls.__mro__):
+        if base is object:
+            continue
+        for k, v in vars(base).items():
+            if not accept(k):
+                continue
+            if not callable(v) and not isinstance(v, _IGNORE):
+                result[k] = v
+            else:
+                # If a subclass overrides a class data attribute with a
+                # property or method, ensure the shadowed data isn't kept.
+                result.pop(k, None)
+
+    if not is_cls and hasattr(target, "__dict__"):
+        for k, v in vars(target).items():
+            if accept(k):
+                result[k] = v
+
+    return result
