@@ -1,40 +1,64 @@
 """
-Define the Arguments and Parameter for the DTO Pipeline
+Define the Shape of the DTO Input and Parameter
 
-                              DependencyLevel.sstcore.port.event[0]
+X --- --- --- --- --- --- --- --- --- --- [ topic: FileScan ] --- X
+| title: Frame with Title on top of the Content                   |
+X --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- X
+| content: ...                 (maybe double line for transition) |
+|          ...                                                    |
+
+- No Header for title = None
+- Mirror main frame topic for frame.topic = "", empty for None
+
+                              DependencyLevel.sstcore.port.event[2]
 """
 
 __all__: list[str] = [
-    "_Boxes",
-    # data
-    "ParamSpec",
     "FrameSpec",
     "HeaderSpec",
-    # kwargs
+    "sanitize_kwargs",
+    # base inputs
+    "FrameTopicInput",
     "FrameInput",
     "HeaderBaseInput",
     "HeaderFrameInput",
     "HeaderInput",
-    #
-    "sanitize_specs",
+    "LogInput",
+    "CliInfoInput",
+    "CliInput",
+    # cli extensions
+    "PanelInput",
+    "BoxInput",
+    "HeaderPresetInput",
+    "StatusInput",
+    "MarkdownInput",
+    "LineInput",
+    "LinePresetInput",
+    "TableInput",
+    "TablePresetInput",
+    # all
+    "MergedDtoInputs",
 ]
 
+
 import dataclasses as _dc
-import typing as _typing
+import typing as _t
+from collections.abc import Callable, Mapping, MutableMapping
 from enum import auto
-from typing import Any as _Any
+from typing import Any
 
+from .._types import EventTypes as _ET  # noqa: N814
 from ..color import Color, ColorArg
+from ..primitives import FieldSet
 from ..solid import OptionRegister
+from ..structures import ParamSpec
 
 
-@_typing.dataclass_transform(kw_only_default=True)
-class ParamSpec:  # TODO: compare with Functor::ParamSpec
-    """Base for dataclasses that parse Param Input (FrameSpec, HeaderSpec,..)"""
+def _load_boxes() -> Mapping[_Boxes, Any]:
+    # REMOVE:
+    from ...util.print._boxes import BOX_MAP
 
-    def __init_subclass__(cls, kw_only: bool = True, **kwargs: _Any):
-        super().__init_subclass__(**kwargs)
-        _dc.dataclass(kw_only=kw_only, **kwargs)(cls)
+    return BOX_MAP
 
 
 class _Boxes(OptionRegister):
@@ -54,16 +78,83 @@ class _Boxes(OptionRegister):
     MINI_DOWN = auto()
     OPEN = auto()
 
+    # NEXT:
+    # box = EnumField(loader=_load_boxes)
+
 
 class FrameSpec(ParamSpec):
-    """The Box around the Renderable - supplies Content and Frame"""
-
     topic: str | None = ""
     topic_color: Color = Color.WHITE
     box: _Boxes = _Boxes.CORNER
 
 
-class FrameTopicInput(_typing.TypedDict, total=False):
+class HeaderSpec(ParamSpec):
+    """
+    Configure Header above Main Content
+
+    - No Header for title = None
+    - Mirror main frame topic for frame.topic = "", empty for None
+    """
+
+    title: str | None = None
+    frame: FrameSpec = _dc.field(default_factory=FrameSpec)
+
+    @classmethod
+    def absorb(
+        cls,
+        kwargs: Mapping[str, _t.Any],
+        /,
+        *,
+        prefix: str = "",
+        destroy: bool = True,
+        **defaults: _t.Any,
+    ) -> _t.Self:
+        """Absorb Header fields and nested `header_*` FrameSpec fields."""
+        if "frame" not in defaults:
+            main_frame = kwargs.get("frame")
+            default_box: _Boxes = (
+                main_frame.box
+                if isinstance(main_frame, FrameSpec)
+                else _Boxes.CORNER
+            )
+            box_key = f"{prefix}header_box"
+            if box_key in kwargs and kwargs[box_key] is None:
+                if destroy and isinstance(kwargs, MutableMapping):
+                    kwargs.pop(box_key)
+                else:
+                    kwargs: _ET.StrDict = {
+                        k: v for k, v in kwargs.items() if k != box_key
+                    }
+
+            defaults["frame"] = FrameSpec.absorb(
+                kwargs,
+                prefix=f"{prefix}header_",
+                destroy=destroy,
+                box=default_box,
+            )
+        return super().absorb(
+            kwargs, prefix=prefix, destroy=destroy, **defaults
+        )
+
+
+_SPEC_FIELDS: Mapping[str, type[ParamSpec]] = {
+    "frame": FrameSpec,
+    "header": HeaderSpec,
+}
+
+
+def sanitize_kwargs(fields: FieldSet, **kwargs) -> _ET.StrDict:
+    """Pack flat kwargs into nested ParamSpec expected by target DTO"""
+    for name, spec_cls in _SPEC_FIELDS.items():
+        if name in fields and name not in kwargs:
+            kwargs[name] = spec_cls.absorb(kwargs)
+    return kwargs
+
+
+#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+class FrameTopicInput(_t.TypedDict, total=False):
     topic: str
     topic_color: ColorArg
 
@@ -74,29 +165,25 @@ class FrameInput(FrameTopicInput, total=False):
     box: _Boxes
 
 
-class HeaderSpec(ParamSpec):
-    """
-    Explain:
-
-    X --- --- --- --- --- --- --- --- --- --- [ topic: FileScan ] --- X
-    | title: Frame with Title on top of the Content                   |
-    X --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- X
-    | content: ...                 (maybe double line for transition) |
-    |          ...                                                    |
-
-    - No Header for title = None
-    - Mirror main frame topic for frame.topic = "", empty for None
-    """
-
-    title: str | None = None
-    frame: FrameSpec = _dc.field(default_factory=FrameSpec)
+class LogInput(_t.TypedDict, total=False):
+    level: str
+    metrics: _ET.Map
+    extra: _ET.Map
 
 
-class HeaderBaseInput(_typing.TypedDict, total=False):
+class CliInfoInput(_t.TypedDict, total=False):
+    infos: _ET.Map
+
+
+class CliInput(CliInfoInput, total=False):
+    color: ColorArg
+
+
+class HeaderBaseInput(_t.TypedDict, total=False):
     title: str
 
 
-class HeaderFrameInput(_typing.TypedDict, total=False):
+class HeaderFrameInput(_t.TypedDict, total=False):
     header_topic: str
     header_topic_color: ColorArg
     header_box: _Boxes | None  # None = Same as Main Content
@@ -106,42 +193,47 @@ class HeaderInput(HeaderBaseInput, HeaderFrameInput, total=False):
     """Combine Header with Frame Args"""
 
 
-def sanitize_specs(fields: set[str], **kwargs: _Any) -> dict[str, _Any]:
-    # MOVE: somehow into brick or forge, but how?
-    # TODO: compare with Functor::ParamSpec
-    spec: dict[str, _Any] = dict(kwargs)
+class PanelInput(CliInput, HeaderInput, FrameInput, total=False):
+    """Full manual Panel configuration"""
 
-    if "frame" in fields and "frame" not in spec:
-        frame_keys: set[str] = {
-            field.name for field in _dc.fields(class_or_instance=FrameSpec)
-        }
-        frame_kw: dict[str, _Any] = {
-            k: spec.pop(k) for k in list(spec) if k in frame_keys
-        }
-        if frame_kw:
-            spec["frame"] = FrameSpec(**frame_kw)
 
-    if "header" in fields and "header" not in spec:
-        header_frame_kw: dict[str, _Any] = {
-            k.removeprefix("header_"): spec.pop(k)
-            for k in list(spec)
-            if k.startswith("header_")
-        }
-        title: str | None = spec.pop("title", None)
+class BoxInput(CliInput, HeaderInput, FrameTopicInput, total=False):
+    """Panel configuration when `box` style is fixed by a Box preset."""
 
-        if title is not None or header_frame_kw:
-            main_frame: FrameSpec | None = spec.get("frame")
 
-            if header_frame_kw.get("box") is None and main_frame:
-                header_frame_kw["box"] = main_frame.box
+class HeaderPresetInput(CliInput, HeaderFrameInput, FrameInput, total=False):
+    """Panel configuration when `title` is passed positionally."""
 
-            spec["header"] = HeaderSpec(
-                title=title,
-                frame=FrameSpec(**header_frame_kw)
-                if header_frame_kw
-                else FrameSpec(
-                    box=main_frame.box if main_frame else _Boxes.CORNER
-                ),
-            )
 
-    return spec
+class StatusInput(CliInfoInput, HeaderFrameInput, FrameInput, total=False):
+    """Panel configuration when `title` and `color` are fixed by preset."""
+
+
+class MarkdownInput(CliInput, FrameInput, total=False):
+    maxlen: int
+
+
+class LinePresetInput(CliInput, HeaderFrameInput, total=False):
+    """Line options when `title`/`stat` are computed by a preset."""
+
+
+class LineInput(CliInput, HeaderInput, total=False):
+    stat: Callable[[_ET.Vec], str]
+
+
+class TablePresetInput(CliInput, HeaderInput, FrameInput, total=False):
+    """Table styling options when grid/headers are built by a factory method."""
+
+
+class TableInput(TablePresetInput, total=False):
+    """Full manual Table configuration."""
+
+    col_names: _ET.Content[str]
+    row_names: _ET.Content[str]
+    corner: str
+
+
+class MergedDtoInputs(
+    TableInput, MarkdownInput, LineInput, LogInput, total=False
+):
+    """Combined spec space so @castarg discovers all Annotated casters once."""

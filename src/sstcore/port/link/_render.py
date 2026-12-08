@@ -4,15 +4,25 @@ Render the Output with Lazy Loaded external Libraries
 - rich.(Console.)print: direct feedback inside active terminal session
 - loguru: when it needs to be retained for longer than just one window
 
-                               DependencyLevel.sstcore.port.link[1]
+                           DependencyLevel.sstcore.port.link[0.4.1]
 """
+
+__all__: list[str] = [
+    # LATER: check what needs to be private
+    "_loguru",
+    "_rich",
+    "_NoopPrinter",
+    "_load_printer",
+]
+
 
 from functools import lru_cache
 from typing import Any
 from weakref import WeakSet
 
 from .._types import _RichView
-from ._define import Doc, LinkRegistry, Param, PortPrinter, SortedDocs
+from ..primitives import Params
+from ._define import Doc, LinkRegistry, PortPrinter, SortedDocs
 
 
 def _loguru(*args: Any, sender: str = "", **kwargs: Any) -> None:
@@ -40,18 +50,6 @@ def _rich(sender: Any = None, *args: Any, **kwargs: Any) -> None:
         rprint(f"[dim]⚡[/]{prefix}", *args, **kwargs)
     except Exception:
         print(f"⚡{sender} │", *args, **kwargs)
-
-
-def _format_cell(val: Any) -> str:
-    """Format types, WeakSets, and Docs cleanly for Rich panels and tables."""
-    if isinstance(val, type):
-        return val.__name__
-    if isinstance(val, WeakSet):
-        return ", ".join(c.__name__ for c in val) or "∅"
-    if isinstance(val, Doc):
-        attr_suffix: str = f".{val.attr}" if val.attr else ""
-        return f"[bold]{val.source.__name__}{attr_suffix}[/]: {val.text!r}"
-    return str(val)
 
 
 class _NoopPrinter:
@@ -84,8 +82,8 @@ def _load_printer() -> PortPrinter:
             try:
                 self.console.print(*args, **kwargs)
             except NotRenderableError as error:
-                param = Param(args, kwargs)
-                self.panel(str(param), title=str(error), color="red")
+                param: Params = Params.absorb(*args, **kwargs)
+                self.panel(f"{param}", title=f"{error}", color="red")
 
         def line(self, *target, color: str = "yellow"):
             self("\n".join(str(i) for i in target), style=color)
@@ -177,3 +175,15 @@ def _load_printer() -> PortPrinter:
             self.table(dict(registry._by_plug))
 
     return MiniPrinter()
+
+
+def _format_cell(val: Any) -> str:
+    """Format types, WeakSets, and Docs cleanly for Rich panels and tables."""
+    if isinstance(val, type):
+        return val.__name__
+    if isinstance(val, WeakSet):
+        return ", ".join(c.__name__ for c in val) or "∅"
+    if isinstance(val, Doc):
+        attr_suffix: str = f".{val.attr}" if val.attr else ""
+        return f"[bold]{val.source.__name__}{attr_suffix}[/]: {val.text!r}"
+    return str(val)

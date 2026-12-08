@@ -16,11 +16,14 @@ __all__: list[str] = [
 from collections.abc import Callable, Sequence
 from enum import auto
 from string.templatelib import Template
-from typing import Any, Literal, Protocol, TypedDict, Unpack
+from typing import Any, Literal, Protocol, TypedDict, overload
+from typing import Unpack as _U  # noqa:N814
 
+from ._types import EventTypes as _ET  # noqa:N814
 from ._types import _Stringable
 from .color import ColorArg, ColorBox, ColorId
 from .config import ProjectInformation
+from .event import _param as _p
 from .event import dto
 from .event._param import _Boxes
 from .event.dto import CliDTO, EventDTO
@@ -53,6 +56,12 @@ class PrintBase(Protocol):
     def project_info(self) -> str:
         """Style the top right title of printer.title Panel"""
 
+    @overload
+    def __call__[DTO: EventDTO](self, target: DTO, /, **kwargs: Any) -> DTO: ...
+    @overload
+    def __call__(
+        self, target: Any, /, *more: Any, **kwargs: Any
+    ) -> EventDTO: ...
     def __call__(self, target: Any, /, **kwargs) -> Any:
         """Print the target and return the manual"""
 
@@ -60,56 +69,45 @@ class PrintBase(Protocol):
     def mute(self) -> None: ...
     def unmute(self) -> None: ...
     def debug(self) -> Any: ...
-    def in_mode(self, modus: PrintMode): ...
+    def in_mode(self, mode: PrintMode): ...
 
 
 class LinePrinting(Protocol):
     def __call__(
-        self, *content: dto.CliSpec, **kw: Unpack[dto.LineInput]
+        self, *content: Any, **kw: _U[_p.LineInput]
     ) -> dto.LineDTO: ...
 
     def len(
         self,
         name: str,
-        *content: dto.CliSpec | Sequence[dto.CliSpec],
-        **kw: Unpack[dto.LinePresetInput],
+        /,
+        *content: Any | Sequence[Any],
+        **kw: _U[_p.LinePresetInput],
     ) -> dto.LineDTO: ...
 
 
 class BoxPrinting(Protocol):
     def __call__(
         self,
-        *content: dto.CliSpec,
+        *content: Any,
         box: _Boxes = _Boxes.OPEN,
-        **kw: Unpack[dto.BoxInput],
+        **kw: _U[_p.BoxInput],
     ) -> dto.PanelDTO: ...
 
-    def open(
-        self, *content: dto.CliSpec, **kw: Unpack[dto.BoxInput]
-    ) -> dto.PanelDTO: ...
-    def round(
-        self, *content: dto.CliSpec, **kw: Unpack[dto.BoxInput]
-    ) -> dto.PanelDTO: ...
-    def corner(
-        self, *content: dto.CliSpec, **kw: Unpack[dto.BoxInput]
-    ) -> dto.PanelDTO: ...
-    def up(
-        self, *content: dto.CliSpec, **kw: Unpack[dto.BoxInput]
-    ) -> dto.PanelDTO: ...
-    def down(
-        self, *content: dto.CliSpec, **kw: Unpack[dto.BoxInput]
-    ) -> dto.PanelDTO: ...
+    def open(self, *content: Any, **kw: _U[_p.BoxInput]) -> dto.PanelDTO: ...
+    def round(self, *content: Any, **kw: _U[_p.BoxInput]) -> dto.PanelDTO: ...
+    def corner(self, *content: Any, **kw: _U[_p.BoxInput]) -> dto.PanelDTO: ...
+    def up(self, *content: Any, **kw: _U[_p.BoxInput]) -> dto.PanelDTO: ...
+    def down(self, *content: Any, **kw: _U[_p.BoxInput]) -> dto.PanelDTO: ...
     def mini(
         self,
-        *content: dto.CliSpec,
+        *content: _ET.CliSpec,
         mode: Literal["up", "down", "both"] = "both",
-        **kw: Unpack[dto.BoxInput],
+        **kw: _U[_p.BoxInput],
     ) -> dto.PanelDTO: ...
-    def mini_up(
-        self, *content: dto.CliSpec, **kw: Unpack[dto.BoxInput]
-    ) -> dto.PanelDTO: ...
+    def mini_up(self, *content: Any, **kw: _U[_p.BoxInput]) -> dto.PanelDTO: ...
     def mini_down(
-        self, *content: dto.CliSpec, **kw: Unpack[dto.BoxInput]
+        self, *content: Any, **kw: _U[_p.BoxInput]
     ) -> dto.PanelDTO: ...
 
 
@@ -117,8 +115,9 @@ class HeaderPrinting(Protocol):
     def __call__(
         self,
         title: str,
-        *content: dto.CliSpec,
-        **kw: Unpack[dto.HeaderPresetInput],
+        /,
+        *content: Any,
+        **kw: _U[_p.HeaderPresetInput],
     ) -> dto.PanelDTO: ...
 
 
@@ -127,45 +126,51 @@ class DipPrinting(Protocol):
         self,
         head: str,
         text: str,
-        *content: dto.CliSpec,
+        /,
+        *content: Any,
         color: ColorArg = ...,
-        **kw: Unpack[dto.StatusInput],
+        **kw: _U[_p.StatusInput],
     ) -> dto.PanelDTO: ...
 
     def azure(
         self,
         head: str,
         text: str,
-        *content: dto.CliSpec,
-        **kw: Unpack[dto.StatusInput],
+        /,
+        *content: Any,
+        **kw: _U[_p.StatusInput],
     ) -> dto.PanelDTO: ...
     def green(
         self,
         head: str,
         text: str,
-        *content: dto.CliSpec,
-        **kw: Unpack[dto.StatusInput],
+        /,
+        *content: Any,
+        **kw: _U[_p.StatusInput],
     ) -> dto.PanelDTO: ...
     def yellow(
         self,
         head: str,
         text: str,
-        *content: dto.CliSpec,
-        **kw: Unpack[dto.StatusInput],
+        /,
+        *content: Any,
+        **kw: _U[_p.StatusInput],
     ) -> dto.PanelDTO: ...
     def red(
         self,
         head: str,
         text: str,
-        *content: dto.CliSpec,
-        **kw: Unpack[dto.StatusInput],
+        /,
+        *content: Any,
+        **kw: _U[_p.StatusInput],
     ) -> dto.PanelDTO: ...
     def purple(
         self,
         head: str,
         text: str,
-        *content: dto.CliSpec,
-        **kw: Unpack[dto.StatusInput],
+        /,
+        *content: Any,
+        **kw: _U[_p.StatusInput],
     ) -> dto.PanelDTO: ...
 
 
@@ -181,38 +186,53 @@ class PrintLayouts(Protocol):
     @property
     def dip(self) -> DipPrinting: ...
 
-    def panel(
-        self, *content: dto.CliSpec, **kw: Unpack[dto.PanelInput]
-    ) -> dto.PanelDTO:
+    def panel(self, *content: Any, **kw: _U[_p.PanelInput]) -> dto.PanelDTO:
         """Render Panel with full configuration."""
 
     def md(
-        self, content: _Stringable, /, **kw: Unpack[dto.MarkdownInput]
+        self, content: _Stringable, /, **kw: _U[_p.MarkdownInput]
     ) -> dto.MarkdownDTO:
         """Render Markdown."""
 
     def title(
         self,
         title: str,
-        *content: dto.CliSpec,
-        **kw: Unpack[dto.HeaderPresetInput],
+        /,
+        *content: Any,
+        **kw: _U[_p.HeaderPresetInput],
     ) -> dto.PanelDTO:
         """Single Slim Panel with Semantic Coloring"""
 
     def success(
-        self, title: str, *content: dto.CliSpec, **kw: Unpack[dto.StatusInput]
+        self,
+        title: str,
+        /,
+        *content: Any,
+        **kw: _U[_p.StatusInput],
     ) -> dto.PanelDTO: ...
 
     def warn(
-        self, title: str, *content: dto.CliSpec, **kw: Unpack[dto.StatusInput]
+        self,
+        title: str,
+        /,
+        *content: Any,
+        **kw: _U[_p.StatusInput],
     ) -> dto.PanelDTO: ...
 
     def danger(
-        self, title: str, *content: dto.CliSpec, **kw: Unpack[dto.StatusInput]
+        self,
+        title: str,
+        /,
+        *content: Any,
+        **kw: _U[_p.StatusInput],
     ) -> dto.PanelDTO: ...
 
     def special(
-        self, title: str, *content: dto.CliSpec, **kw: Unpack[dto.StatusInput]
+        self,
+        title: str,
+        /,
+        *content: Any,
+        **kw: _U[_p.StatusInput],
     ) -> dto.PanelDTO: ...
 
 
@@ -236,9 +256,9 @@ class TuiPrinter(Print):
 class Printing(Protocol):
     """Define the Printers Print"""
 
-    def __call__(  # LATER: work out, together with Inputs and Specs
-        self, target: Any, /, *more: Any, **spec: Unpack[PrintInput]
-    ) -> Any: ...
+    def __call__(
+        self, target: object, /, *more: object, **spec: _U[PrintInput]
+    ) -> CliDTO: ...
 
 
 # LATER:

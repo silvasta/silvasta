@@ -40,8 +40,8 @@ class Descriptor(_t.Protocol):
     public_name: str
     private_name: str
 
-    def name(self, unit_or_cls: _t.Any, /) -> str:
-        """UnitName.attr_name"""
+    # def name(self, unit_or_cls: _t.Any, /) -> str:
+    #     """UnitName.attr_name"""
 
     def __set_name__(self, owner: type, name: str) -> None: ...
 
@@ -95,7 +95,7 @@ class DecoDescriptor[**In, Out](Descriptor, _t.Protocol):
 
 
 class ValidDescriptor[T](WriteDescriptor[T], _t.Protocol):
-    def validate(self, unit: object, value: T) -> T:
+    def validate(self, unit: object, value: T, /) -> T:
         """Confirm the Value while attaching"""
 
 
@@ -112,6 +112,9 @@ class LazyDescriptor[T](Descriptor, _t.Protocol):
 
 
 class FieldLoader[T](_Callable, _t.Protocol):  # MOVE: generalize?
+    # REMOVE:
+    # REMOVE:
+    # REMOVE:
     def __call__(self, _: _t.Any, /) -> T:
         """Execute with exactly the attached Instance as Input"""
 
@@ -152,7 +155,7 @@ class MorphingDescriptor[**In, Out](CallingDescriptor[In, Out], _t.Protocol):
         """Install new Method with possible LSP Violation"""
 
 
-#  LINE: -- Next Steps -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+#  LINE: -- Future Steps -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 class EventDescriptor[T](_t.Protocol):

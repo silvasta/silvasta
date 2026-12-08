@@ -10,54 +10,37 @@ __all__: list[str] = [
     "DtoNames",
     "DtoTable",
     "DtoRegistry",
-    # main dtos
+    # dtos
     "LogDTO",
-    "LogInput",
     "CliDTO",
-    "CliInfoInput",
-    "CliInput",
-    "CliSpec",
-    # cli extensions
     "PanelDTO",
-    "PanelInput",
-    "BoxInput",
-    "HeaderPresetInput",
-    "StatusInput",
     "MarkdownDTO",
-    "MarkdownInput",
     "LineDTO",
-    "LineInput",
-    "LinePresetInput",
     "TableDTO",
-    "TableInput",
-    "TablePresetInput",
-    "MergedDtoInputs",
 ]
 
 import dataclasses as _dc
 import typing as _typing
 from collections.abc import Callable as _Callable
-from collections.abc import Mapping as _Mapping
-from typing import Any as _Any
+from collections.abc import Mapping, MutableMapping
+from typing import Self
 from typing import Unpack as _Unpack
 
-from loguru import logger as _logger
-
-from .._types import _RichView
-from .._types import event_types as _et
+from .._types import EventTypes as _ET  # noqa: N814
 from ..color import Color as _Color
-from ..color import ColorArg as _ColorArg
+from ..structures import SpecBase as _SpecBase
 from . import _param as _p
 
-type DtoTable[T: BaseEventDTO] = _Mapping[str, type[T]]
-type DtoRegistry[T: BaseEventDTO] = dict[str, type[T]]
+type DtoTable[DTO = BaseEventDTO] = Mapping[DtoNames, type[DTO]]
+type DtoRegistry = MutableMapping[DtoNames, type[BaseEventDTO]]
+
 type DtoNames = _typing.Literal[
     "log", "cli", "panel", "markdown", "line", "table", "ctor"
 ]
 
 
 @_typing.dataclass_transform(kw_only_default=True)
-class BaseEventDTO:
+class BaseEventDTO(_SpecBase):
     """Establish DTO Registry and auto-transform all Member to SpecClass"""
 
     @property
@@ -70,8 +53,9 @@ class BaseEventDTO:
     def __init_subclass__(cls, name: DtoNames, kw_only=True, **kwargs):
         super().__init_subclass__(**kwargs)
 
-        if replaced := cls._registry.get(name):
-            _logger.info(f"Replacing: {name=},{replaced=}")  # REMOVE:
+        # LATER: somehow log this silently?
+        # if replaced := cls._registry.get(name):
+        #     _logger.info(f"Replacing: {name=},{replaced=}")
 
         cls._registry[name] = cls
         cls.name = name
@@ -82,26 +66,26 @@ class BaseEventDTO:
         return f"{type(self).__name__}[{self.name}]"
 
 
+#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
 class EventDTO(BaseEventDTO, name="ctor"):
     @classmethod
     def create(cls, *args, **kwargs) -> _typing.Self:
         """Resolve ParamSpec Structure and Produce latest registered DTO"""
-        target_cls: type[_typing.Self] = cls._registry.get(cls.name, cls)
-        sanitized: dict[str, _Any] = target_cls._sanitize_kwargs(**kwargs)
+        target_cls: type[_typing.Self] = cls._registry.get(cls.name, cls)  # ty:ignore
+        sanitized: _ET.StrDict = target_cls._sanitize_kwargs(**kwargs)
         return target_cls(*args, **sanitized)
 
-    @classmethod  # LATER: where to apply @castarg?
+    @classmethod
     def _sanitize_kwargs(
-        cls, **kwargs: _Unpack[MergedDtoInputs]
-    ) -> dict[str, _Any]:
+        cls, **kwargs: _Unpack[_p.MergedDtoInputs]
+    ) -> _ET.StrDict:
         """Pack nested ParamSpec and resolve Annotated types"""
-        return _p.sanitize_specs(
-            fields={field.name for field in _dc.fields(class_or_instance=cls)},
-            **kwargs,
-        )
+        return _p.sanitize_kwargs(fields=cls.field_names(), **kwargs)
 
 
-#  LINE: -- Log -- -- - -- -- - -- -- - -- -- - --
+#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 class LogDTO(EventDTO, name="log", kw_only=False):
@@ -109,127 +93,53 @@ class LogDTO(EventDTO, name="log", kw_only=False):
 
     message: str
     level: str = "INFO"
-    metrics: _et.Map = _dc.field(default_factory=dict)
-    extra: _et.Map = _dc.field(default_factory=dict)
+    metrics: _ET.Map = _dc.field(default_factory=dict)
+    extra: _ET.Map = _dc.field(default_factory=dict)
 
-    def metainfo(self) -> dict[str, _Any]:  # LATER: here or in derived?
+    def metainfo(self) -> _ET.StrDict:  # LATER: here or in derived?
         return {**self.extra, **self.metrics}
 
 
-class LogInput(_typing.TypedDict, total=False):
-    level: str
-    metrics: _et.Map
-    extra: _et.Map
-
-
-#  LINE: -- Cli -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-class CliDTO[Content = _Content](EventDTO, name="cli", kw_only=False):
+class CliDTO[Content = _ET.Content](EventDTO, name="cli", kw_only=False):
     """Root of the Cli Pipeline"""
 
     content: Content
-    color: _Color = _Color.AZURE  # Main Color
-    infos: _et.Map = _dc.field(default_factory=dict)
+    # color: _Color | None = None  # CHECK:
+    infos: _ET.Map = _dc.field(default_factory=dict)
+
+    def __cli__(self) -> Self:
+        """Allow for easy Stacking"""
+        return self
 
 
-class CliInfoInput(_typing.TypedDict, total=False):
-    infos: _et.Map
+#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class CliInput(CliInfoInput, total=False):
-    color: _ColorArg
-
-
-#  LINE: -- Definitions -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-@_typing.runtime_checkable
-class _LogSerializable[LogDTO_covariant: LogDTO = LogDTO](_typing.Protocol):
-    def __log__(self) -> LogDTO_covariant:
-        """Message the Event for Traceability"""
-
-
-@_typing.runtime_checkable
-class _CliSerializable[CliDTO_covariant: CliDTO = CliDTO](_typing.Protocol):
-    def __cli__(self) -> CliDTO_covariant:
-        """Snapshot the Target for Visualization"""
-
-
-type CliSpec = _CliSerializable | _RichView | str
-
-type _Content[Value: CliSpec | _et.Tuple[CliSpec]] = _et.Tuple[Value]
-type _Vec = _Content[CliSpec]
-type _Grid = tuple[tuple[CliSpec, ...], ...]
-
-#  LINE: -- Panel -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-class PanelDTO(CliDTO[_Vec], name="panel"):
+class PanelDTO(CliDTO[_ET.Vec], name="panel"):
     """Store Spec to Render in Box"""
 
+    color: _Color = _Color.AZURE
     header: _p.HeaderSpec = _dc.field(default_factory=_p.HeaderSpec)
     frame: _p.FrameSpec = _dc.field(default_factory=_p.FrameSpec)
 
 
-class PanelInput(CliInput, _p.HeaderInput, _p.FrameInput, total=False):
-    """Full manual Panel configuration"""
-
-
-class BoxInput(CliInput, _p.HeaderInput, _p.FrameTopicInput, total=False):
-    """Panel configuration when `box` style is fixed by a Box preset."""
-
-
-class HeaderPresetInput(
-    CliInput, _p.HeaderFrameInput, _p.FrameInput, total=False
-):
-    """Panel configuration when `title` is passed positionally."""
-
-
-class StatusInput(
-    CliInfoInput, _p.HeaderFrameInput, _p.FrameInput, total=False
-):
-    """Panel configuration when `title` and `color` are fixed by preset."""
-
-
-#  LINE: -- Markdown --- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-class MarkdownDTO(CliDTO[CliSpec], name="markdown"):
+class MarkdownDTO(CliDTO[_ET.CliSpec], name="markdown"):
     """Store one Formatted Markdown SpecPoint"""
 
+    color: _Color = _Color.TEAL
     frame: _p.FrameSpec = _dc.field(default_factory=_p.FrameSpec)
     maxlen: int = 400
 
 
-class MarkdownInput(CliInput, _p.FrameInput, total=False):
-    """Markdown"""
-
-    maxlen: int
-
-
-#  LINE: -- Line --- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-class LineDTO(CliDTO[_Vec], name="line"):
+class LineDTO(CliDTO[_ET.Vec], name="line"):
     """Store Lines for Sequential unboxed Rendering."""
 
+    color: _Color = _Color.GREEN
     header: _p.HeaderSpec = _dc.field(default_factory=_p.HeaderSpec)
-    stat: _Callable[[_Vec], str] | None = None
+    stat: _Callable[[_ET.Vec], str] | None = None
 
 
-class LinePresetInput(CliInput, _p.HeaderFrameInput, total=False):
-    """Line options when `title`/`stat` are computed by a preset."""
-
-
-class LineInput(CliInput, _p.HeaderInput, total=False):
-    stat: _Callable[[_Vec], str]
-
-
-#  LINE: -- Table --- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-class TableDTO(CliDTO[_Grid], name="table"):  # TODO: Input
+class TableDTO(CliDTO[_ET.Grid], name="table"):  # TODO: Input
     """
     Store Table Spec in Grid of Rows and Columns
 
@@ -244,27 +154,10 @@ class TableDTO(CliDTO[_Grid], name="table"):  # TODO: Input
     row_name | content  | content  | content  |
     """
 
-    col_names: _Content[str] = _dc.field(default_factory=tuple)
-    row_names: _Content[str] = _dc.field(default_factory=tuple)
+    color: _Color = _Color.BLUE
+    col_names: _ET.Content[str] = _dc.field(default_factory=tuple)
+    row_names: _ET.Content[str] = _dc.field(default_factory=tuple)
     corner: str = ""
 
     header: _p.HeaderSpec = _dc.field(default_factory=_p.HeaderSpec)
     frame: _p.FrameSpec = _dc.field(default_factory=_p.FrameSpec)
-
-
-class TablePresetInput(CliInput, _p.HeaderInput, _p.FrameInput, total=False):
-    """Table styling options when grid/headers are built by a factory method."""
-
-
-class TableInput(TablePresetInput, total=False):
-    """Full manual Table configuration."""
-
-    col_names: _Content[str]
-    row_names: _Content[str]
-    corner: str
-
-
-class MergedDtoInputs(
-    TableInput, MarkdownInput, LineInput, LogInput, total=False
-):
-    """Combined spec space so @castarg discovers all Annotated casters once."""

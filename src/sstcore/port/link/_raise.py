@@ -1,35 +1,31 @@
 """
-Adapt the SstCoreError to PortLink
+Adapt the SstError to PortLink
 
 - This is intends as the one and only Raiser Implementation in the port
 - Still experimental, like the setups outside the port
 
-                                                 DependencyLevel[3]
+                                  DependencyLevel.sstcore.port[0.4]
 """
-
-# TASK: 1 single port implementation of Raiser
-# - create more universal version
-# - improve internal data pipeline
-# - maybe keep name: LinkRaiser
+# NEXT: decide on setup on next update
 
 __all__: list[str] = [
+    "LinkRaiser",
     "LinkRaiserCall",
+    #
+    "PortLinkError",
     "PortErrorInput",
     "PortErrorSpec",
-    "LinkRaiser",
-    "PortLinkError",
 ]
 
 
-from dataclasses import dataclass
 from enum import auto
 from typing import Any, Protocol, Unpack
 
-from . import raising
-from .raising import Raiser
+from .. import raising
+from ..raising import Raiser, RaiserMeta
 
 
-class PortLinkError(raising.SstCoreError):
+class PortLinkError(raising.SstPortError):
     def __init__(
         self,
         message: str,
@@ -49,13 +45,40 @@ class PortLinkError(raising.SstCoreError):
         super().__init__(*args)
 
 
+#  LINE: -- Raiser with Immutable Cls -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+# NEXT: decide on setup on next update
+
+
+class PortLinkRaiser(metaclass=RaiserMeta):
+    """Fast V2 Raiser for port.link operations."""
+
+    # FIX: breaks NameParser
+    # missing_plug = RaiserField[[type, str]](
+    #     AttributeError, "Not found: {0} for attr={1!r}"
+    # )
+    # pipeline = RaiserField[[type, str]](
+    #     RuntimeError, "Pipeline issue with {0} for attr={1!r}"
+    # )
+    # inject = RaiserField[[type, str, str]](
+    #     AttributeError, "Inject issue for {0}.{1}, __doc__={2!r}"
+    # )
+    # reflect = RaiserField[[type, str, str]](
+    #     AttributeError, "Reflect issue for {0}.{1}, __doc__={2!r}"
+    # )
+
+
+#  LINE: -- Raiser with Enum Setup -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+# NEXT: decide on setup on next update
+
+
 class PortErrorInput(raising.ErrorInput, total=False):
     text: str
     attr: str
     source: type
 
 
-@dataclass(frozen=True)
 class PortErrorSpec(raising.ErrorSpec):
     text: str = ""
     attr: str | None = None
@@ -65,9 +88,10 @@ class PortErrorSpec(raising.ErrorSpec):
 class LinkRaiserCall(Protocol):
     def __call__(
         self, *args, **kwargs: Unpack[PortErrorInput]
-    ) -> raising.SstCoreError: ...
+    ) -> raising.SstError: ...
 
 
+# NEXT: decide on setup on next update
 class LinkRaiser(Raiser):
     Zero = auto()
 
@@ -118,8 +142,6 @@ class LinkRaiser(Raiser):
         source_name: str = (
             data.source.__name__ if data.source else "Unknown Implementation"
         )
-
-        # TASK: improve!!
 
         match self:
             case LinkRaiser.Zero:
