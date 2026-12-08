@@ -1,42 +1,34 @@
 """
 Define the Shape of Exceptions
 
-- SstError: The Root
+- SstCoreError: The Root
                                                        DependencyLevel[0]
 """
 
 __all__: list[str] = [
-    "SstError",
+    "SstCoreError",
 ]
 
-from typing import Any
 
 from ..brick import reflect
 from ..brick.color.box import Colors
 from ..port.color import Color
 from ..port.event._param import FrameSpec
-from ..port.event.dto import CliSpec, LogDTO, PanelDTO
-from ..port.raising import SstCoreError
+from ..port.event.dto import _ET, LogDTO, PanelDTO
+from ..port.raising import SstError
 
 c = Colors()
 
-# TASK: unify pipeline with port.raising.SstCoreError
 
-
-class SstError(SstCoreError):
+class SstCoreError(SstError):
     """Define the View and Behaviour of Custom Errors"""
-
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        """Store Kwargs as builtins.Exception forced handles Args"""
-        self.kwargs: dict = kwargs
-        super().__init__(*args)
 
     def __log__(self) -> LogDTO:
         """Provide Structured Data for Log"""
         return LogDTO(
             message=f"{self}" or self.name,
             level="ERROR",
-            metrics={"args": self.args, "kwargs": self.kwargs},
+            metrics={"args": self.params.args, "kwargs": self.params.kwargs},
             extra={"error_type": self.name},
         )
 
@@ -48,21 +40,21 @@ class SstError(SstCoreError):
         # - use f-string with length cut, maybe by longest title or default
         # - difficulty: sorting! derived errors want to modify order
 
-        lines: list[CliSpec] = [
+        lines: list[_ET.CliSpec] = [
             f"{c.r(self.name)} {self.summary()}",  # ignore empty space
-            f"{c.c('args')}    {self.args or 'nothing attached'}",
-            f"{c.c('kwargs')}  {self.kwargs or 'nothing attached'}",
+            f"{c.c('args')}    {f'{self.params.args:b}' or 'nothing attached'}",
+            # NEXT: check format specs
+            f"{c.c('kwargs')}  {f'{self.params.kwargs:b}' or 'nothing attached'}",
             *("" if self._causing_error else []),  # \newline or nothing
             *(self._causing_error if self._causing_error else []),
         ]
 
-        # NEXT: use DtoFactory
-        return PanelDTO(
+        return PanelDTO(  # NEXT: use DtoFactory
             content=tuple(self._modify_scroll(lines)),
             frame=FrameSpec(topic=self.__rich__(), topic_color=Color.RED),
         )
 
-    def _modify_scroll(self, lines: list[CliSpec]) -> list[CliSpec]:
+    def _modify_scroll(self, lines: list[_ET.CliSpec]) -> list[_ET.CliSpec]:
         """Customize Lines displayed inside CLI Panel"""
         return lines
 
@@ -72,9 +64,9 @@ class SstError(SstCoreError):
         return ""  # WARN: hole for empty? maybe use None
 
     @property
-    def _causing_error(self) -> list[CliSpec]:
+    def _causing_error(self) -> list[_ET.CliSpec]:
         """Panel Lines"""
-        scroll_for_error_that_caused_this_error: list[CliSpec] = []
+        scroll_for_error_that_caused_this_error: list[_ET.CliSpec] = []
         if reraised_error := (self.__cause__ or self.__context__):
             scroll_for_error_that_caused_this_error += [
                 f"{c.r('ReRaised')} {c.r(reflect.clsname(reraised_error))}",
