@@ -22,6 +22,7 @@ __all__: list[str] = [
     # static
     "StaticFuncMeta",
     "StaticFuncMetaData",
+    "LockedStaticMeta",
     # components
     "ClsViewBase",
     "ClsViewData",
@@ -36,4 +37,4 @@ from ._functor import FunctorMeta, FunctorMetaData
 from ._meta_base import SstMeta, SstMetaData
 from ._meta_view import ClsViewBase, ClsViewData
 from ._resolve import combine_metas
-from ._static_func import StaticFuncMeta, StaticFuncMetaData
+from ._static_func import LockedStaticMeta, StaticFuncMeta, StaticFuncMetaData
