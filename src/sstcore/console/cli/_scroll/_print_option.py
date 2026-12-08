@@ -148,7 +148,7 @@ class PrintOptionBase[FuncT: PrintFunc]:
 
     def show(self):
         printer.lines.len(
-            name=str(self),
+            f"{self}",
             lines=[self._registry[i][1] for i in self._valid_index_list()],
         )
 

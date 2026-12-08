@@ -13,7 +13,7 @@ from loguru import logger
 
 from ..error.catch import ErrorHandler, ErrorRegistry
 from ..forge.view import view
-from ..port.system import CliSystem, SystemLoaderInput
+from ..port.system import CliSystem, CliSystemInput
 from ..system.boot import System, SystemLoader, sst_system_loader
 from ..system.config import HomeSetup
 from . import _args as args
@@ -39,6 +39,7 @@ class SafeTyper(typer.Typer):
         self,
         system_loader: SystemLoader | None = None,
         error_registry: ErrorRegistry | None = None,
+        default_home: HomeSetup = HomeSetup.PROJECT,
         **kwargs,
     ):
         """Load Typer and prepare custom setup"""
@@ -48,6 +49,7 @@ class SafeTyper(typer.Typer):
 
         self._system_loader: SystemLoader | None = system_loader
         self._error_registry: ErrorRegistry | None = error_registry
+        self._default_home: HomeSetup = default_home
 
         self._attach_internal_callback()
 
@@ -63,10 +65,10 @@ class SafeTyper(typer.Typer):
         @self.callback()
         def dispatcher(
             ctx: typer.Context,
-            verbose: args.Verbose = False,
-            quiet: args.Quiet = False,
-            settings: args.SettingFile = None,
-            home: HomeSetup = HomeSetup.PROJECT,
+            verbose: args.Boot.Verbose = False,
+            quiet: args.Boot.Quiet = False,
+            settings: args.Boot.Settings = None,
+            home: args.Boot.Home = self._default_home,
         ):
             """Route and provide CLI args for Main app"""
             if ctx.parent is None:
@@ -81,7 +83,9 @@ class SafeTyper(typer.Typer):
                 self._run_sub_callback(ctx)
 
     def _run_main_callback(
-        self, ctx: typer.Context, **cli_args: Unpack[SystemLoaderInput]
+        self,
+        ctx: typer.Context,
+        **cli_args: Unpack[CliSystemInput],
     ):
         """Setup Config and Logging and show Status"""
 
@@ -89,13 +93,14 @@ class SafeTyper(typer.Typer):
         self.system: CliSystem = loader(**cli_args)
         self._update_system_context(ctx)
 
-        if self.system.config.defaults.shield_typer:
+        if self.system.config.defaults.shield_typer:  # PARAM:
             self.errors.use_default_shield()
 
-        # LATER: split quiet: scroll prints, subapps, general, ...
-        # if not quiet:
-        #     scroll.safe_typer.intro(ctx.info_name)
-        #     scroll.safe_typer.setup(self.system.config, loader)
+        self.errors.wire(emit=self.system.emitter.make())
+
+        if not cli_args.get("quiet"):
+            self.system.printer.panel(f"Welcome to {ctx.info_name}")
+            scroll.safe_typer.setup(self.system.config)
 
     def _update_system_context(
         self, ctx: typer.Context, system: CliSystem | None = None
@@ -128,7 +133,7 @@ class SafeTyper(typer.Typer):
             if error in self.errors:
                 handler: ErrorHandler = self.errors[error]
                 handler(error)
-                sys.exit(4)  # SafeFunctor handled it, still -> exit
+                sys.exit(handler.exit_code)
 
             logger.exception("CLI Execution: Critical Failure...")
             sys.exit(1)
