@@ -8,6 +8,10 @@ Wire the Event Infrastructure
 __all__: list[str] = [
     "Bus",
     "EventHandler",
+    "LOG_HANDLER",
+    "CLI_HANDLER",
+    "TELEMETRY_HANDLER",
+    "DEFAULT_HANDLERS",
     #
     "Emitter",
     "LogEmitter",
@@ -16,4 +20,10 @@ __all__: list[str] = [
 
 from ._bus import Bus
 from ._emit import Emitter, LogEmitter
-from ._handler import EventHandler
+from ._handler import (
+    CLI_HANDLER,
+    DEFAULT_HANDLERS,
+    LOG_HANDLER,
+    TELEMETRY_HANDLER,
+    EventHandler,
+)

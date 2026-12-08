@@ -25,29 +25,32 @@ from typing import Self, Unpack
 from dotenv import load_dotenv
 from loguru import logger
 
-from ...brick.reflect import clsname
+from ...brick import reflect
 from ...brick.time import day_count
-from ...port.config import (
-    Config,
-    Defaults,
-    Homes,
-    LogData,
-    Names,
-    Paths,
-    ProjectInformation,
-    Settings,
-)
+from ...forge.view import Rich, Str, view
+from ...forge.view.factory import dto_factory
+from ...port import config as _sstport
+from ...port.config import LogData, ProjectInformation
+from ...port.event.dto import CliDTO, LogDTO
 from ...port.link import portlink
 from ...port.system import ConfigInput, ConfigSpec
-from ...util.log import setup_logging
+from ...util.log import LogParam, setup_logging
 from ...util.path import ProjectInfo
+from ._defaults import SstDefaults
 from ._homes import SstHomes
+from ._names import SstNames
 from ._paths import SstPaths
 from ._settings import SstSettings
 
 
-@portlink(Config)
-class ConfigManager[D: Defaults, N: Names, P: Paths, S: Settings]:
+@portlink(_sstport.Config)
+@view(Rich.MODULE, Str.SHORT)
+class ConfigManager[
+    D: _sstport.Defaults = SstDefaults,
+    N: _sstport.Names = SstNames,
+    P: _sstport.Paths = SstPaths,
+    S: _sstport.Settings = SstSettings,
+]:
     def __init__(self, settings: S, paths: P, info: ProjectInfo):
         self._starttime: datetime = datetime.now(UTC)
 
@@ -59,20 +62,24 @@ class ConfigManager[D: Defaults, N: Names, P: Paths, S: Settings]:
 
     @classmethod
     def bootstrap(cls, **data: Unpack[ConfigInput]) -> Self:
-        spec: ConfigSpec = ConfigSpec(**data)
+        spec: ConfigSpec[D, N] = ConfigSpec(**data)
 
         info: ProjectInformation = ProjectInfo.collect(spec.project_name)
-        homes: Homes = SstHomes.from_setup(
+        homes: _sstport.Homes = SstHomes.from_setup(
             spec.home_setup, spec.project_root, info.name
         )
-        settings_cls: type[S] = spec.settings(default=SstSettings)
+
         config_file: Path = spec.setting_file or homes.config / "settings.json"
-        settings: S = (
-            settings_cls.load(file=config_file)
-            if config_file.exists()
-            else settings_cls(file=config_file)
-        )
-        paths_cls: type[P] = spec.paths(default=SstPaths)
+        settings_cls: type[S] = spec.settings(default=SstSettings)  # ty:ignore FIX:
+
+        if config_file.exists():
+            settings: S = settings_cls.load(file=config_file)
+        else:
+            settings: S = settings_cls(
+                file=config_file,
+                log=LogParam(log_dir=homes.log, log_file_stem=info.name),
+            )
+        paths_cls: type[P] = spec.paths(default=SstPaths)  # ty:ignore FIX:
         paths: P = paths_cls(settings.defaults, settings.names, homes)
 
         return cls(settings, paths, info)
@@ -122,9 +129,21 @@ class ConfigManager[D: Defaults, N: Names, P: Paths, S: Settings]:
             raise ValueError(f"Missing {key=} in os.env despite loaded .env")
         return default
 
-    def __str__(self) -> str:  # TODO: apply utils.view
-        return clsname(self)
+    def __cli__(self) -> CliDTO:
+        _header_topic = reflect.rich(self)
+        return dto_factory.panel(
+            *self._members(),
+            title=f"{self}",
+            topic=reflect.rich(self),
+        )
 
-    def __repr__(self) -> str:  # TODO: apply utils.view
-        members: list = [self.settings, self.paths, self.defaults, self.names]
-        return f"{self}[{', '.join(clsname(m) for m in members)}]"
+    def _members(self):
+        return [self.defaults, self.names, self.paths, self.settings]
+
+    def __repr__(self) -> str:
+        # LATER: format spec  for multiline and full repr/str of objects
+        return f"{self}[{', '.join(repr(m) for m in self._members())}]"
+
+    def __log__(self) -> LogDTO:
+        # TODO: this pattern to views
+        return dto_factory.log(f"Status of {self}", members=self._members())

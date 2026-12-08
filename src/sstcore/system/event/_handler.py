@@ -6,8 +6,6 @@ Provide Infrastructure for Events
                             DependencyLevel.sstcore.system.event[0]
 """
 
-from typing import Unpack
-
 __all__: list[str] = [
     "EventHandler",
     # presets
@@ -18,6 +16,7 @@ __all__: list[str] = [
 ]
 
 from fnmatch import fnmatch
+from typing import Unpack
 
 from loguru import logger
 
@@ -60,13 +59,26 @@ class EventHandler(SafeFunctor[[Event], None]):
         target: str = event.name if isinstance(event, Event) else event
         return self.pattern == "*" or fnmatch(name=target, pat=self.pattern)
 
-    @StrategyField(bind_to_self=True)  # LATER: remove when meta typing resolved
+    @StrategyField(bind_to_self=True)
     def _catch(self, error: Exception, /, event: Event) -> None:
         if self.policy == ErrorPolicy.RE_RAISE:
             raise RuntimeError(f"Critical Fail: {self}") from error
 
-        logger.error(f"{self} failed for '{event.name}': {error}")
-        logger.debug(f"Traceback for {self}:", exc_info=True)
+        if self._in_catch:
+            logger.opt(exception=error).error(
+                f"{self} Recursive Fail! {event.name}: {error}"
+            )
+            return
+
+        self._in_catch = True
+        try:
+            self._emit(
+                f"Failed for '{event.name}': {error}",
+                level="ERROR",
+                exception=error,
+            )
+        finally:
+            self._in_catch = False
 
 
 def handle_cli_event(event: Event) -> None:  # TODO: printer from..??

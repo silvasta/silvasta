@@ -8,6 +8,9 @@ Create loader for System and collect loader of all Components
                                                        DependencyLevel[3]
 """
 
+from ..system.config._paths import SstPaths
+from ..system.config._settings import SstSettings
+
 __all__: list[str] = [
     "sst_config_loader",
     "sst_bus_loader",
@@ -17,50 +20,55 @@ __all__: list[str] = [
 
 
 from pathlib import Path
-from typing import Any, Protocol, Unpack
+from typing import Protocol, Unpack
 
-from ..port.config import Config
+from ..port.config import Config, Defaults, Names, Paths, Settings
 from ..port.event import BusRegistration, EventBus
-from ..port.event.dto import CliDTO
-from ..port.event.emit import Emit, Emitting, LogEmit
+from ..port.event.emit import Emit, LogEmit
 from ..port.event.name import EventName
-from ..port.printer import Print, PrintInput
+from ..port.link import portlink
+from ..port.printer import Print
 from ..port.system import (
     BusInput,
     BusLoader,
     CliSystem,
     CliSystemInput,
     ConfigInput,
+    ConfigLateInput,
     ConfigLoader,
     SystemLoader,
 )
 from ._core import System
-from .config import ConfigManager, HomeSetup, SstPaths, SstSettings
+from .config import ConfigManager, HomeSetup
 from .event import Bus
 
+type S[D: Defaults, N: Names] = type[Settings[D, N]]
+type P[D: Defaults, N: Names] = type[Paths[D, N]]
 
-def sst_config_loader(
-    settings_cls=SstSettings,
-    paths_cls=SstPaths,
+
+def sst_config_loader[D: Defaults, N: Names](
+    settings_cls: S[D, N] | None = None,
+    paths_cls: P[D, N] | None = None,
     project_name: str = "sstcore",
     project_root: Path | None = None,
     home_setup: HomeSetup = HomeSetup.PROJECT,
 ) -> ConfigLoader:
     """Prepare Loader function ready to setup ConfigManager"""
+    # FIX:
+    _settings_cls = settings_cls or SstSettings
+    _paths_cls = paths_cls or SstPaths
 
     def config_loader(  # CLI input
-        **spec: Unpack[ConfigInput],
-        # setting_file: Path | None = None,
-        # home_setup: HomeSetup = home_setup,
+        **spec: Unpack[ConfigLateInput],
     ) -> Config:  # LATER: narrow by outer input...
         return ConfigManager.bootstrap(
-            **ConfigInput(
-                settings_cls=settings_cls,
-                paths_cls=paths_cls,
+            **ConfigInput[D, N](
+                settings_cls=_settings_cls,  # ty:ignore
+                paths_cls=_paths_cls,  # ty:ignore
                 project_name=project_name,
                 project_root=project_root,
                 home_setup=home_setup,
-                **spec,  # setting_file from CLI overrides!
+                **spec,
             )
         )
 
@@ -98,51 +106,38 @@ class _SystemMixing(Protocol):
     @property
     def config(self) -> Config: ...
     @property
-    def emitter(self) -> Emit: ...
+    def print(self) -> Print: ...
     @property
-    def printer(self) -> Print: ...
-    @property
-    def emit(self) -> Emitting: ...
+    def emit(self) -> Emit: ...
     @property
     def log(self) -> LogEmit: ...
-    @property
-    def print(self) -> Print: ...
 
 
-# TODO: @portlink(_SystemMixing)
+@portlink(_SystemMixing)
 class SystemMixin[C: Config = Config, E: Emit = Emit]:
     """Exfiltrate and Provide the Core Tools of the System"""
 
-    def __init__(self, system: CliSystem) -> None:
+    def __init__(
+        self,
+        system: CliSystem[C, E],
+        event: EventName,  # TODO: EventPattern
+        sender: str = "",
+        /,
+    ):
         self.system: CliSystem[C, E] = system
+        self.log: LogEmit = self.emit.make(
+            event=event,
+            sender=sender or type(self).__name__,
+        )
 
     @property
     def config(self) -> C:
         return self.system.config
 
     @property
-    def emitter(self) -> E:
+    def emit(self) -> E:
         return self.system.emitter
 
     @property
-    def printer(self) -> Print:
+    def print(self) -> Print:
         return self.system.printer
-
-    def emit(self, event: EventName, sender: str, **payload) -> None:
-        return self.emitter(event, sender=sender, **payload)
-
-    def log(
-        self,
-        event: EventName,
-        sender: str,
-        message: str,
-        *,
-        level: str = "INFO",
-        **extra,
-    ) -> None:  # TODO: fix order, message??
-        return self.emitter.log(event, sender, message, level=level, **extra)
-
-    def print(
-        self, target: Any, /, *more: Any, **spec: Unpack[PrintInput]
-    ) -> CliDTO:
-        return self.printer(target, *more, **spec)

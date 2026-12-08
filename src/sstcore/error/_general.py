@@ -14,13 +14,13 @@ __all__: list[str] = [
 from typing import Any
 
 from ..brick.color.box import Colors
-from ..port.event.dto import CliSpec
-from ._base import SstError
+from ..port._types import EventTypes as _ET  #  noqa:N814
+from ._base import SstCoreError
 
 c = Colors()
 
 
-class TuiSelectorError(SstError):  # LATER: move to .ui|tui|interface?
+class TuiSelectorError(SstCoreError):  # LATER: move to .ui|tui|interface?
     """Raise when App cannot continue after Selection by User"""
 
     def __init__(self, message=None):
@@ -28,7 +28,7 @@ class TuiSelectorError(SstError):  # LATER: move to .ui|tui|interface?
         super().__init__(message or default)
 
 
-class PropertyNotInitializedError(SstError):
+class PropertyNotInitializedError(SstCoreError):
     # IDEA: FieldError? merge!
     """Raise when property is accessed before its attribute is initialized"""
 
@@ -39,7 +39,7 @@ class PropertyNotInitializedError(SstError):
         msg = f"Missing '{attribute_name}' for property '{property_name}'"
         super().__init__(msg)
 
-    def _modify_scroll(self, lines: list[CliSpec]) -> list[CliSpec]:
+    def _modify_scroll(self, lines: list[_ET.CliSpec]) -> list[_ET.CliSpec]:
         """Inject property and attribute details into Error Panel"""
 
         property: str = c.y(self.property)
@@ -51,7 +51,8 @@ class PropertyNotInitializedError(SstError):
         return lines
 
 
-class NotImplementedDispatchError(SstError, NotImplementedError):
+class NotImplementedDispatchError(SstCoreError, NotImplementedError):
+    # CHECK: DispatchError(NotSstError)
     """Raise on missing TargetType for singledispatch(method)"""
 
     def __init__(self, first: Any, *args: Any, **kwargs):
@@ -59,7 +60,7 @@ class NotImplementedDispatchError(SstError, NotImplementedError):
         msg = f"Missing dispatch target for {type(first).__name__}"
         super().__init__(msg, *(first, *args), **kwargs)
 
-    def _modify_scroll(self, lines: list[CliSpec]) -> list[CliSpec]:
+    def _modify_scroll(self, lines: list[_ET.CliSpec]) -> list[_ET.CliSpec]:
         """Inject dispatch target type and value into Error Panel"""
 
         missing: str = c.red("Missing match for Target")
@@ -72,7 +73,7 @@ class NotImplementedDispatchError(SstError, NotImplementedError):
         return lines
 
 
-class NotImplementedMixinError(SstError, NotImplementedError):
+class NotImplementedMixinError(SstCoreError, NotImplementedError):
     """Raise when Mixin queue somehow messed up"""
 
     def __init__(self, base, mixin, func):  # LATER: define more precise...

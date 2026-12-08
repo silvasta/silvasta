@@ -20,13 +20,13 @@ from enum import StrEnum
 from typing import Any
 
 from ..brick.color.box import Colors
-from ..port.event.dto import CliSpec
-from ._base import SstError
+from ..port._types import EventTypes as _ET  # noqa:N814
+from ._base import SstCoreError
 
 c = Colors()
 
 
-class PathGuardError(SstError):
+class PathGuardError(SstCoreError):
     """
     Raise on invalid, existing, not existing and other bad File System States
 
@@ -52,7 +52,7 @@ class PathGuardError(SstError):
     def _short(self):
         return self.reason
 
-    def _modify_scroll(self, lines: list[CliSpec]) -> list[CliSpec]:
+    def _modify_scroll(self, lines: list[_ET.CliSpec]) -> list[_ET.CliSpec]:
         """Format PathGuard fail for CLI"""
         return [
             lines[0],
