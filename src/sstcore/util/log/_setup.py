@@ -80,6 +80,7 @@ def setup_logging(param: LogData | None = None) -> LogData:
     return _setup_param
 
 
+# LATER: Why LogData? think about LogParam
 _setup_param: LogData | None = None
 
 

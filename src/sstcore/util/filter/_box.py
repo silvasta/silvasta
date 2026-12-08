@@ -21,6 +21,7 @@ DIR_CODE: frozenset[str] = frozenset({"env", ".git"})
 DIR_PYTHON: frozenset[str] = frozenset({"__pycache__", ".venv", "venv"})
 DIR_RUST: frozenset[str] = frozenset({"target"})
 DIR_LATEX: frozenset[str] = frozenset({"build", "dist", "_build", "out"})
+DIR_CPP: frozenset[str] = frozenset({"build", "build-cov", "build-server"})
 
 
 _File_Include = "default targets"
@@ -30,6 +31,7 @@ FILE_RUST: frozenset[str] = frozenset({".rs", ".toml"})
 FILE_LATEX: frozenset[str] = frozenset({".tex", ".cls", ".sty", ".bib"})
 FILE_DOCS: frozenset[str] = frozenset({".md", ".rst", ".txt"})
 FILE_CONFIG: frozenset[str] = frozenset({".json", ".yaml", ".toml", ".lua"})
+FILE_CPP: frozenset[str] = frozenset({".cpp", ".txt", ".hpp"})
 
 # LATER: where to apply? or just use -i"___" in cli?
 IDEA: frozenset[str] = frozenset({"___"})
@@ -58,6 +60,11 @@ def _resolve_preset(enum: FilterArgs) -> FilterData[str]:
             return FilterData.defrost(
                 exclude=DIR_CODE | DIR_RUST,
                 require_any=FILE_RUST,
+            )
+        case FilterArgs.CPP:
+            return FilterData.defrost(
+                exclude=DIR_CODE | DIR_CPP,
+                require_any=FILE_CPP,
             )
         case FilterArgs.LATEX:
             return FilterData.defrost(
