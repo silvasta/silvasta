@@ -3,13 +3,17 @@ Nonething interesting to see here...
 
 - Ghost: type check dummy for temporary abc
 - ViewSentinel: enum dispatch dummy for views
-- Void: global sentinel created for public use
+
+- VOID: global sentinel created for public use
+  - MayBe: VOID as bool(VOID) == True
+  - MayNot: None as bool(None) == False
+  - May: short for MayBeNot, VOID and None
 
 Sentinel:
 
 Replace None and Any with Type Safe Alternatives
 - Avoid Any to erasure the type just for widening the annotation
-- Avoid None as unprecise and unpredictable placeholder
+- Avoid None as imprecise and unpredictable placeholder
 
 Use the VOID Sentinel as Value and as Type!
 - number: int | VOID = VOID
@@ -17,24 +21,26 @@ Use the VOID Sentinel as Value and as Type!
   like after isinstance(number,int) == False
   -> number clearly identified as VOID
 
-                              DependencyLevel.sstcore.port.empty[0]
+                                    DependencyLevel.sstcore.port[-]
 """
 
 __all__: list[str] = [
-    "Ghost",
     "VOID",
     "May",
-    "Maybe",
     "MayBe",
+    "MayNot",
+    "MayCls",
+    "MayBeCls",
+    "MayNotCls",
     "sentinel",
+    #
     "ViewSentinel",
+    "Ghost",
 ]
 
 
 import sys
 from typing import TYPE_CHECKING as _TYPECHECKING
-
-# INFO: no internal imports here, VOID is exported to .solid! No bump allowed!
 
 if sys.version_info >= (3, 15):
     from builtins import sentinel
@@ -42,11 +48,18 @@ else:
     from typing_extensions import sentinel
 
 
-VOID = sentinel("VOID")
+_VOID = sentinel("VOID")
 
-type May[Some] = Some | VOID
+VOID: _VOID = _VOID
+
+
 type MayBe[Some] = Some | VOID
-type Maybe[Some] = Some | VOID
+type MayNot[Some] = Some | None
+type May[Some] = Some | VOID | None
+
+type MayBeCls[Some] = type[Some] | VOID
+type MayNotCls[Some] = type[Some] | None
+type MayCls[Some] = type[Some] | VOID | None
 
 
 class _GhostBaseEradicator:
@@ -55,6 +68,10 @@ class _GhostBaseEradicator:
     def __mro_entries__(self, _bases: tuple) -> tuple:
         """The Trick: Empty tuple in __mro_entries__ eradicates the Ghost"""
         return ()
+
+    def __getitem__(self, *args, **kwargs):
+        """Swallow Type Parametrization"""
+        return self
 
 
 Ghost = _GhostBaseEradicator()
@@ -122,7 +139,7 @@ if __name__ == "__main__" or _TYPECHECKING and VOID:  # ty:ignore
 
         if _TYPECHECKING:
             # Show the type checker the next step
-            class _MediumStateMixin(EarlyMixin, BaseClass): ...
+            class _MediumStateMixin(IntermediateMixin, _EarlyStateMixin): ...
         else:
             _MediumStateMixin = Ghost  # noqa:N806
 
