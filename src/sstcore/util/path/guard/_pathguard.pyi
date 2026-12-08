@@ -6,78 +6,22 @@ Unite all Path Tools under  PathGuard 
 
 __all__: list[str] = [
     "PathGuard",
-    "StubFileGuard",
 ]
 
 from collections.abc import Callable, Iterable
 from pathlib import Path
-from types import ModuleType
-from typing import Any, NoReturn, overload
+from typing import Any, overload
 
 from ....error import PathGuardReason
-from ....port.event.dto import LogDTO, PanelDTO
 from ....port.files import SyncMode
-from ._arg import PathArg, PathSpec
+from .._pathcast import PathArg, PathSpec
 from ._field import DirField, FileField, UniqueField
-
-# ---------------------------------------------------------------------------
-# Input layer (public)
-# ---------------------------------------------------------------------------
-
-# ---------------------------------------------------------------------------
-# Mini
-# ---------------------------------------------------------------------------
-
-# NEXT: Move to own file??
-
-class StubFileGuard:
-    @staticmethod
-    def module_name(obj: Any) -> str: ...
-    @staticmethod
-    def public_package(module_name: str) -> str: ...
-    @staticmethod
-    def package_dir(dot_path: str) -> Path: ...
-    @staticmethod
-    def stub_root(obj: Any, package: str | None = None) -> Path: ...
-    @staticmethod
-    def get_stub_dir(
-        target: str | ModuleType | Path, subdir: str = "_stubs"
-    ) -> Path: ...
-    @staticmethod
-    def stub_file_init(
-        obj: Any, *, package: str | None = None, backup: bool = True
-    ) -> Path: ...
-    @staticmethod
-    def single_stub_file(
-        obj: Any,
-        *,
-        prefix: str,
-        package: str | None = None,
-        backup: bool = True,
-    ) -> Path: ...
-
-# ---------------------------------------------------------------------------
-# Facade
-# ---------------------------------------------------------------------------
 
 class PathGuard:
     Spec: type[PathSpec]
     SyncMode: type[SyncMode]
     Reason: type[PathGuardReason]
 
-    # EXTRACT: define at StaticMeta and mix it here?
-
-    def __init__(self) -> NoReturn: ...
-    @classmethod
-    def __str__(cls) -> str: ...
-    @classmethod
-    def __repr__(cls) -> str: ...
-    @classmethod
-    def __rich__(cls) -> str: ...
-    @classmethod
-    def __cli__(cls) -> PanelDTO: ...
-    @classmethod
-    def __log__(cls) -> LogDTO: ...
     @classmethod
     def toolkit(cls, sort: bool = True) -> list[str]: ...
 
@@ -87,7 +31,7 @@ class PathGuard:
 
     @overload
     @staticmethod
-    def dir(target: PathArg) -> Path: ...
+    def dir(target: PathArg, /) -> Path: ...
     @overload
     @staticmethod
     def dir[**P](target: Callable[P, Path]) -> Callable[P, Path]: ...
@@ -183,27 +127,29 @@ class PathGuard:
     def rotate(
         source: PathArg,
         target: PathArg,
-        sync_mode: str | SyncMode = SyncMode.INCREMENT,
+        mode: str | SyncMode = SyncMode.INCREMENT,
         reset: bool = False,
     ) -> Path: ...
     @staticmethod
     def copy(
         source: PathArg,
         target: PathArg,
-        sync_mode: str | SyncMode = SyncMode.INCREMENT,
+        mode: str | SyncMode = SyncMode.INCREMENT,
     ) -> Path: ...
     @staticmethod
     def hardlink(
         source: PathArg,
         target: PathArg,
-        sync_mode: str | SyncMode = SyncMode.OVERRIDE,
+        mode: str | SyncMode = SyncMode.INCREMENT,
     ) -> Path: ...
     @staticmethod
     def symlink(
         source: PathArg,
         target: PathArg,
-        sync_mode: str | SyncMode = SyncMode.INCREMENT,
+        mode: str | SyncMode = SyncMode.INCREMENT,
     ) -> Path: ...
+    @staticmethod  # CHECK:
+    def backup(target: Path, /, suffix: str = ".bak") -> Path: ...
 
     # -----------------------------------------------------------------------
     # Category 3: relative helpers
@@ -213,26 +159,27 @@ class PathGuard:
     @staticmethod
     def relative(
         target: PathArg,
+        /,
         root: PathArg | None = None,
         strict: bool = True,
+        *,
+        existing: bool = False,
     ) -> Path: ...
     @overload
     @staticmethod
     def relative(
         target: Iterable[PathArg],
+        /,
         root: PathArg | None = None,
         strict: bool = True,
+        *,
+        existing: bool = False,
     ) -> list[Path]: ...
-    @staticmethod
-    def relative(
-        target: PathArg | Iterable[PathArg],
-        root: PathArg | None = None,
-        strict: bool = True,
-    ) -> Path | list[Path]: ...
     @overload
     @staticmethod
     def absolute(
         target: PathArg,
+        /,
         root: PathArg | None = None,
         *,
         resolve: bool = True,
@@ -242,6 +189,7 @@ class PathGuard:
     @staticmethod
     def absolute(
         target: Iterable[PathArg],
+        /,
         root: PathArg | None = None,
         *,
         resolve: bool = True,
@@ -249,27 +197,20 @@ class PathGuard:
         filter_exists: bool = False,
     ) -> list[Path]: ...
     @staticmethod
-    def absolute(
-        target: PathArg | Iterable[PathArg],
-        root: PathArg | None = None,
-        *,
-        resolve: bool = True,
-        must_exists: bool = False,
-        filter_exists: bool = False,
-    ) -> Path | list[Path]: ...
-    @staticmethod
     def relative_duo(path1: PathArg, path2: PathArg) -> Path | None: ...
     @staticmethod
-    def relative_string(source: Path, target: Path) -> str: ...
+    def relative_string(source: PathArg, target: PathArg) -> str: ...
     @overload
     @staticmethod
     def split(
-        target: Path,
-        local_root: Path | None = None,
+        target: PathArg,
+        /,
+        local_root: PathArg | None = None,
     ) -> tuple[Path, Path]: ...
     @overload
     @staticmethod
     def split(
-        target: list[Path],
-        local_root: Path | None = None,
+        target: Iterable[PathArg],
+        /,
+        local_root: PathArg | None = None,
     ) -> list[tuple[Path, Path]]: ...

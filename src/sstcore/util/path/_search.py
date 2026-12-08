@@ -3,7 +3,8 @@ Find objective in file system.
 
 - get_* ensures Path or Raises
 - find_* returns None on Fail
-                               DependencyLevel.sstcore.util.path[0]
+
+                           DependencyLevel.sstcore.util.path[4.X.0]
 """
 
 __all__: list[str] = [
@@ -47,8 +48,7 @@ def any_root() -> Path:
 
 
 def find_project_root(
-    start: Path | None = None,
-    indicator: str = "pyproject.toml",
+    start: Path | None = None, indicator: str = ".git"
 ) -> Path | None:
     """Search Project Root"""
     start: Path = start or Path.cwd()

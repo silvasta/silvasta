@@ -11,46 +11,78 @@ from typing import overload
 
 from loguru import logger
 
+from ....brick.call import castarg
 from ....error import (
     NotImplementedDispatchError,
     PathGuardError,
     PathGuardReason,
 )
-from ._arg import PathArg, PathSpec, ResolvedPath, castpath
-
-type SinglePath = PathArg
-type MultiPath = Iterable[PathArg]
+from .._pathcast import PathArg, PathSpec
+from .._pathcast import PathTypes as _PT  # noqa:N814
 
 
-@castpath
+@castarg
 def _relative_one(
-    target: ResolvedPath,
-    root: ResolvedPath | None = None,
+    target: _PT.ResolvedPath,
+    /,
+    root: _PT.ResolvedPath | None = None,
+    *,
     strict: bool = True,
+    must_exists: bool = False,
 ) -> Path:
     """
     Find Relative Path starting at Root (or CWD) downwards to Target
 
     - If not strict: walking as well upwards
     """
-    root: Path = root or Path.cwd()
+    # LATER: remove when replaced by castarg handling
+    resolved_root: Path = root or Path.cwd().resolve()
+    resolved_target: Path = _absolute_one(
+        target, resolved_root, resolve=True, must_exists=must_exists
+    )
 
     if not strict:
-        return Path(os.path.relpath(target, root))
+        return Path(os.path.relpath(resolved_target, resolved_root))
     try:
-        return target.relative_to(root)
+        return resolved_target.relative_to(resolved_root)
     except ValueError as error:
         raise PathGuardError(
-            PathGuardReason.RELATIVE, target=target, root=root, caught=error
+            PathGuardReason.RELATIVE,
+            target=resolved_target,
+            root=resolved_root,
+            caught=error,
         ) from error
 
 
-# AI: this is mounted to PathGuard.relative
-# - before it handled only 1 Path at a time
+@overload
 def relative_main(
-    target: SinglePath | MultiPath,
+    target: _PT.SinglePath,
+    /,
     root: PathArg | None = None,
     strict: bool = True,
+    *,
+    existing: bool = False,
+) -> Path: ...
+
+
+@overload
+def relative_main(
+    target: _PT.MultiPath,
+    /,
+    root: PathArg | None = None,
+    strict: bool = True,
+    *,
+    existing: bool = False,
+) -> list[Path]: ...
+
+
+def relative_main(  # AI: this is mounted to PathGuard.relative
+    target: _PT.SinglePath | _PT.MultiPath,
+    /,
+    root: PathArg | None = None,
+    strict: bool = True,
+    *,
+    existing: bool = False,
 ) -> Path | list[Path]:
     """
     Find Relative Path(s) starting at Root (or CWD) downwards to Target(s).
@@ -59,22 +91,39 @@ def relative_main(
     - Iterable[PathArg] -> list[Path]
     - If not strict: walking upwards via '..' is permitted
     """
-    if isinstance(target, (Path, str, PathSpec)):
-        return _relative_one(target, root, strict=strict)  # ty:ignore FIX:
+    resolved_root: Path = (
+        PathSpec.ok(root, resolve=True)
+        if root is not None
+        else Path.cwd().resolve()
+    )
+
+    if _PT.is_singlepath(target):
+        return _relative_one(
+            target,
+            resolved_root,
+            strict=strict,
+            must_exists=existing,
+        )
 
     if isinstance(target, Iterable):
-        resolved_root: Path = (
-            PathSpec.ok(root, resolve=True) if root is not None else Path.cwd()
-        )
-        return [
-            _relative_one(item, resolved_root, strict=strict)  # ty:ignore FIX:
-            for item in target
-        ]
+        results: list[Path] = []
+        for item in target:
+            path: Path = _absolute_one(
+                item,
+                resolved_root,
+                resolve=True,
+                must_exists=False,
+            )
+            if not existing or path.exists():
+                results.append(
+                    _relative_one(path, resolved_root, strict=strict)
+                )
+        return results
 
     raise NotImplementedDispatchError(target, root)
 
 
-#  LINE: -- Absolut -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+#  LINE: -- Absolute -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 def _absolute_one(
@@ -101,7 +150,8 @@ def _absolute_one(
 
 @overload
 def absolute_main(
-    target: SinglePath,
+    target: _PT.SinglePath,
+    /,
     root: PathArg | None = None,
     *,
     resolve: bool = True,
@@ -111,7 +161,8 @@ def absolute_main(
 
 @overload
 def absolute_main(
-    target: MultiPath,
+    target: _PT.MultiPath,
+    /,
     root: PathArg | None = None,
     *,
     resolve: bool = True,
@@ -120,8 +171,9 @@ def absolute_main(
 ) -> list[Path]: ...
 
 
-def absolute_main(
-    target: SinglePath | MultiPath,
+def absolute_main(  # AI: this is mounted to PathGuard.absolute
+    target: _PT.SinglePath | _PT.MultiPath,
+    /,
     root: PathArg | None = None,
     *,
     resolve: bool = True,
@@ -140,7 +192,7 @@ def absolute_main(
         PathSpec.ok(root, resolve=True) if root is not None else None
     )
 
-    if isinstance(target, (Path, str, PathSpec)):
+    if _PT.is_singlepath(target):
         return _absolute_one(
             target, resolved_root, resolve=resolve, must_exists=must_exists
         )
@@ -161,53 +213,74 @@ def absolute_main(
     raise NotImplementedDispatchError(target, root)
 
 
-@castpath.duo  # CHECK: is this simply fix enough?
-def relative_string(source: Path, target: Path):
+@castarg
+def relative_string(source: _PT.TargetPath, target: _PT.TargetPath) -> str:
     """Search relative Path in both direction and provide any rendering"""
     relative: Path = relative_duo(source, target) or _relative_one(
-        target=target, root=source, strict=False
+        target, root=source, strict=False
     )
     return f"{source.name} -> {relative}"
 
 
-@castpath.duo  # CHECK: is this simply fix enough?
-def relative_duo(path1: Path, path2: Path) -> Path | None:
+@castarg
+def relative_duo(path1: _PT.TargetPath, path2: _PT.TargetPath) -> Path | None:
     """Search relative paths in both directions and provide Result or None"""
 
     try:
         rel21: Path | None = _relative_one(path1, path2, strict=True)
     except PathGuardError:
-        rel21: Path | None = None
+        rel21 = None
 
     try:
         rel12: Path | None = _relative_one(path2, path1, strict=True)
     except PathGuardError:
-        rel12: Path | None = None
+        rel12 = None
 
     match (rel21, rel12):
         case (None, None):
             return None
         case (Path() as _p, None) | (None, Path() as _p):
             return _p
+        case (Path() as _p1, Path() as _p2) if _p1 == _p2:
+            return _p1
 
     logger.error(f"It happened! How is that possible??\n{rel21=}\n{rel12=}?")
     return None
 
 
+def _split_one(
+    target: PathArg, local_root: Path | None = None
+) -> tuple[Path, Path]:
+    root: Path = local_root or Path.cwd().resolve()
+    read_path: Path = _absolute_one(target, root, resolve=False)
+    print_path: Path = (
+        read_path
+        if local_root is None and read_path.is_absolute()
+        else _relative_one(read_path, root, strict=False)
+    )
+    return read_path, print_path
+
+
 @overload
 def split(
-    target: SinglePath, local_root: Path | None = None
+    target: _PT.SinglePath,
+    /,
+    local_root: PathArg | None = None,
 ) -> tuple[Path, Path]: ...
 
 
 @overload
 def split(
-    target: MultiPath, local_root: Path | None = None
+    target: _PT.MultiPath,
+    /,
+    local_root: PathArg | None = None,
 ) -> list[tuple[Path, Path]]: ...
 
 
 def split(
-    target: SinglePath | MultiPath, local_root: Path | None = None
+    target: _PT.SinglePath | _PT.MultiPath,
+    /,
+    local_root: PathArg | None = None,
 ) -> tuple[Path, Path] | list[tuple[Path, Path]]:
     """
     Apply local_root or CWD at Target and create Path Pairs:
@@ -215,16 +288,16 @@ def split(
     - 1 Absolute Path: computer readable safe for Operations
     - 1 Relative Path: human readable nice for Display
     """
-    if isinstance(target, (Path, str, PathSpec)):
-        read_path = absolute_main(target, local_root, resolve=False)
-        print_path = (
-            read_path
-            if local_root is None and read_path.is_absolute()
-            else _relative_one(read_path, local_root)
-        )
-        return read_path, print_path
+    resolved_root: Path | None = (
+        PathSpec.ok(local_root, resolve=True)
+        if local_root is not None
+        else None
+    )
+
+    if _PT.is_singlepath(target):
+        return _split_one(target, resolved_root)
 
     if isinstance(target, Iterable):
-        return [split(item, local_root) for item in target]
+        return [_split_one(t, resolved_root) for t in target]
 
     raise NotImplementedDispatchError(target, local_root)

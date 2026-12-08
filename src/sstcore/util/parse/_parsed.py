@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast, overload
 
-from ...brick.format.name import NameParser
+from ...port.primitives import NameParser
 
 __all__: list[str] = [
     "ParsedName",

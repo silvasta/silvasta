@@ -4,13 +4,6 @@ Mound Magic Fields to PathGuard for Hybrid Usage
                          DependencyLevel.sstcore.util.path.guard[2]
 """
 
-# STRATEGY: think about when to use which approach
-# - regular decorator
-# - field, how to mount?
-# - where is the spec defined?
-
-# NEXT: check how to use and prepara a few examples
-
 __all__: list[str] = [
     "PathGuardField",
     "DirField",
@@ -21,130 +14,74 @@ __all__: list[str] = [
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Unpack
+from typing import Any, Self, Unpack, overload
+from typing import Unpack as _U  # noqa:N814
 
-from ....brick.field import DeleteField, FieldDecorator, ReadField, ValidField
+from ....brick import reflect
+from ....brick.field import DecoratedField, ReadField, ValidField
+from ....brick.field._decorate import MayBind
 from ....port import attach
-from ....port.attach import FieldLoader
+from ....port.empty import MayNot
 from ....port.link import portlink
+from ....util.path._modulecast import ModuleArg, ModuleSpec
+from .._pathcast import PathArg, PathSpec
+from .._pathcast import PathTypes as _PT  # noqa:N814
 from . import _ensure, _increment
-from ._arg import PathArg, PathInput, PathSpec
-
-type PathStrategy = Callable[..., Path]
 
 
 @portlink(attach.ReadDescriptor)
-class PathGuardField(
-    DeleteField,
-    ReadField[Path],
-    FieldDecorator[[Any], PathArg],
-):
-    """
-    Hybrid Descriptor that runs a getter method and applies PathGuard logic.
-
-    - Supports both `@PathGuard.Dir` and `@PathGuard.Dir(lazy=True)`
-    - Evaluates to a `Path` on attribute access (`instance.attr`)
-    - Read-only on assignment (`instance.attr = x` raises `FieldRaiser.ReadOnly`)
-    - Supports cache invalidation via `del instance.attr` when `lazy=True`
-    """
-
-    logic: PathStrategy
+class PathGuardField(DecoratedField[PathArg, Path]):
+    """Evaluate 0-Arg Method and normalize/validate via PathSpec"""
 
     def __init__(
-        self,
-        func: FieldLoader[PathArg] | None = None,
-        /,
-        *,
-        logic: PathStrategy | None = None,
-        lazy: bool = False,
-        **policy: Any,
-    ) -> None:
-        if logic is not None:
-            self.logic = logic
-        self.lazy: bool = lazy
-        self.policy: dict[str, Any] = policy
+        self, func: MayNot[MayBind[..., Path]] = None, /, **spec: _U[_PT.Input]
+    ):
+        self.spec: _PT.Input = spec
         super().__init__(func)
 
-    def read(self, unit: object) -> Path:
-        """Store and Read function value from Unit or Recompute on any Call"""
-
-        if self.lazy and self._has_val(unit):
-            return self._get_val(unit)
-
-        if self.target_func is None:
-            raise self.raiser.Function(self, unit, "Missing target_func!")
-
-        raw_path: PathArg = self.target_func(unit)
-        resolved: Path = type(self).logic(raw_path, **self.policy)
-
-        if self.lazy:
-            self._set_val(unit, resolved)
-
-        return resolved
-
-    def remove(self, unit: object) -> None:
-        """Clear cached path if lazy=True otherwise raise ReadOnly"""
-        if self.lazy:
-            super().remove(unit)
-        else:
-            raise self.raiser.ReadOnly(self, unit, text="LazyMode for Delete!")
+    def transform(self, _unit: object, raw: PathArg, /) -> Path:
+        return PathSpec.ok(raw, **self.spec)
 
 
 class DirField(PathGuardField):
-    """Ensure directory exists when attribute is accessed."""
+    """Ensure Directory exists on Attribute Access"""
 
-    logic: PathStrategy = _ensure._dir_logic
-
-    def __init__(
-        self,
-        func: FieldLoader[PathArg] | None = None,
-        /,
-        *,
-        lazy: bool = False,
-    ) -> None:
-        super().__init__(func, lazy=lazy)
+    def transform(self, _unit: object, raw: PathArg, /) -> Path:
+        return _ensure._dir_logic(super().transform(_unit, raw))
 
 
 class FileField(PathGuardField):
-    """Ensure file exists (or write default_content) when attribute is accessed."""
-
-    logic: PathStrategy = _ensure._file_logic
+    """Ensure File exists (or write default_content) on Attribute Access"""
 
     def __init__(
         self,
-        func: FieldLoader[PathArg] | None = None,
+        func: MayNot[MayBind[..., Path]] = None,
         /,
         *,
         raise_error: bool = True,
         default_content: str | None = None,
-        lazy: bool = False,
-    ) -> None:
-        super().__init__(
-            func,
-            lazy=lazy,
-            raise_error=raise_error,
-            default_content=default_content,
+        **spec: _U[_PT.Input],
+    ):
+        self.raise_error: bool = raise_error
+        self.default_content: str | None = default_content
+        super().__init__(func, **spec)
+
+    def transform(self, _unit: object, raw: PathArg, /) -> Path:
+        return _ensure._file_logic(
+            super().transform(_unit, raw),
+            self.raise_error,
+            self.default_content,
         )
 
 
 class UniqueField(PathGuardField):
     """Provide an auto-incremented unique Path when attribute is accessed."""
 
-    logic: PathStrategy = _increment.unique_candidate
+    def transform(self, _unit: object, raw: PathArg, /) -> Path:
+        return _increment.unique_candidate(super().transform(_unit, raw))
 
-    def __init__(
-        self,
-        func: FieldLoader[PathArg] | None = None,
-        /,
-        *,
-        ensure_parent: bool = False,
-        lazy: bool = False,
-    ) -> None:
-        super().__init__(
-            func,
-            lazy=lazy,
-            ensure_parent=ensure_parent,
-        )
+
+#  LINE: -- PathSpec -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 @portlink(attach.ValidDescriptor)
@@ -161,18 +98,17 @@ class PathSpecField(ReadField[Path], ValidField[PathArg]):
     def __init__(
         self,
         *,
-        default: PathArg | Any = ...,
+        default: PathArg | Any = ...,  # TODO: just MayNot[PathArg]
         frozen: bool = False,
-        **spec_kwargs: Unpack[PathInput],
+        **spec_kwargs: Unpack[_PT.Input],
     ) -> None:
-        self.spec_kwargs: PathInput = spec_kwargs
+        self.spec_kwargs: _PT.Input = spec_kwargs
         init_kwargs: dict[str, Any] = {"frozen": frozen}
-        if default is not ...:
+        if default is not ...:  # TODO: setdefault?
             init_kwargs["default"] = default
         super().__init__(**init_kwargs)
 
-    def validate(self, unit: object, value: PathArg) -> Path:
-        _ = unit
+    def validate(self, _unit: object, value: PathArg, /) -> Path:
         return PathSpec.ok(value, **self.spec_kwargs)
 
     def read(self, unit: object) -> Path:
@@ -181,3 +117,33 @@ class PathSpecField(ReadField[Path], ValidField[PathArg]):
             self._set_val(unit, validated)
             return validated
         return super().read(unit)
+
+
+#  LINE: -- ModuleSpec -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+class LazyModuleField[T]:  # CHECK: how well does this work?
+    """Resolve and Cache 'pkg.mod:Attr' ModulePath on first access"""
+
+    def __init__(
+        self,
+        fget: Callable[[Any], ModuleArg],
+        *,
+        call_if_callable: bool = False,
+    ) -> None:
+        self.fget: Callable[[Any], ModuleArg] = fget
+        self.call_if_callable: bool = call_if_callable
+        self.attr_name: str = reflect.funcname(fget)
+
+    @overload
+    def __get__(self, unit: None, owner: type | None) -> Self: ...
+    @overload
+    def __get__(self, unit: object, owner: type | None) -> T: ...
+    def __get__(self, unit: Any, owner: type | None = None) -> T | Self:
+        _ = owner
+        if unit is None:
+            return self
+        _mp = ModuleSpec.ok(self.fget(unit), resolve=True, must_exists=True)
+        val: T = _mp.lazy_loader(call_if_callable=self.call_if_callable)()
+        setattr(unit, self.attr_name, val)  # Cache on instance dict
+        return val

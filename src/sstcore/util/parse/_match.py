@@ -205,7 +205,7 @@ LogMatcher: RegexMatchBox[str, str] = RegexMatchBox.from_list(
             pattern=r".*?\bERROR\b.*",
             value="bold red",
         ),
-        # AI: before I splitted the Error/Critical that where together
+        # AI: before I split the Error/Critical that where together
         MatchRule.simple(
             pattern=r".*?\bCRITICAL\b.*",
             value="bold red",

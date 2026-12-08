@@ -43,17 +43,19 @@ from pathlib import Path
 
 from loguru import logger
 
+from ....brick.call import castarg
 from ....brick.field import PolicyField
 from ....brick.reflect import clsname
 from ....error import PathGuardError, PathGuardReason
 from ....forge.func import SafeFunctor
 from ....port.files import SyncMode
 from ....port.functorial import ErrorPolicy
+from .._pathcast import PathArg
+from .._pathcast import PathTypes as _PT  # noqa:N814
 from . import _ensure, _increment, _lock
-from ._arg import PathArg, ResolvedSource, SourcePath, TargetPath, castpath
 
 
-def check_sync_mode(target: TargetPath, mode: SyncMode) -> Path:
+def check_sync_mode(target: _PT.TargetPath, mode: SyncMode) -> Path:
     """Provide SyncMode Path that is valid to write or Raise"""
 
     if not target.exists():
@@ -296,10 +298,10 @@ Trash = DeleteStrategy(
 #  LINE: -- Assemble Public Functions -- -- - -- -- - -- -- - -- --
 
 
-@castpath
+@castarg
 def rotate(
-    source: SourcePath,
-    target: TargetPath,
+    source: _PT.SourcePath,
+    target: _PT.TargetPath,
     mode: SyncMode = SyncMode.INCREMENT,
     reset: bool = False,
 ) -> Path:
@@ -315,48 +317,48 @@ def rotate(
     return transferred
 
 
-@castpath
+@castarg
 def copy(
-    source: SourcePath,
-    target: TargetPath,
+    source: _PT.SourcePath,
+    target: _PT.TargetPath,
     mode: SyncMode = SyncMode.INCREMENT,
 ) -> Path:
     return Copy.synced(source, target, mode=mode)
 
 
-@castpath
+@castarg
 def symlink(
-    source: ResolvedSource,
-    target: TargetPath,
+    source: _PT.ResolvedSource,
+    target: _PT.TargetPath,
     mode: SyncMode = SyncMode.INCREMENT,
 ) -> Path:
     return Symlink.synced(source, target, mode=mode)
 
 
-@castpath
+@castarg
 def hardlink(
-    source: SourcePath,
-    target: TargetPath,
+    source: _PT.SourcePath,
+    target: _PT.TargetPath,
     mode: SyncMode = SyncMode.INCREMENT,
 ) -> Path:
     return Hardlink.synced(source, target, mode=mode)
 
 
-@castpath
-def remove(target: TargetPath) -> bool:
+@castarg
+def remove(target: _PT.TargetPath) -> bool:
     """Remove file or folder at target location"""
     return Remove(target)
 
 
-@castpath
-def trash(target: TargetPath) -> bool:
+@castarg
+def trash(target: _PT.TargetPath) -> bool:
     """Move file or folder at target location to system trash"""
     return Trash(target)
 
 
-@castpath
+@castarg
 def prune(
-    base_target: TargetPath, remaining: int = 5, *, use_trash: bool = False
+    base_target: _PT.TargetPath, remaining: int = 5, *, use_trash: bool = False
 ) -> list[Path]:
     """Prune files of incremental PathName Sequence until remaining"""
 

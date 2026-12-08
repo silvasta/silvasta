@@ -1,7 +1,7 @@
 """
 Provide defaults and basic access for XDG Homes in system environment
 
-                               DependencyLevel.sstcore.util.path[0]
+                           DependencyLevel.sstcore.util.path[4.X.1]
 """
 
 __all__: list[str] = [
@@ -16,6 +16,8 @@ from enum import StrEnum, auto
 from pathlib import Path
 from typing import Self
 
+from ...forge.view import Cli, Log, Str, view
+from ...forge.view.catalog import Rich
 from ...port.config import Homes
 from ...port.link import portlink
 from ._search import get_project_root
@@ -68,6 +70,7 @@ class XdgHomes(StrEnum):
 
 
 @portlink(Homes)
+@view(Cli.PATHSTAT, Str.SHORT, Log.DATA, Rich.MODULE)
 @dataclass
 class HomeDirs:
     root: Path
@@ -95,7 +98,7 @@ class HomeDirs:
         return cls(
             root=(root := (project_root or get_project_root())),
             cache=root / "cache",
-            config=root / ".config",
+            config=root / "configs",
             data=root / "data",
             log=root / "logs",
             state=root / "state",

@@ -6,8 +6,6 @@ Ensure Dir or File, exists or not
 
 # IMPORTANT: Ensure in .__init__.pyi that PathArg is annotated for any Path
 
-from typing import TYPE_CHECKING
-
 __all__: list[str] = [
     "_dir_logic",
     "dir",
@@ -16,20 +14,23 @@ __all__: list[str] = [
     "unique",
 ]
 
+# LATER: use ....brick.call.hybrid_func
+
 
 import functools
 from collections.abc import Callable
 from pathlib import Path
 
+from ....brick.call import castarg
 from ....error import PathGuardError, PathGuardReason
+from .._pathcast import PathArg
+from .._pathcast import PathTypes as _PT  # noqa:N814
 from . import _increment
-from ._arg import PathArg, PathSpec, TargetPath, castpath
 
 
-@castpath.uno
-def _dir_logic(path: TargetPath, /) -> Path:
+@castarg
+def _dir_logic(path: _PT.TargetPath, /) -> Path:
     """Ensure Directory is Writable"""
-    # reveal_type(path)
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -39,11 +40,11 @@ def dir[**P](
 ) -> Callable[P, Path] | Path:
     """Hybrid: Ensure path is directory and exists, create if missing"""
 
-    if isinstance(target, (Path, str, PathSpec)):
+    if _PT.is_singlepath(target):
         return _dir_logic(target)
 
     if callable(target):
-        func: Callable[P, Path] = target
+        func: Callable[P, Path] = target  # ty:ignore
 
         @functools.wraps(func)
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> Path:
@@ -55,9 +56,9 @@ def dir[**P](
     raise PathGuardError(PathGuardReason.DECORATOR, target=target)
 
 
-@castpath.uno_plus
+@castarg
 def _file_logic(
-    path: TargetPath, /, raise_error: bool, default_content: str | None
+    path: _PT.TargetPath, /, raise_error: bool, default_content: str | None
 ) -> Path:
     """Ensure File is Writable - no existing file at path!"""
 
@@ -80,11 +81,6 @@ def _file_logic(
     raise PathGuardError(PathGuardReason.MISSING, target=path, info=info)
 
 
-if TYPE_CHECKING:
-    _file_logic("path", raise_error=False)  # ty:ignore FIX:
-    _file_logic("path", raise_error=False, default_content="")
-
-
 def file[**P](
     target: Callable[P, Path] | PathArg | None = None,
     *,
@@ -100,11 +96,11 @@ def file[**P](
 ):
     """Ensure path is file or write default content and | or Raise"""
 
-    if isinstance(target, (Path, str, PathSpec)):
+    if _PT.is_singlepath(target):
         return _file_logic(target, raise_error, default_content)
 
     if callable(target):
-        func: Callable[P, Path] = target
+        func: Callable[P, Path] = target  # ty:ignore FIX:
 
         @functools.wraps(func)
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> Path:
@@ -147,11 +143,11 @@ def unique[**P](
     - ensure_parent: create folder to ensure Path is writable
     """
 
-    if isinstance(target, (Path, str, PathSpec)):
+    if _PT.is_singlepath(target):
         return _increment.unique_candidate(target, ensure_parent)
 
     if callable(target):
-        func: Callable[P, Path] = target
+        func: Callable[P, Path] = target  # ty:ignore FIX:
 
         @functools.wraps(func)
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> Path:
