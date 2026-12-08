@@ -18,7 +18,7 @@ from ...error import TuiSelectorError
 from ._list import ListSelectorApp
 
 
-def multi_linear[T](items: dict[T, str] | list[T] | set[T]) -> list[T]:
+def multi_linear[T](items: dict[T, str] | list[T] | set[T], /) -> list[T]:
     """Select from linear Container and get multiple Elements back"""
 
     tui = ListSelectorApp(items=items, multi_select=True)
@@ -30,7 +30,7 @@ def multi_linear[T](items: dict[T, str] | list[T] | set[T]) -> list[T]:
     raise TuiSelectorError
 
 
-def single_linear[T](items: dict[T, str] | list[T] | set[T]) -> T:
+def single_linear[T](items: dict[T, str] | list[T] | set[T], /) -> T:
     """Select from linear Container and get 1 Element back"""
 
     tui = ListSelectorApp(items=items, multi_select=False)

@@ -1,9 +1,11 @@
 """
-Create Interface for quick Selection from SimpleTreeNode
+Create Interface for quick Selection from SimpleTree
 
 - Use PathTreeNodes to select from FileTree
 
 """
+
+from sstcore.port.tree import SimpleTree
 
 __all__: list[str] = [
     "MultiSelectTree",
@@ -19,14 +21,13 @@ from textual.widgets import Footer, Header, Tree
 from textual.widgets.tree import TreeNode
 
 from ...util.print import printer
-from ...util.tree import SimpleTreeNode
 
 # TODO: check folder(edges != leaf) and how they are counted
 
 
 class MultiSelectTree(Tree[str]):
     """
-    Render SimpleTreeNode with Selectable Nodes and provide Result
+    Render SimpleTree with Selectable Nodes and provide Result
 
     - Implement VIM Navigation and disable default selection keys
 
@@ -91,13 +92,13 @@ class TreeSelectorApp(App[list]):
 
     def __init__(
         self,
-        sst_tree: SimpleTreeNode,
+        sst_tree: SimpleTree,
         sort_method: str = "",
         pre_select: list | None = None,
         **kwargs,
     ):
         super().__init__(**kwargs)
-        self.sst_tree: SimpleTreeNode = sst_tree
+        self.sst_tree: SimpleTree = sst_tree
         if sort_method:
             self._setup_sort_method(sort_method)
         self.selected_identifiers: dict[str, None] = {
@@ -148,7 +149,7 @@ class TreeSelectorApp(App[list]):
         return f"[dim]◯[/dim] {original_label}"
 
     def build_ui_tree(
-        self, sst_node: SimpleTreeNode, current_tui_node: TreeNode[str]
+        self, sst_node: SimpleTree, current_tui_node: TreeNode[str]
     ) -> None:
         for sst_branch in sst_node.branches:
             identifier: str = sst_branch.identifier
