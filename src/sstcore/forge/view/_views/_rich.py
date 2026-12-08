@@ -3,7 +3,7 @@ Compose RichMixins
 
 - Atomize: 1 class with 1 method __rich__
 
-                             DependencyLevel.sstcore.brick.views[0]
+               DependencyLevel.sstcore.forge.view._views[c.2.4.0.0]
 """
 
 __all__: list[str] = [
@@ -38,7 +38,7 @@ class RichNameMixin:
     """
 
     def __rich__(self) -> str:
-        return f"{reflect.clsname(self)}[{reflect.name(self)}]"
+        return f"{reflect.clsname(self)}[{reflect.attr.name(self)}]"
 
 
 class RichModuleNameMixin:

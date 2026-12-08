@@ -7,7 +7,8 @@ Store the Mixins in Proper Container
   - Rich : __rich__
   - Repr : __repr__
   - Log  : __log__
-                          TODO   DependencyLevel.sstcore.brick.views[1]
+
+                        DependencyLevel.sstcore.forge.view[c.2.4.1]
 """
 
 __all__: list[str] = [
@@ -24,8 +25,8 @@ import enum as _enum
 
 from ...port import represent as _represent
 from ...port import solid as _solid
-from ...port._error import EnumError as _EnumError
 from ...port.empty import ViewSentinel
+from ...port.structures._enum import EnumError as _EnumError
 from . import _views
 
 
@@ -35,6 +36,7 @@ class Cli(_solid.MixinCatalog):
     TABLE = _enum.auto()
     HEADER = _enum.auto()
     PATHS = _enum.auto()
+    PATHSTAT = _enum.auto()
     DEBUG = _enum.auto()
     MARKDOWN = _enum.auto()
     OFF = _enum.auto()
@@ -56,6 +58,9 @@ class Cli(_solid.MixinCatalog):
 
             case self.PATHS:
                 return _views.cli.PathPanelMixin
+
+            case self.PATHSTAT:
+                return _views.cli.PathTableMixin
 
             case self.DEBUG:
                 return _views.cli.FullPanelMixin
@@ -133,7 +138,6 @@ class Repr(_solid.MixinCatalog):
         match self:
             case self.BOX:
                 return _views.repr.ReprMixin
-        match self:
             case self.DATA:
                 return _views.repr.ReprDataMixin
 

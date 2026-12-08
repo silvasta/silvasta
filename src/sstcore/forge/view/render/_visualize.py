@@ -4,6 +4,7 @@ Prepare Functors, 1 per DTO
 - add optional safe mode
 - handle stacked functions
 
+               DependencyLevel.sstcore.forge.view.render[c.2.4.0.1]
 """
 
 __all__: list[str] = [
@@ -21,6 +22,8 @@ from typing import Any, Literal, Self
 from rich.console import Group
 from rich.markdown import Markdown
 from rich.panel import Panel
+from rich.pretty import Pretty
+from rich.styled import Styled
 from rich.table import Table
 from rich.text import Text
 
@@ -56,16 +59,30 @@ class DtoVisualizer[DTO: dto.EventDTO = dto.EventDTO](
 
     def normalize(self, target: Any, /) -> Richable:
         match target:
-            case RichView() | RichConsolable() | str() | PydanticModel():
+            case RichView() | RichConsolable() | str():
                 return target
+            case PydanticModel():
+                return Pretty(target)  # CHECK:
             case tuple() | list() as items:
-                return "\n".join(str(self.normalize(i)) for i in items)
+                if not items:
+                    return ""
+                if len(items) == 1:
+                    return self.normalize(items[0])
+                return Group(*(self.normalize(i) for i in items))
             case Path() as path:
                 return colorize.path(path)
             case type():
                 return colorize.modules(target)
             case _:
                 return str(target)
+
+    def _paint(self, target: Color | object, /, default=Color.AZURE):
+        """Provide corresponding Painer of target or target.color"""
+        return self.colors.paint(
+            target
+            if isinstance(target, Color)
+            else getattr(target, "color", default)
+        )
 
     def build_panel(
         self, content: Any, frame: _p.FrameSpec, color: Color
@@ -76,11 +93,17 @@ class DtoVisualizer[DTO: dto.EventDTO = dto.EventDTO](
             if frame.topic
             else None
         )
+        _content = (  # TASK: better application of this!
+            f"[bold white]{content}[/]"
+            if isinstance(content := self.normalize(content), str)
+            else content
+        )
+
         return Panel(
-            renderable=self.normalize(content),
+            renderable=_content,
             title=topic,
             title_align="right",
-            border_style=self.colors.paint(color),
+            border_style=self._paint(color),
             # LATER: padding=dto.padding,
             # LATER: expand=dto.expand,
             box=frame.box.get(),
@@ -117,14 +140,16 @@ class CliDtoVisualizer(DtoVisualizer[dto.CliDTO]):
     dto_name = "cli"
 
     def __call__(self, target: dto.CliDTO, /) -> Richable:
-        if isinstance(target, RichView):
-            # CHECK: avoids __rich__ view is flattened to text?
-            # - maybe include in normalize
-            text = target.__rich__()
-        else:
-            text = str(self.normalize(target.content))
+        renderable: Richable = self.normalize(target.content)
 
-        return Text(text, style=self.colors.paint(target.color))
+        if not hasattr(target, "color"):
+            return renderable
+
+        style: str = self._paint(target)
+        if isinstance(renderable, str):
+            # FIX: very weird application of color...
+            return Text.from_markup(renderable, style=style)
+        return Styled(renderable, style=style)
 
 
 #  LINE: -- Cli Specifications -- -- - -- -- - -- -- - -- -- - -- -- - -- --
@@ -147,14 +172,13 @@ class LineDtoVisualizer(DtoVisualizer[dto.LineDTO]):
 
     def __call__(self, target: dto.LineDTO, /) -> Richable:
         if not target.content:
-            bg_style = f"on {self.colors.paint(target.color)}"
+            bg_style = f"on {self._paint(target)}"
             body: Richable = Text(" ", style=bg_style, justify="full")
         else:
             body: Richable = self.normalize(target.content)
             if target.stat is not None:
                 stat_line = Text(
-                    target.stat(target.content),
-                    style=self.colors.paint(target.color),
+                    target.stat(target.content), style=self._paint(target)
                 )
                 body = Group(body, stat_line)
         return self.apply_header(body, target.header, target.color)
@@ -179,21 +203,25 @@ class TableDtoVisualizer(DtoVisualizer[dto.TableDTO]):
             if target.frame.topic
             else None
         )
+        has_headers: bool = bool(target.col_names or target.corner)
         table = Table(
             title=topic,
-            border_style=self.colors.paint(target.color),
+            border_style=self._paint(target),
             box=target.frame.box.get(),
+            expand=True,
+            show_header=has_headers,
         )
 
+        # TODO: remove hardcoded params, how to expose?
         if target.row_names:
-            table.add_column(target.corner, style=self.colors.orange)
+            table.add_column(target.corner, style=self.colors.teal)  # PARAM:
         for col in target.col_names:
-            table.add_column(str(col), style=self.colors.azure)
+            table.add_column(str(col), style=self.colors.azure)  # PARAM:
 
         for idx, row in enumerate(target.content):
-            cells: list[str] = [str(self.normalize(c)) for c in row]
+            cells: list[Richable] = [self.normalize(c) for c in row]
             if target.row_names and idx < len(target.row_names):
-                cells.insert(0, str(target.row_names[idx]))
+                cells.insert(0, f"{target.row_names[idx]}")
             table.add_row(*cells)
 
         return self.apply_header(table, target.header, target.color)
