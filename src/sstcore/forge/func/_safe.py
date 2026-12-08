@@ -18,20 +18,8 @@ from ...brick.field._strategy import StrategyField
 from ...port.empty import VOID
 from ...port.functorial import Catch, ErrorPolicy, SafeFunctorial
 from ...port.link import portlink
-from ._tor import BaseFunctor, FunctorInput
-from ._zero import DataClassSpec
-
-
-class SafeFunctorInput[**A, R](FunctorInput, total=False):
-    catch: Catch[A, R]
-    policy: ErrorPolicy
-    exit_code: int
-
-
-class SafeFunctorSpec[**A, R](DataClassSpec):
-    catch: Catch[A, R] | None = None
-    policy: ErrorPolicy | None = None
-    exit_code: int | None = None
+from ._tor import BaseFunctor
+from ._zero import SafeFunctorInput, SafeFunctorSpec
 
 
 @portlink(SafeFunctorial)
@@ -53,12 +41,12 @@ class SafeFunctor[**Args, Result](BaseFunctor[Args, Result]):
 
         super().__init__(**kwargs)
 
-    @StrategyField(bind_to_self=True)
+    @StrategyField(bind_to_self=True, abstract=True)
     def _catch(
         self, error: Exception, /, *args: Args.args, **kwargs: Args.kwargs
     ) -> Result | VOID | NoReturn:
         """Execute pure Policy if catch is not defined"""
-        self._emit(  # LATER: pack this into Raiser
+        self._emit(
             f"{self} failed: {error}", level="CRITICAL", param=(args, kwargs)
         )
         match self.policy:

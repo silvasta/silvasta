@@ -3,8 +3,10 @@ Compose CliMixins
 
 - Atomize: 1 class with 1 method __cli__
 
-                             DependencyLevel.sstcore.brick.views[0]
+               DependencyLevel.sstcore.forge.view._views[c.2.4.0.0]
 """
+
+from typing import Any
 
 __all__: list[str] = [
     "LineMixin",
@@ -13,24 +15,32 @@ __all__: list[str] = [
     "PanelMixin",
     "FullPanelMixin",
     "PathPanelMixin",
+    "PathTableMixin",
 ]
 
+from collections.abc import Iterable
+from dataclasses import fields, is_dataclass
 from pathlib import Path
 
 from ....brick import reflect
 from ....brick.color import colorize
+from ....brick.color.box import Colors
 from ....brick.format import norm
-from ....brick.reflect import scan
+from ....port.color import Color
 from ....port.event.dto import LineDTO, MarkdownDTO, PanelDTO, TableDTO
+from ..factory import TableViewDTO
+from ..factory import dto_factory as _factory
+
+_c = Colors()
 
 
 class MarkdownMixin:
     """Render class text as Markdown, falling back to public attributes."""
 
-    def __cli__(self) -> MarkdownDTO:  # LATER: this as DTO Template
+    def __cli__(self) -> MarkdownDTO:
         content_field = "_markdown_text"
         content: str = (
-            reflect.text(self, attrs=[content_field])
+            reflect.attr.text(self, attrs=[content_field])
             or f"# {self}\n- Nothing defined in content field: '{content_field}'"
         )
         return MarkdownDTO(content)
@@ -40,14 +50,14 @@ class LineMixin:
     """Show classname as single colored line"""
 
     def __cli__(self) -> LineDTO:
-        return LineDTO(str(self), style="cyan")  # ty:ignore
+        return LineDTO((str(self),), color=Color.AZURE)
 
 
 class TableMixin:
     """Create table from public attributes"""
 
     def __cli__(self) -> TableDTO:
-        return TableDTO.from_row_dicts(scan.data(self))  # ty:ignore
+        return TableViewDTO.from_rows(reflect.scan.data(self))
 
 
 class PanelMixin:
@@ -55,10 +65,8 @@ class PanelMixin:
 
     @property
     def _panel_data(self):
-        # def _panel_data(self) -> str | list[str]:
-        # TASK: new concept for that
         """Provide subhook for override custom panel data"""
-        return norm.dict_to_list(scan.data(self), sep=": ")
+        return norm.dict_to_list(reflect.scan.data(self), sep=": ")
 
     def __cli__(self) -> PanelDTO:
         return PanelDTO(
@@ -89,16 +97,61 @@ class FullPanelMixin:
         )
 
 
-class PathPanelMixin:
-    """Show _panel_paths with check if they exists"""
+def _iter_attrs(unit, /) -> Iterable[Any]:
+    """Scan Instance and provide dataclass fields or __dict__ vars"""
+    if is_dataclass(unit):
+        for field in fields(unit):
+            yield getattr(unit, field.name)
+    elif hasattr(unit, "__dict__"):
+        yield from vars(unit).values()
 
-    @property
-    def _panel_paths(self) -> list[Path]:
-        return []
+
+class PathPanelMixin:
+    """Show _panel_paths or find all Paths"""
+
+    def _panel_paths(self) -> Iterable[Path]:
+        for val in _iter_attrs(self):
+            if isinstance(val, Path):
+                yield val
+
+    def _format_path(self, path: Path, /) -> str:
+        return colorize.path(path)
 
     def __cli__(self) -> PanelDTO:
         return PanelDTO(
-            tuple(colorize.path(p) for p in self._panel_paths),
-            # title=invoke.rich(self),
-            # frame="cyan",  # NEXT: color not hardcoded!!
+            tuple(self._format_path(p) for p in self._panel_paths()),
+        )
+
+
+def _iter_fields(unit, /) -> Iterable[tuple[str, Any]]:
+    """Scan Instance and provide dataclass fields or __dict__ vars"""
+    if is_dataclass(unit):
+        for field in fields(unit):
+            yield field.name, getattr(unit, field.name)
+    elif hasattr(unit, "__dict__"):
+        yield from vars(unit).items()
+
+
+class PathTableMixin:
+    """Show _panel_paths with check if they exists"""
+
+    def _panel_paths(self) -> Iterable[tuple[str, Path]]:
+        for name, attr in _iter_fields(self):
+            if isinstance(attr, Path):
+                yield name, attr
+
+    def _format_path(self, path: Path, /) -> str:
+        return colorize.path(path)
+
+    def __cli__(self) -> TableDTO:
+        return _factory.table.rows(
+            {
+                name: (
+                    _c.green("✅") if path.exists() else _c.red(""),
+                    self._format_path(path),
+                )
+                for name, path in self._panel_paths()
+            },
+            title=f"{self}",
+            topic=reflect.rich(self),
         )

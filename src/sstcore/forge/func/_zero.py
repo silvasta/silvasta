@@ -6,23 +6,26 @@ View Assembly
 """
 
 __all__: list[str] = [
-    "FunctorMetaInput",
-    #
-    "BaseParamSpec",
-    "DataClassSpec",
-    #
+    "FunctorInput",
+    "FunctorSpec",
+    "SafeFunctorInput",
+    "SafeFunctorSpec",
     "FunctorView",
+    "FunctorMetaInput",
 ]
 
-from dataclasses import dataclass, fields
-from typing import Any, Self, TypedDict, dataclass_transform
+from collections.abc import Callable
+from typing import TypedDict
 
 from ...brick import reflect
 from ...brick.color import colorize
 from ...brick.color.box import Colors
 from ...brick.format import norm
 from ...port.color import Color
+from ...port.event.emit import BoundLog
+from ...port.functorial import Catch, ErrorPolicy
 from ...port.represent import Richable
+from ...port.structures import ParamSpec
 from ..engine import FunctorMetaData
 
 colors = Colors()
@@ -30,38 +33,35 @@ colors = Colors()
 FunctorMetaInput = FunctorMetaData(color=Color.GREEN)
 
 
-@dataclass_transform(kw_only_default=True)
-class BaseParamSpec:  # TODO: compare with EventDTO::ParamSpec, find global base
-    """Setup Base for Input sanitizing DataClasses"""
-
-    def __init_subclass__(cls, kw_only: bool = True, **kwargs: Any):
-        super().__init_subclass__(**kwargs)
-        dataclass(kw_only=kw_only, **kwargs)(cls)
+class FunctorInput[**A, R](TypedDict, total=False):
+    call: Callable[A, R]
+    emit: BoundLog  # NEXT: check emitter inject
+    name: str
 
 
-class BaseInput(TypedDict, total=False): ...
+class FunctorSpec[**A, R](ParamSpec):
+    call: Callable[A, R] | None = None
+    emit: BoundLog | None = None
+    name: str = ""
 
 
-class DataClassSpec(BaseParamSpec):
-    """Define Defaults for Input and Sanitize"""
+class SafeFunctorInput[**A, R](FunctorInput[A, R], total=False):
+    catch: Catch[A, R]
+    policy: ErrorPolicy
+    exit_code: int
 
-    @classmethod  # IDEA: combine with @castarg?
-    def absorb(cls, kwargs) -> Self:
-        """Build Spec with input from kwargs (extracted and destroyed)"""
-        return cls(
-            **{
-                field.name: kwargs.pop(field.name)
-                for field in fields(class_or_instance=cls)
-                if field.name in kwargs
-            }
-        )
+
+class SafeFunctorSpec[**A, R](ParamSpec):
+    catch: Catch[A, R] | None = None
+    policy: ErrorPolicy | None = None
+    exit_code: int | None = None
 
 
 class FunctorView:
     _data: FunctorMetaData
 
     def __str__(self) -> str:
-        return f"[({reflect.clsname(self)})][{reflect.name(self)}]"
+        return f"[({reflect.clsname(self)})][{reflect.attr.name(self)}]"
 
     def __repr__(self) -> str:
         return f"{self}({norm.dict_to_str(vars(self))})"
@@ -69,7 +69,7 @@ class FunctorView:
     #  LINE: -- Select, later on -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
     def __rich__(self) -> str:
-        return f"{reflect.clsname(self)}[{reflect.name(self)}]"
+        return f"{reflect.clsname(self)}[{reflect.attr.name(self)}]"
 
     def __rich1__(self) -> Richable:
         return colors(reflect.clsname(self), self._data.color)
