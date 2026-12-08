@@ -22,6 +22,8 @@ from textual.widgets.option_list import Option
 
 from ...port.scanner import ScanCaching
 
+# AI: this is not even bad, so far it looked interesting, issue was mainly that the cache itself was not already working well enough
+
 
 class RenameModal(ModalScreen[str | None]):
     """Prompt for a new preset name."""

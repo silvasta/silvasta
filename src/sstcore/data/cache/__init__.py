@@ -8,5 +8,7 @@ Store Data in Temporary Location
 
 __all__: list[str] = [
     "DiskScanCache",
+    "ScanRecord",
 ]
-from ._scanner import DiskScanCache  # CHECK: what else??
+from ._record import ScanRecord
+from ._scanner import DiskScanCache

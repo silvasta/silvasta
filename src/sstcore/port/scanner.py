@@ -23,7 +23,7 @@ import typing as _typing
 from datetime import datetime as _datetime
 from pathlib import Path as _Path
 
-from . import primitives as _primitives
+from . import primitives as _prim
 from ._types import _Stringable
 from .filter import PathFiltering as _PathFiltering
 from .tree import PathTree as _PathTree
@@ -65,10 +65,16 @@ class _ScannedTuple(_typing.NamedTuple):
     updated_at: _datetime
 
 
-class ScanData(_ScannedTuple, _primitives.TupleBase):
+class ScanData(_ScannedTuple, _prim.TupleBase):
     """Define the General Attributes"""
 
-    sep = _primitives.TupleField[str](" · ")
+    sep = _prim.UnitField[str](" · ")
+    # WARNING:
+    # ├╴  Invalid override of attribute `format_frame`: Override does not accept writes of type `FormatFrame | None` ty (incompatible-mutable-override) [74, 5]
+    # format_frame: ClassVar[_prim.FormatFrame] = _prim.FormatFrame.BADGE
+
+    # AI: like this it is fine:
+    format_frame = _prim.FormatFrame.BADGE
 
     LAST: _typing.ClassVar[str] = "__last__"
     HIST_PREFIX: _typing.ClassVar[str] = "__hist__"

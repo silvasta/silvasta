@@ -118,6 +118,7 @@ def _manage_cache(cache: ScanCaching, printer: Print) -> None:
         "clear": "Delete ALL presets",
         "done": "Back to scanning",
     }
+    # AI: this at least does something, but nothing really useful/comfortable...
     while True:
         try:
             match selector.single_linear(actions):
