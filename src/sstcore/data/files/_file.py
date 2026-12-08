@@ -23,7 +23,7 @@ from ...port.link import portlink
 
 @portlink(File)
 @view(Cli.HEADER, Str.NAME, Rich.MODULE, Log.DATA)
-class SstFile(BaseModel):  # CHECK: .._model.SstModel
+class SstFile(BaseModel):  # LATER: decouple from pydantic
     """Local file for upload and usage in prompt"""
 
     # NOTE: uuid? as option?
@@ -52,8 +52,8 @@ class SstFile(BaseModel):  # CHECK: .._model.SstModel
         """Show creation time in local time zone"""
         return self.first_tracked.astimezone().strftime(self.timestamp_format)
 
-    def confirm_local_status(self, root_dir: Path) -> bool:
-        # NOTE: check local/global here? (absolute/relative)
+    def confirm(self, root_dir: Path, /) -> bool:
+        # TASK: check local/global here? (absolute/relative)
         # - PathGuard has this already, check there first!
         file_path: Path = root_dir / self.path
 
@@ -67,6 +67,8 @@ class SstFile(BaseModel):  # CHECK: .._model.SstModel
 
         return True
 
+
+class _Todo(SstFile):
     def _is_identical_to(self, other_path: Path, root_dir: Path) -> bool:
         """
         UNTESTED

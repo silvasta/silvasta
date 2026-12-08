@@ -11,36 +11,36 @@ __all__: list[str] = [
 ]
 
 
+from collections.abc import Hashable
 from functools import singledispatchmethod
 from pathlib import Path
-from typing import Any, Self
+from typing import TYPE_CHECKING, Any, Self
 
 from loguru import logger
 from pydantic import BaseModel
 
 from ...error import NotImplementedDispatchError
+from ...port.empty import Ghost
 from ...port.files import File, PathS, SyncMode, SyncRegister
 from ...port.link import portlink
 from ...util.path.guard import PathGuard
 from ...util.path.guard._operate import Copy, Rotate, TransferStrategy
-from ._file import SstFile
+from ._scan import FileScanMixin
+
+_SyncBase = FileScanMixin if TYPE_CHECKING else Ghost
 
 
 @portlink(SyncRegister)
-class FileSyncMixin[File: SstFile]:
+class FileSyncMixin[FileT: File, K: Hashable = Path](_SyncBase[FileT, K]):
     """Execute File System Operations supported by PathGuard"""
 
-    root_dir: Path  # REMOVE:
-    files: list[File]  # REMOVE:
-
-    mode: PathGuard.SyncMode = SyncMode.IGNORE  # NEXT: PolicyField
+    mode: SyncMode
 
     def mirror_from_path(
         self, source: PathS, mode: SyncMode = SyncMode.IGNORE
-    ) -> list[File]:
+    ) -> list[FileT]:
         """Copy external files from into local_root and add to registry"""
         self.mode: SyncMode = SyncMode.resolve(mode)
-
         return self._sync_external_files(
             source,
             transfer_strategy=TransferStrategy(
@@ -50,10 +50,9 @@ class FileSyncMixin[File: SstFile]:
 
     def absorb_from_path(
         self, source: PathS, mode: SyncMode = SyncMode.IGNORE
-    ) -> list[File]:
+    ) -> list[FileT]:
         """Move external files from into local_root and add to registry"""
         self.mode: SyncMode = SyncMode.resolve(mode)
-
         return self._sync_external_files(
             source,
             transfer_strategy=PathGuard.rotate,  # LATER:
@@ -61,18 +60,16 @@ class FileSyncMixin[File: SstFile]:
 
     def mirror_from_registry(
         self, external: Self, mode: SyncMode = SyncMode.IGNORE
-    ) -> list[File]:
+    ) -> list[FileT]:
         """Copy files of external registry into local_root and attach"""
         self.mode: SyncMode = SyncMode.resolve(mode)
-
         return self._sync_registry(external, transfer_strategy=Copy)
 
     def absorb_from_registry(
         self, external: Self, mode: SyncMode = SyncMode.INCREMENT
-    ) -> list[File]:
+    ) -> list[FileT]:
         """Move files of external registry into local_root and attach"""
         self.mode: SyncMode = SyncMode.resolve(mode)
-
         return self._sync_registry(external, transfer_strategy=Rotate)  # LATER:
 
     ### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
@@ -84,7 +81,7 @@ class FileSyncMixin[File: SstFile]:
         self,
         source: Path | list[Path],
         transfer_strategy: TransferStrategy,
-    ) -> list[File]:
+    ) -> list[FileT]:
         """Mirror or Absorb external file source, dispatch file or dir"""
         raise NotImplementedDispatchError(source, transfer_strategy)
 
@@ -93,7 +90,7 @@ class FileSyncMixin[File: SstFile]:
         self,
         source: list,
         transfer_strategy: TransferStrategy,
-    ) -> list[File]:
+    ) -> list[FileT]:
         """Concat multiple file sources"""
         return [
             file
@@ -109,12 +106,12 @@ class FileSyncMixin[File: SstFile]:
         self,
         source: Path,
         transfer_strategy: TransferStrategy,
-    ) -> list[File]:
+    ) -> list[FileT]:
         """Mirror or Absorb external file source, dispatch file or dir"""
 
         if source.is_dir():
             temp_registry: Self = self.clone_empty_registry(source)
-            temp_registry.attach_local_files()  # ty:ignore FIX: derive
+            temp_registry.attach_local_files()
             return self._sync_registry(
                 external=temp_registry,
                 transfer_strategy=transfer_strategy,
@@ -134,26 +131,20 @@ class FileSyncMixin[File: SstFile]:
         self,
         external: Self,
         transfer_strategy: TransferStrategy,
-    ) -> list[File]:
+    ) -> list[FileT]:
         """Attach data from external registry"""
-
-        new_files: list[File] = []
-
-        for file in external.files:
-            source: Path = external.root_dir / file.path
-
-            if new_file := self._fetch_external_file(
-                source,
-                new_local_path=file.path,
-                transfer_strategy=transfer_strategy,
-            ):
-                new_files.append(new_file)
-
+        new_files: list[FileT] = [
+            new_file
+            for file in external.files
+            if (
+                new_file := self._fetch_external_file(
+                    source=external.root_dir / file.path,
+                    new_local_path=file.path,
+                    transfer_strategy=transfer_strategy,
+                )
+            )
+        ]
         logger.info(f"Files attached: {len(new_files)=}")
-
-        # LATER: return Result: {new,increment,override,ignore}
-        # - multiple lists to handle, attached, [SyncMode], not found
-
         return new_files
 
     def _fetch_external_file(
@@ -161,29 +152,31 @@ class FileSyncMixin[File: SstFile]:
         source: Path,
         transfer_strategy: TransferStrategy,
         new_local_path: Path | str | None = None,
-    ) -> File | None:
+    ) -> FileT | None:
         """Copy or Move file into local_root and load new File into registry"""
         # CHECK: something looks strange... SyncMode still needed?
 
         target: Path = self.root_dir / (new_local_path or source.name)
 
         if result := transfer_strategy.synced(source, target, mode=self.mode):
-            return self.attach_from_path(result)  # ty:ignore FIX: derive
+            if self.mode == SyncMode.OVERRIDE:
+                self.clear(result)
+            return self.attach_from_path(result)
 
         if self.mode == SyncMode.IGNORE:
             logger.debug(f"skipping existing file: {target.name}")
             return None
 
         if self.mode == SyncMode.OVERRIDE:
-            self.clear(files_to_clear=target)  # ty:ignore FIX: clear from vault
+            self.clear(target)
 
-        return self.attach_from_path(target)  # ty:ignore FIX: derive
+        return self.attach_from_path(target)
 
     #  LINE: -- clone -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
     def clone_empty_registry(
         self,
-        local_root: Path,
+        root_dir: Path,
         /,
         *,
         exclude: set[str] | None = None,
@@ -192,25 +185,28 @@ class FileSyncMixin[File: SstFile]:
     ) -> Self:
         """Get registry with same configuration, new local_root and No files"""
 
-        if exclude is None:
-            exclude: set[str] = {"files", "local_root"}
+        # TODO: clean up
 
-        if add_to_exclude:
-            exclude: set[str] = exclude | add_to_exclude
+        if isinstance(self, BaseModel):
+            base_exclude = {"vault", "files", "root_dir"}
+            effective_exclude = (
+                base_exclude if exclude is None else set(exclude)
+            )
+            if add_to_exclude:
+                effective_exclude |= add_to_exclude
 
-        if not isinstance(self, BaseModel):
-            raise NotImplementedError(f"BaseModel required for {self}")
+            cloned_data: dict[str, Any] = self.model_dump(
+                exclude=effective_exclude,
+                exclude_unset=exclude_unset,
+                mode="python",
+            )
+            cloned: Self = type(self)(root_dir=root_dir, **cloned_data)
+        else:
+            cloned: Self = type(self)(root_dir=root_dir)  # ty: ignore
+            cloned.mode = self.mode
 
-        cloned_data: dict[str, Any] = self.model_dump(
-            exclude=exclude, exclude_unset=exclude_unset, mode="python"
-        )
-
-        # Intercept the serialized scanner and update its target root
-        if (scanner_data := cloned_data.get("scanner")) is not None:
-            if isinstance(scanner_data, dict):
-                scanner_data["scan_root"] = local_root
-            else:
-                # Fallback just in case model_dump left it as an object
-                scanner_data.scan_root = local_root
-
-        return type(self)(local_root=local_root, **cloned_data)
+        cloned.policy = self.policy
+        cloned._item_id = self._item_id
+        if (filter := self.__dict__.get("_filter")) is not None:
+            cloned.filter = filter
+        return cloned

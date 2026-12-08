@@ -4,62 +4,67 @@ Provide Container for Files and Tools for FileSystem Operations
                                                        DependencyLevel[1]
 """
 
+from collections.abc import Hashable
+
 __all__: list[str] = [
-    "FileQueryRegistry",
+    "FileQueryMixin",
 ]
 
-from collections.abc import Iterable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
+from ...port.empty import Ghost
 from ...port.files import File, QueryRegister
 from ...port.link import portlink
+from ._base import FileRegistry
+
+_QueryBase = FileRegistry if TYPE_CHECKING else Ghost
 
 
 @portlink(QueryRegister)
-class FileQueryRegistry:
+class FileQueryMixin[FileT: File, K: Hashable = Path](_QueryBase[FileT, K]):
     """Provide basic registry access and confirmation"""
 
-    root_dir: Path
-    files: list[File]
-    all: Iterable[File]
-
-    def paths(self, resolve: bool = False) -> set[Path]:
-        return set(
-            file.path if not resolve else self.resolve(file)
-            for file in self.all  # TODO: in self: __iter__
-        )
-
-    def resolve(self, file: File) -> Path:
-        return self.root_dir / file.path
-
     @property
-    def has_duplicated_paths(self) -> bool:
-        return len(self.paths()) < len(self.files)
+    def names(self) -> list[str]:
+        return [file.name for file in self.files]
 
     @property
     def has_duplicated_names(self) -> bool:
         return len(self.names) < len(self.files)
 
     @property
-    def names(self) -> list[str]:
-        return [file.name for file in self.files]
+    def has_duplicated_paths(self) -> bool:
+        return len(self.paths()) < len(self)
 
-    def by_name(self, name: str) -> list[File]:
-        # NEXT: make this Registry.find
-        return [file for file in self.files if file.name == name]
+    def paths(self, resolve: bool = False) -> set[Path]:
+        return {
+            self.resolve(file) if resolve else file.path
+            for file in self._iter_items()
+        }
 
-    def confirmed(self, local_dir: Path | None = None) -> list[File]:
-        return self._check_file_status(local_dir, inverted=True)
+    def by_name(self, name: str, /) -> list[FileT]:
+        return self.find(lambda file: file.name == name)
 
-    def unconfirmed(self, local_dir: Path | None = None) -> list[File]:
-        return self._check_file_status(local_dir, inverted=False)
+    def by_keywords(self, keywords: set[str], /) -> list[FileT]:
+        return self.find(lambda file: bool(keywords & file.keywords))  # CHECK:
+
+    def by_path(self, path: Path | str, /) -> list[FileT]:
+        return self.find(path)
+
+    def confirmed(self, local_dir: Path | None = None, /) -> list[FileT]:
+        return self._check_file_status(local_dir, expected=True)
+
+    def unconfirmed(self, local_dir: Path | None = None, /) -> list[FileT]:
+        return self._check_file_status(local_dir, expected=False)
 
     def _check_file_status(
-        self, local_dir: Path | None = None, inverted: bool = False
-    ) -> list[File]:
+        self, local_dir: Path | None = None, *, expected: bool = True
+    ) -> list[FileT]:
+        """Provide Check for Existence / Non-Existence"""
         target_dir: Path = local_dir or self.root_dir
         return [
             file
-            for file in self.all
-            if bool(file.confirm_local_status(target_dir)) == inverted
+            for file in self._iter_items()
+            if file.confirm(target_dir) is expected
         ]
