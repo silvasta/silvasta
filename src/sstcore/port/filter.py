@@ -108,6 +108,7 @@ class FilterArgs(IntEnum):  # CHECK: EnumOption?
     PROJECT = auto()
     PYTHON = auto()
     RUST = auto()
+    CPP = auto()
     LATEX = auto()
     CONFIG = auto()
     DOCS = auto()

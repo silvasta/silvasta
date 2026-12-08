@@ -41,14 +41,12 @@ def folder_scanner(
 ):
     """Launch Scanner, select from Filesystem Tree and write to file"""
 
-    # AI_TASK: assuming in the input is a flag like: manage_cache
-    # - the idea is to create a mini tool that allow for operation at the cache
-    # - discuss different ideas for that
-
     with cache:
         if manage_cache:
-            # CHECK:_manage_cache(cache, printer)
             _chosen = CacheManagerApp(cache=cache, scan_root=scan_root).run()
+            # NEXT:
+            # NEXT:
+            # NEXT:
             if not _chosen:
                 return  # user pressed 'q' after editing; context manager saves changes
             preset: str = _chosen  # user pressed Enter -> jump straight into TreeSelectorApp
@@ -107,43 +105,3 @@ def _select_preset(
             printer.warn(f"No {preset} Selection found in {cache}")
 
     return previous_selections
-
-
-def _manage_cache(cache: ScanCaching, printer: Print) -> None:
-    """Inspect and upkeep the selection cache for the current root."""
-    actions: dict[str, str] = {
-        "list": "Show all presets",
-        "delete": "Delete one preset",
-        "prune": "Drop missing paths + trim history",
-        "clear": "Delete ALL presets",
-        "done": "Back to scanning",
-    }
-    # AI: this at least does something, but nothing really useful/comfortable...
-    while True:
-        try:
-            match selector.single_linear(actions):
-                case "list":
-                    printer.panel(
-                        "\n".join(f"{r:vn}" for r in cache), "Cached Presets"
-                    )
-                case "delete":
-                    if victim := selector.single_linear(cache.choices):
-                        printer.dip.green("Deleted", victim) if cache.delete(
-                            victim
-                        ) else printer.warn("Nothing deleted")
-                case "prune":
-                    printer.dip.green(
-                        "Pruned", f"{cache.prune()} paths removed"
-                    )
-                case "clear":
-                    if (
-                        selector.single_linear(
-                            {"yes": "Confirm", "no": "Cancel"}
-                        )
-                        == "yes"
-                    ):
-                        printer.dip.green("Cleared", f"{cache.clear()} presets")
-                case _:
-                    return
-        except TuiSelectorError:
-            return

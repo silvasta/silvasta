@@ -2,7 +2,6 @@
 
 __all__: list[str] = [
     "DiskScanCache",
-    "ScanRecord",
 ]
 
 from collections.abc import Iterable, Iterator
@@ -25,17 +24,17 @@ from ._record import ScanRecord
 type _RawKey = tuple[str, str]
 type _RawValue = tuple[tuple[Path, ...], datetime]
 
-_ = _format
 
-
-@portlink(ScanCaching)  # ty:ignore FIX:
+@portlink(ScanCaching)
 @view(Rich.MODULE, Cli.PATHSTAT)
+@_format.fmt(icon="󱃹", sep=", ", str_spec="", repr_spec="e")
 class DiskScanCache:
     """DiskCache for local Scanner storage"""
 
     LAST: ClassVar[str] = ScanRecord.LAST
     HIST_PREFIX: ClassVar[str] = ScanRecord.HIST_PREFIX
     MAX_HISTORY: ClassVar[int] = 10
+
     icon: ClassVar[str] = "󱃹"
     sep: ClassVar[str] = ", "
 
@@ -47,37 +46,118 @@ class DiskScanCache:
         self._print: Print = printer or Printer()
         self._cache = diskcache.Cache(directory=cache_dir)
 
-    @property
-    def names(self) -> tuple[str, ...]:
-        return self.keys()
+    def __enter__(self) -> Self:
+        self._print.dip.azure("Preparing", f"{self!r}")
+        return self
 
-    @property
-    def presets(self) -> dict[str, ScanRecord]:
-        return {record.name: record for record in self}
+    def __exit__(self, _type, error: BaseException | None, _tb) -> None:
+        if error:
+            self._print(error)
+        self.close()  # LATER: return True? or handle in SafeTyper?
 
-    @property
-    def named(self) -> dict[str, ScanRecord]:
-        return {record.name: record for record in self if record.is_named}
+    def __contains__(self, item: object, /) -> bool:
+        _name = item.name if isinstance(item, ScanRecord) else item
+        return isinstance(_name, str) and self._raw_key(_name) in self._cache
 
-    @property
-    def recent(self) -> dict[str, ScanRecord]:
-        return {record.name: record for record in self if record.is_history}
+    def __getitem__(self, name: str) -> ScanRecord:
+        if record := self._rehydrate(name, filter_exists=False):
+            return record
+        raise KeyError(name)
 
-    @property
-    def last(self) -> MayNot[ScanRecord]:
-        return self.find(self.LAST)
+    def __iter__(self) -> Iterator[ScanRecord]:
+        for name in self.keys():
+            if record := self.find(name):
+                yield record
 
-    @property
-    def choices(self) -> dict[str, str]:
-        return {record.name: reflect.rich(record) for record in self}
-
-    @property
-    def tag(self) -> str:
-        return f"{self.scan_root}"
+    def __len__(self) -> int:
+        return len(self.keys())
 
     def keys(self, *, include_last: bool = False) -> tuple[str, ...]:
-        """Stored names. No-arg form is what ``**cache`` unpacks."""
         return tuple(self._iter_names(include_last=include_last))
+
+    def close(self) -> None:
+        self._cache.close()
+
+    def delete(self, name: str, /) -> bool:
+        return bool(self._cache.delete(self._raw_key(name)))
+
+    def clear(self) -> int:
+        return self._cache.evict(tag=self.tag)
+
+    def load(self, name: MayNot[str] = LAST) -> list[Path]:
+        try:
+            if isinstance(name, str) and name in self:
+                return list(self[name].paths)
+        except Exception as error:
+            self._print.dip.red("Failed to Load", f"'{name}'", f"{error}")
+        return []
+
+    def save(self, paths: Iterable[Path], name="", /, *, touch: bool = True):
+        if not (_record := ScanRecord.capture(paths, self.scan_root, name)):
+            return
+        _raw = _record.to_raw(self.scan_root)
+        try:
+            if touch or _record.is_last:
+                self._write_raw(self.LAST, _raw)
+            if not _record.is_last:
+                self._write_raw(_record.name, _raw)
+        except Exception as error:
+            self._print.dip.red("Failed to Save:", f"'{_record}'", f"{error}")
+
+        if _record.is_history:
+            self.trim()
+
+    def find(self, name: MayNot[str] = LAST, /) -> MayNot[ScanRecord]:
+        """Reject None, apply LAST for empty string, and rehydrate record."""
+        if raw := self._read_raw(_name := name or self.LAST):
+            return ScanRecord.from_raw(raw, self.scan_root, _name)
+
+    def rename(
+        self, old_name: str, new_name: str, /, *, overwrite: bool = False
+    ) -> bool:
+        """Move raw record to a new key without altering paths or updated_at."""
+        target: str = new_name.strip()
+        if (
+            not target
+            or old_name == target
+            or old_name == self.LAST
+            or target == self.LAST
+            or target.startswith(self.HIST_PREFIX)
+        ):
+            return False
+
+        if not overwrite and target in self:
+            return False
+
+        if (raw := self._read_raw(old_name)) is None:
+            return False
+
+        self._write_raw(target, raw)
+        self.delete(old_name)
+        return True
+
+    def trim(self) -> int:
+        """Use negative Value for swallowed Exception"""
+        try:
+            _hist = [k for k in self.keys() if k.startswith(self.HIST_PREFIX)]
+            return sum(self.delete(k) for k in _hist[self.MAX_HISTORY :])
+        except Exception as error:
+            self._print.dip.red("Failed to Trim Cache History", f"{error}")
+            return -1
+
+    def prune(self) -> int:
+        """Drop missing paths via ScanRecord.valid(), delete empty records, and trim."""
+        pruned = 0
+        for name in self.keys(include_last=True):
+            record: ScanRecord = self[name]
+            valid: ScanRecord = record.validated(self.scan_root)
+            pruned += (removed := record.counted - valid.counted)
+            if not valid:
+                self.delete(name)
+            elif removed:
+                self._write_raw(name, valid.to_raw(self.scan_root))
+        self.trim()
+        return pruned
 
     #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
@@ -123,119 +203,48 @@ class DiskScanCache:
 
     #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
-    def __getitem__(self, name: str) -> ScanRecord:
-        """Storage view. Missing files are kept so prune can see them."""
-        if record := self._rehydrate(name, filter_exists=False):
-            return record
-        raise KeyError(name)
+    @property
+    def tag(self) -> str:
+        return f"{self.scan_root}"
 
-    def __iter__(self) -> Iterator[ScanRecord]:
-        for name in self.keys():
-            if record := self.find(name):
-                yield record
+    @property
+    def names(self) -> tuple[str, ...]:
+        return self.keys()
 
-    def __len__(self) -> int:
-        return len(self.keys())
+    @property
+    def presets(self) -> dict[str, ScanRecord]:
+        return {record.name: record for record in self}
 
-    def __contains__(self, item: object, /) -> bool:
-        _name = item.name if isinstance(item, ScanRecord) else item
-        return isinstance(_name, str) and self._raw_key(_name) in self._cache
+    @property
+    def named(self) -> dict[str, ScanRecord]:
+        return {record.name: record for record in self if record.is_named}
 
-    def find(self, name: MayNot[str] = LAST, /) -> MayNot[ScanRecord]:
-        """Reject None, apply LAST for empty string, and rehydrate record."""
-        if raw := self._read_raw(_name := name or self.LAST):
-            return ScanRecord.from_raw(raw, self.scan_root, _name)
+    @property
+    def recent(self) -> dict[str, ScanRecord]:
+        return {record.name: record for record in self if record.is_history}
 
-    def load(self, name: MayNot[str] = LAST) -> list[Path]:
-        try:
-            if record := self.find(name):
-                return list(record.paths)
-        except Exception as error:
-            self._print.dip.red(
-                f"Failed to Load '{name}' from Cache", f"{error}"
-            )
-        return []
+    @property
+    def last(self) -> MayNot[ScanRecord]:
+        return self.find(self.LAST)
 
-    def save(
-        self, paths: Iterable[Path], name: str = "", /, *, touch: bool = True
-    ):
-        _record = ScanRecord.capture(paths, self.scan_root, name)
-        if not _record:
-            return
-        _raw = _record.to_raw(self.scan_root)
-        try:
-            if touch or _record.is_last:
-                self._write_raw(self.LAST, _raw)
-            if not _record.is_last:
-                self._write_raw(_record.name, _raw)
-                if _record.is_history:
-                    # CHECK: proper error message if this fails?
-                    # IDEA: include another try/except in trim?
-                    self.trim()
-        except Exception as error:
-            self._print.dip.red(
-                f"Failed to Save '{_record}' to Cache", f"{error}"
-            )
+    @property
+    def choices(self) -> dict[str, str]:
+        return {record.name: reflect.rich(record) for record in self}
 
-    def delete(self, name: str, /) -> bool:
-        return bool(self._cache.delete(self._raw_key(name)))
-
-    def clear(self) -> int:
-        return self._cache.evict(tag=self.tag)
-
-    def trim(self) -> int | None:
-        """None for caught Exc"""
-        try:
-            history: list[str] = [
-                name
-                for name in self.keys()
-                if name.startswith(self.HIST_PREFIX)
-            ][self.MAX_HISTORY :]
-            return sum(self.delete(name) for name in history)
-        except Exception as error:
-            self._print.dip.red(f"Failed to Trim History {self}", f"{error}")
-
-    def prune(self) -> int:
-        """Drop missing paths. After this, getitem and find agree."""
-        pruned = 0
-        for name in self.keys(include_last=True):
-            current: ScanRecord = self[name]
-            kept: ScanRecord = current.drop_missing(self.scan_root)
-            if not (dropped := current.counted - kept.counted):
-                continue
-            pruned += dropped
-            if kept:
-                self._write_raw(name, kept.to_raw(self.scan_root))
-            else:
-                self.delete(name)
-        self.trim()
-        return pruned
-
-    def close(self) -> None:
-        self._cache.close()
-
-    def __enter__(self) -> Self:
-        self._print.dip.azure("Preparing", f"{self!r}")
-        return self
-
-    def __exit__(self, _type, error: BaseException | None, _tb) -> None:
-        if error:
-            self._print(error)
-        self.close()  # LATER: return True? or handle in SafeTyper?
+    #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
     def __str__(self) -> str:
+        # TASK: apply the __format__
         return f"{type(self).__name__}[{len(self)} {self.icon}]"
 
     def __repr__(self) -> str:
-        # LATER: __rich__ with better colorized name/paths
+        # TASK: apply the __format__
         return f"{f'{self}'[:-1]} | {self.scan_root}]"
 
     def joins(self) -> Iterator[ScanRecord]:
+        # TASK: apply the __format__
         yield from self
 
     def _panel_paths(self) -> Iterable[Path]:
-        """Subhook for Cli.PathTableMixin - Provide Paths to show"""
-        seen: set[Path] = set()  # LATER: probably reduce...
-        for record in self:
-            seen |= set(record.paths)
-        return sorted(seen)
+        """Subhook for Cli PathTableMixin: Provide unique Paths across presets"""
+        return sorted({path for record in self for path in record.paths})

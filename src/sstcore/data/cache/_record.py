@@ -85,10 +85,10 @@ class ScanRecord(ScanData):
             time_now,
         )
 
-    def validated(self, *, resolve: bool = False) -> Self:
+    def validated(self, local_root: Path, /) -> Self:
         """Drop Paths that cannot be found on Disk"""
         filtered: tuple[Path, ...] = tuple(
-            PathGuard.absolute(self.paths, resolve=resolve, filter_exists=True)
+            PathGuard.absolute(self.paths, root=local_root, filter_exists=True)
         )
         return self if filtered == self.paths else self._replace(paths=filtered)
 

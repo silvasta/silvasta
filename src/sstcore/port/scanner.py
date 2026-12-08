@@ -69,11 +69,6 @@ class ScanData(_ScannedTuple, _prim.TupleBase):
     """Define the General Attributes"""
 
     sep = _prim.UnitField[str](" · ")
-    # WARNING:
-    # ├╴  Invalid override of attribute `format_frame`: Override does not accept writes of type `FormatFrame | None` ty (incompatible-mutable-override) [74, 5]
-    # format_frame: ClassVar[_prim.FormatFrame] = _prim.FormatFrame.BADGE
-
-    # AI: like this it is fine:
     format_frame = _prim.FormatFrame.BADGE
 
     LAST: _typing.ClassVar[str] = "__last__"
@@ -131,6 +126,14 @@ class ScanCaching(_typing.Protocol):
         self, selected: _Paths, name: str = "", /, *, touch: bool = True
     ) -> None:
         """Save Path Selection (as next default for touch=True)"""
+
+    def find(self, name: str | None = LAST, /) -> ScanData | None:
+        """Reject None, apply LAST for empty string, and rehydrate record."""
+
+    def rename(
+        self, old_name: str, new_name: str, /, *, overwrite: bool = False
+    ) -> bool:
+        """Rename a preset or promote a history entry, preserving its timestamp."""
 
     def trim(self) -> int:
         """Delete oldest auto-saved history records exceeding MAX_HISTORY."""

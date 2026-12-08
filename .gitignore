@@ -19,3 +19,4 @@ plots
 /tap.log
 /prompt.md
 cache.db
+/._sst_scan_cache
