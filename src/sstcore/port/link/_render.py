@@ -2,38 +2,52 @@
 Render the Output with Lazy Loaded external Libraries
 
 - rich.(Console.)print: direct feedback inside active terminal session
-- loguru: when it needs to be retained for longer than just one window
+- run_loguru: when it needs to be retained for longer than just one window
 
                            DependencyLevel.sstcore.port.link[0.4.1]
 """
 
 __all__: list[str] = [
-    # LATER: check what needs to be private
-    "_loguru",
-    "_rich",
-    "_NoopPrinter",
-    "_load_printer",
+    "run_loguru",
+    "run_rich",
+    "NoopPrinter",
+    "NOOP_PRINTER",
+    "load_printer",
+    "ensure_loguru_sink",
 ]
 
 
 from functools import lru_cache
-from typing import Any
+from pathlib import Path
+from typing import Any, Unpack
 from weakref import WeakSet
 
 from .._types import _RichView
-from ..primitives import Params
-from ._define import Doc, LinkRegistry, PortPrinter, SortedDocs
+from ..primitives import Args, Kwargs, Params
+from ._define import Doc, LinkRegistry, PortPrinter, RenderTheme, SortedDocs
+
+_LOGURU_READY: bool = False
 
 
-def _loguru(*args: Any, sender: str = "", **kwargs: Any) -> None:
+def ensure_loguru_sink() -> None:
+    global _LOGURU_READY
+    if _LOGURU_READY:
+        return
     from loguru import logger
 
-    message: str = " ".join(a if isinstance(a, str) else repr(a) for a in args)
-    info: str = ", ".join(f"{k}{v}" for k, v in kwargs.items())
-    logger.opt(depth=3).debug(f"[{sender}] {message} ({info})")
+    logger.remove()
+    logger.add(sink=Path.cwd() / "tap.log", level="DEBUG")
+    _LOGURU_READY = True
 
 
-def _rich(sender: Any = None, *args: Any, **kwargs: Any) -> None:
+def run_loguru(*args: Any, sender: str = "", **kwargs: Any) -> None:
+    from loguru import logger
+
+    message = f"{f'{Args(args):bv}'} ({f'{Kwargs(kwargs):bv}'})"
+    logger.opt(depth=3).debug(f"{f'[{sender}] ' if sender else ''}{message}")
+
+
+def run_rich(sender: Any = None, *args: Any, **kwargs: Any) -> None:
     from rich import print as rprint
     from rich.markup import escape
 
@@ -41,7 +55,7 @@ def _rich(sender: Any = None, *args: Any, **kwargs: Any) -> None:
         case None:
             _sender = "..."
         case _RichView():
-            _sender = sender.__rich__()
+            _sender = sender._run_rich__()
         case _:
             _sender = escape(str(sender))
 
@@ -52,28 +66,104 @@ def _rich(sender: Any = None, *args: Any, **kwargs: Any) -> None:
         print(f"⚡{sender} │", *args, **kwargs)
 
 
-class _NoopPrinter:
-    """Zero-cost printer sink when rendering is disabled."""
-
-    def __call__(self, *args, **kwargs): ...
-    def line(self, *args, **kwargs): ...
-    def panel(self, *args, **kwargs): ...
-    def table(self, *args, **kwargs): ...
-    def show_sort_result(self, *args, **kwargs): ...
-    def overview(self, *args, **kwargs): ...
-
-
-NOOP_PRINTER: PortPrinter = _NoopPrinter()
-
-
 @lru_cache(maxsize=1)
-def _load_printer() -> PortPrinter:
+def load_printer() -> PortPrinter:
     """From here Only Printer"""
 
     from rich.console import Console
     from rich.errors import NotRenderableError
     from rich.panel import Panel
     from rich.table import Table
+
+    def _rich_panel(
+        *content: Any, title: Any = None, color: str = "cyan"
+    ) -> Panel:
+        body: str = (
+            "\n".join(_format_cell(c) for c in content)
+            if content
+            else "[dim]Empty[/]"
+        )
+        panel = Panel(
+            renderable=body,
+            title=f"[bold white]{title}[/]" if title else None,
+            title_align="right",
+            border_style=color,
+        )
+        return panel
+
+    def _rich_table(
+        target: dict,
+        /,
+        show_key_type: bool = False,
+        # TODO: DictTableType(NamedTuple) (bool,bool) or bool
+        show_value_type: bool = False,
+        color: str = "green",
+    ) -> Table:
+        """Render colorful Debug Dict, optional with Key or Value Type"""
+
+        table = Table(style=color)
+
+        table.add_column("Key", justify="left", style="green")
+        if show_key_type:
+            table.add_column("Type Key", justify="center", style="magenta")
+
+        table.add_column("Value", style="blue", justify="left")
+        if show_value_type:
+            table.add_column("Type Value", style="magenta")
+
+        for key, value in target.items():
+            row: list[str] = [
+                str(key),
+                *([type(key).__name__] if show_key_type else []),
+                str(value),
+                *([type(value).__name__] if show_value_type else []),
+            ]
+            table.add_row(*row)
+        return table
+
+    def _format_cell(val: Any) -> str:
+        """Format types, WeakSets, and Docs cleanly for Rich panels and tables."""
+        if isinstance(val, type):
+            return val.__name__
+        if isinstance(val, WeakSet):
+            return ", ".join(c.__name__ for c in val) or "∅"
+        if isinstance(val, Doc):
+            attr_suffix: str = f".{val.attr}" if val.attr else ""
+            return f"[bold]{val.source.__name__}{attr_suffix}[/]: {val.text!r}"
+        return str(val)
+
+    def _show_sort_result(
+        self,
+        docs: SortedDocs,
+        level=2,
+        stat="cyan",
+        fail="orange_red1",
+        port="purple",
+        plug="green",
+    ):
+        if level < 1:
+            return
+
+        if not docs:
+            self.panel("Nothing to print...", color="blue")
+            return
+
+        self.panel(f"[{stat}]Statistics[/] {docs!r}", title=docs, color=stat)
+
+        if level < 2:
+            return
+
+        self.panel(f"[{fail}]Failed[/]", color=fail, title=repr(docs))
+        self.panel(*docs.fail, color=fail, title=f"[{fail}]Fails[/]")
+
+        if level < 3:
+            return
+
+        self.panel(f"[{port}]PortDocs[/]", color=port, title=repr(docs))
+        self.panel(*docs.port, color=port, title=f"[{port}]Protocol[/]")
+
+        self.panel(f"[{plug}]PlugDocs[/]", color=plug, title=repr(docs))
+        self.panel(*docs.plug, color=plug, title=f"[{plug}]Implementation[/]")
 
     class MiniPrinter:
         console = Console()
@@ -89,18 +179,7 @@ def _load_printer() -> PortPrinter:
             self("\n".join(str(i) for i in target), style=color)
 
         def panel(self, *content: Any, title: Any = None, color: str = "cyan"):
-            body: str = (
-                "\n".join(_format_cell(c) for c in content)
-                if content
-                else "[dim]Empty[/]"
-            )
-            panel = Panel(
-                renderable=body,
-                title=f"[bold white]{title}[/]" if title else None,
-                title_align="right",
-                border_style=color,
-            )
-            self(panel)
+            self(_rich_panel(*content, title, color))
 
         def table(
             self,
@@ -111,63 +190,12 @@ def _load_printer() -> PortPrinter:
             color: str = "green",
         ) -> None:
             """Render colorful Debug Dict, optional with Key or Value Type"""
+            self(_rich_table(target, show_key_type, show_value_type, color))
 
-            table = Table(style=color)
-
-            table.add_column("Key", justify="left", style="green")
-            if show_key_type:
-                table.add_column("Type Key", justify="center", style="magenta")
-
-            table.add_column("Value", style="blue", justify="left")
-            if show_value_type:
-                table.add_column("Type Value", style="magenta")
-
-            for key, value in target.items():
-                row: list[str] = [
-                    str(key),
-                    *([type(key).__name__] if show_key_type else []),
-                    str(value),
-                    *([type(value).__name__] if show_value_type else []),
-                ]
-                table.add_row(*row)
-            self(table)
-
-        def show_sort_result(  # MOVE: printer?
-            self,
-            docs: SortedDocs,
-            level=2,
-            stat="cyan",
-            fail="orange_red1",
-            port="purple",
-            plug="green",
+        def show_sort_result(
+            self, docs: SortedDocs, level=2, **tkw: Unpack[RenderTheme]
         ):
-            if level < 1:
-                return
-
-            if not docs:
-                self.panel("Nothing to print...", color="blue")
-                return
-
-            self.panel(
-                f"[{stat}]Statistics[/] {docs!r}", title=docs, color=stat
-            )
-
-            if level < 2:
-                return
-
-            self.panel(f"[{fail}]Failed[/]", color=fail, title=repr(docs))
-            self.panel(*docs.fail, color=fail, title=f"[{fail}]Fails[/]")
-
-            if level < 3:
-                return
-
-            self.panel(f"[{port}]PortDocs[/]", color=port, title=repr(docs))
-            self.panel(*docs.port, color=port, title=f"[{port}]Protocol[/]")
-
-            self.panel(f"[{plug}]PlugDocs[/]", color=plug, title=repr(docs))
-            self.panel(
-                *docs.plug, color=plug, title=f"[{plug}]Implementation[/]"
-            )
+            _show_sort_result(self, docs, level, tkw)
 
         def overview(self, portlink: Any, registry: LinkRegistry, /):
             self.panel(f"{portlink}::{registry}")
@@ -177,13 +205,15 @@ def _load_printer() -> PortPrinter:
     return MiniPrinter()
 
 
-def _format_cell(val: Any) -> str:
-    """Format types, WeakSets, and Docs cleanly for Rich panels and tables."""
-    if isinstance(val, type):
-        return val.__name__
-    if isinstance(val, WeakSet):
-        return ", ".join(c.__name__ for c in val) or "∅"
-    if isinstance(val, Doc):
-        attr_suffix: str = f".{val.attr}" if val.attr else ""
-        return f"[bold]{val.source.__name__}{attr_suffix}[/]: {val.text!r}"
-    return str(val)
+class NoopPrinter:
+    """Zero-cost printer sink when rendering is disabled."""
+
+    def __call__(self, *args, **kwargs): ...
+    def line(self, *args, **kwargs): ...
+    def panel(self, *args, **kwargs): ...
+    def table(self, *args, **kwargs): ...
+    def show_sort_result(self, *args, **kwargs): ...
+    def overview(self, *args, **kwargs): ...
+
+
+NOOP_PRINTER: PortPrinter = NoopPrinter()
