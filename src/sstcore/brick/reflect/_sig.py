@@ -16,8 +16,10 @@ __all__: list[str] = [
 
 import enum as _e
 import inspect as _inspect
+import typing as _t
 from collections.abc import Callable
 from collections.abc import Callable as _Callable
+from types import UnionType as _UnionType
 from typing import Any as _Any
 
 from ...port._types import Types as _T  # noqa:N814  # noqa:N814
@@ -51,6 +53,7 @@ def _resolve_routine(call: _Callable, /, *, unwrap: bool = False) -> _Callable:
 
 
 class Binding(EnumZero):
+    # TASK: announce in Port!
     FUNC = _e.auto()
     METHOD = _e.auto()
     CLASS = _e.auto()
@@ -70,6 +73,9 @@ class Binding(EnumZero):
 
     def raw(self, target: Callable, /) -> Callable:
         return target.__func__ if self in {self.CLASS, self.STATIC} else target  # ty:ignore
+
+    def should_bind(self, bind_to_self, /) -> bool:
+        return (bind_to_self and self is not self.STATIC) or self is self.METHOD
 
 
 def find(func: _Callable, /) -> _MayNot[_inspect.Signature]:
@@ -115,3 +121,18 @@ def returns(hints: _MayNot[_T.StrDict], sig: _inspect.Signature) -> _Any:
             else returned
         )
     )
+
+
+def normalize(annotation: _Any, /) -> _Any:
+    """Normalize Generic Annotation"""
+    if isinstance(annotation, (_t.ParamSpecArgs, _t.ParamSpecKwargs)):
+        return _VOID
+    if isinstance(annotation, _t.TypeVar):
+        if annotation.__bound__ is None and not annotation.__constraints__:
+            return _VOID
+        return annotation.__bound__ or annotation
+    if isinstance(annotation, _UnionType):
+        args: tuple = tuple(normalize(a) for a in _t.get_args(annotation))
+        if _VOID in args:
+            return _VOID
+    return annotation

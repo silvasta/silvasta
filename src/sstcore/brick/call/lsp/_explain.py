@@ -9,8 +9,8 @@ __all__: list[str] = [
 ]
 
 
+from ....port.inspecting import LspViolation
 from ....port.primitives import ExplainedTuple
-from ....port.sigspect import LspViolation
 
 
 def explain_lsp_violation() -> dict[LspViolation, ExplainedTuple[LspViolation]]:

@@ -19,8 +19,8 @@ from typing import Any, Concatenate, Literal, Self, overload
 
 from ...port import attach
 from ...port.empty import MayNot
+from ...port.inspecting import LspViolation
 from ...port.link import portlink
-from ...port.sigspect import LspViolation
 from .. import reflect
 from ..call.lsp import SigSpec
 from ._decorate import CallableField, MayBind, SelfBound
