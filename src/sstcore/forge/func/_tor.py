@@ -17,8 +17,8 @@ from loguru import logger
 from ...brick.field import StrategyField
 from ...brick.reflect import clsname, funcname
 from ...port import functorial
-from ...port.event.emit import BoundLog
-from ...port.event.name import CoreEvent
+from ...port.event._emit import BoundLog
+from ...port.event._name import CoreEvent
 from ...port.inspecting import LspViolation
 from ...port.link import portlink
 from ..engine import FunctorMeta

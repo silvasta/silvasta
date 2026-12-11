@@ -16,8 +16,8 @@ from typing import Self, Unpack
 
 from ..port.config import Config
 from ..port.event import EventBus
-from ..port.event.emit import Emit
-from ..port.event.name import CoreEvent, EventName
+from ..port.event._emit import Emit
+from ..port.event._name import CoreEvent, EventName
 from ..port.link import portlink
 from ..port.printer import Print
 from ..port.system import (

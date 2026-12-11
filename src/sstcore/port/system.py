@@ -45,7 +45,7 @@ from . import config as _config
 from .config import Config as _Config
 from .event import BusRegistration as _BusRegistration
 from .event import EventBus as _EventBus
-from .event.emit import Emit as _Emit
+from .event._emit import Emit as _Emit
 from .printer import Print as _Print
 from .structures import ParamSpec as _ParamSpec
 

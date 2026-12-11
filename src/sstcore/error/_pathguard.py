@@ -20,7 +20,7 @@ from enum import StrEnum
 from typing import Any
 
 from ..brick.color.box import Colors
-from ..port._types import EventTypes as _ET  # noqa:N814
+from ..port.event import EventTypes as _ET  # noqa:N814
 from ._base import SstCoreError
 
 c = Colors()

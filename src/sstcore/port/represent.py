@@ -35,8 +35,8 @@ from ._types import _LogStringable as LogStringable
 from ._types import _RichConsolable as RichConsolable
 from ._types import _RichView as RichView
 from ._types import _Stringable as Stringable
-from .event.dto import CliDTO as _CliDTO
-from .event.dto import LogDTO as _LogDTO
+from .event._dto import CliDTO as _CliDTO
+from .event._dto import LogDTO as _LogDTO
 from .link import portlink as _portlink
 
 

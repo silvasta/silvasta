@@ -31,7 +31,7 @@ from ...forge.view import Rich, Str, view
 from ...forge.view.factory import dto_factory
 from ...port import config as _sstport
 from ...port.config import LogData, ProjectInformation
-from ...port.event.dto import CliDTO, LogDTO
+from ...port.event._dto import CliDTO, LogDTO
 from ...port.link import portlink
 from ...port.system import ConfigInput, ConfigSpec
 from ...util.log import LogParam, setup_logging

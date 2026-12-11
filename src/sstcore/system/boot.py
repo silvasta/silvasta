@@ -24,8 +24,8 @@ from typing import Protocol, Unpack
 
 from ..port.config import Config, Defaults, Names, Paths, Settings
 from ..port.event import BusRegistration, EventBus
-from ..port.event.emit import Emit, LogEmit
-from ..port.event.name import EventName
+from ..port.event._emit import Emit, LogEmit
+from ..port.event._name import EventName
 from ..port.link import portlink
 from ..port.printer import Print
 from ..port.system import (

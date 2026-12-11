@@ -19,6 +19,35 @@ from ....port.stacking import LayerMode, RunningStack, StackingLayer
 from ....port.stacking import StackTypes as _ST  # noqa: N814
 
 
+@portlink(stacking.StackingState)
+@dataclass(frozen=True)
+class StackState[T]:
+    selected: _ST.Accumulated[T] = field(
+        default_factory=lambda: defaultdict(list)
+    )
+    locked_layers: frozenset[str] = frozenset()
+    used_value_ids: frozenset[int] = frozenset()
+
+    def evolve(self, layer: str, value: Any, mode: LayerMode) -> Self:
+        new_selected: _ST.Accumulated[T] = self.selected.copy()
+        new_selected[layer] = new_selected.get(layer, []) + [value]
+
+        new_locked: set[str] = set(self.locked_layers)
+        new_used_ids: set[int] = set(self.used_value_ids)
+
+        match mode:
+            case LayerMode.SINGLE:
+                new_locked.add(layer)
+            case LayerMode.MULTI:
+                new_used_ids.add(id(value))
+
+        return type(self)(
+            selected=new_selected,
+            locked_layers=frozenset(new_locked),
+            used_value_ids=frozenset(new_used_ids),
+        )
+
+
 @portlink(RunningStack)
 class StackRunner[**In, ValueT, Out]:
     """The transient fluent object that builds state and executes."""
@@ -51,32 +80,3 @@ class StackRunner[**In, ValueT, Out]:
 
     def __call__(self, *args: In.args, **kwargs: In.kwargs) -> Out:
         return self._core.call(self.state.selected, *args, **kwargs)
-
-
-@portlink(stacking.StackingState)
-@dataclass(frozen=True)
-class StackState[T]:
-    selected: _ST.Accumulated[T] = field(
-        default_factory=lambda: defaultdict(list)
-    )
-    locked_layers: frozenset[str] = frozenset()
-    used_value_ids: frozenset[int] = frozenset()
-
-    def evolve(self, layer: str, value: Any, mode: LayerMode) -> Self:
-        new_selected: _ST.Accumulated[T] = self.selected.copy()
-        new_selected[layer] = new_selected.get(layer, []) + [value]
-
-        new_locked: set[str] = set(self.locked_layers)
-        new_used_ids: set[int] = set(self.used_value_ids)
-
-        match mode:
-            case LayerMode.SINGLE:
-                new_locked.add(layer)
-            case LayerMode.MULTI:
-                new_used_ids.add(id(value))
-
-        return type(self)(
-            selected=new_selected,
-            locked_layers=frozenset(new_locked),
-            used_value_ids=frozenset(new_used_ids),
-        )

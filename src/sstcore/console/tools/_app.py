@@ -4,13 +4,18 @@ Collect and assemble mini-tools for example app
 - transform util functions to Typer executables with Arg handling
 """
 
+__all__: list[str] = [
+    "app",
+]
+
+
 from pathlib import Path
 
 from typer import Context, Option
 
 from ...data.cache import DiskScanCache
 from ...port.config import Config, HomeSetup, Paths
-from ...port.event.dto import LogDTO
+from ...port.event._dto import LogDTO
 from ...port.filter import FilterArgs
 from ...system import System
 from ...util.filter import ProjectFilter

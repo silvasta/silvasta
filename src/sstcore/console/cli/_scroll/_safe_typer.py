@@ -163,6 +163,7 @@ class ConfigAndLogPanel(PrintOption[PathSignature]):
         printer.panel(
             path,
             header_topic=table[mode],
+            # frame_topic=table[mode],
             color=Color.BLUE,
             box=Boxes.ROUND,
             topic=table[mode],  # FIX: add topic!
@@ -186,10 +187,6 @@ def setup(config: Config):
     log_or_config_path(config.settings.file, mode="config")
 
     if log_result := fetch_log_result():
-        #
-        if log_result.print_at_setup:  # ty:ignore
-            printer(log_result)
-
         if log_result.log_to_file:
             log_or_config_path(log_result.log_file, mode="log")
 

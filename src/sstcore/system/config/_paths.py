@@ -23,7 +23,7 @@ from ...port.config import (
     Names,
     Paths,
 )
-from ...port.event.dto import CliDTO
+from ...port.event._dto import CliDTO
 from ...port.link import portlink
 from ...util.path import ModuleTypes
 from ...util.path._search import any_root

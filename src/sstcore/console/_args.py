@@ -33,8 +33,7 @@ from typing import Annotated, Any
 
 import typer
 
-from ..forge.engine import StaticFuncMeta, StaticFuncMetaData
-from ..forge.engine._static_func import LockedStaticMeta
+from ..forge.engine import LockedStaticMeta, StaticFuncMeta, StaticFuncMetaData
 from ..port.filter import FilterArgs
 from ..port.primitives import LockedClsMeta
 from ..system.config import HomeSetup

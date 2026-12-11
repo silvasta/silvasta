@@ -24,7 +24,7 @@ from ...util.filter import PathFilter
 from ...util.path.guard import PathGuard
 from ...util.scan import FolderScanner, SummaryFile
 from ..select import TreeSelectorApp, selector
-from ..tui.cache import CacheManagerApp
+from ..tui._cache import CacheManagerApp
 
 
 def folder_scanner(
@@ -71,7 +71,9 @@ def folder_scanner(
     )
     summary.write()
 
-    printer.dip.green("Summary File created!", f" Total Lines: {len(summary)}")
+    printer.dip(
+        "Summary File created!", f" Total Lines: {len(summary)}", color="green"
+    )
     printer.panel(
         output_file,
         PathGuard.relative(output_file, strict=False),

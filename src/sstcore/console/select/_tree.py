@@ -117,7 +117,6 @@ class TreeSelectorApp(App[list]):
                 lines=[f"sort_method={m}" for m in self.Sort],
                 title="TreeSelectorApp.Sort",
             )
-        logger.info(f"Using {self.sort_method.value=}")
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=True)

@@ -33,6 +33,7 @@ class DateRange:
     end: datetime | date = date(2026, 12, 31)
 
     def __post_init__(self):
+        """Validate Types and Order"""
         if type(self.start) is not type(self.end):
             raise TypeError(
                 f"start: {type(self.start)} must equal end:{type(self.end)}"

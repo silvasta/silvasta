@@ -30,7 +30,7 @@ import typing as _t
 from collections.abc import Callable as _Callable
 from enum import Enum as _Enum
 
-from .event.emit import Emit as _Emit
+from .event._emit import Emit as _Emit
 from .solid import PolicyEnum as _PolicyEnum
 
 

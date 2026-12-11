@@ -27,7 +27,7 @@ from textual.widgets import (
     Static,
 )
 
-from ...port.event.dto import LogDTO
+from ...port.event._dto import LogDTO
 
 PREDEFINED_CATCHES: dict[str, Callable[[LogDTO], bool]] = {
     # TASK: fill this and make id customizable, maybe from config
@@ -77,6 +77,7 @@ class LogMonitorApp(App):
         max_buffer: int = 5000,  # Increased for exploring history
         tail: bool = False,  # Flag to determine live tailing
     ):
+        """Install Target File and RenderFunc to prepare for LogStream"""
         super().__init__()
         self.log_file = log_file
         self.render_func = render_func

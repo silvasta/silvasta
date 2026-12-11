@@ -22,7 +22,7 @@ from ...brick.color import colorize
 from ...brick.color.box import Colors
 from ...brick.format import norm
 from ...port.color import Color
-from ...port.event.emit import BoundLog
+from ...port.event._emit import BoundLog
 from ...port.functorial import Catch, ErrorPolicy
 from ...port.represent import Richable
 from ...port.structures import ParamSpec
