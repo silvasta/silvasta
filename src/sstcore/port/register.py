@@ -135,7 +135,8 @@ class MixinRegister[S: _T.Slot](TupleRegister[_T.Mixin], _typing.Protocol):
     # TODO: check forge.compose.SLOT
 
     @property
-    def mixins(self) -> tuple[S, ...]: ...
+    def mixins(self) -> tuple[S, ...]:
+        """Provide the Stored Components ready for Mixing"""
 
 
 #  LINE: -- ongoing bisect project -- -- - -- -- - -- -- - -- -- - -- -- - -- --

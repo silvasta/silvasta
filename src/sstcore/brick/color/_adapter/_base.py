@@ -59,6 +59,7 @@ class ColorBlock(NamedTuple):
     slate_: str
     carbon: str
     black_: str
+    forest: str
 
     @property
     def names(self) -> tuple[str, ...]:

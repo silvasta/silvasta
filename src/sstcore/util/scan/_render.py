@@ -1,4 +1,4 @@
-from ...port.tree import ApiStyle, AstKind
+from ...port.tree import AstKind, _ApiStyle
 from ..tree._ast import AstOptions, AstTreeNode, AstTreeNodeG45
 
 
@@ -62,14 +62,14 @@ def render_api_compact(node: AstTreeNode, indent: int = 0) -> str:
 
 def format_api(
     root: AstTreeNodeG45,
-    style: ApiStyle = ApiStyle.COMPACT,
+    style: _ApiStyle = _ApiStyle.COMPACT,
     options: AstOptions | None = None,
 ) -> str:
     options = options or AstOptions()
     match style:
-        case ApiStyle.COMPACT:
+        case _ApiStyle.COMPACT:
             return "\n".join(_format_compact(root, options))
-        case ApiStyle.STUB:
+        case _ApiStyle.STUB:
             return "\n".join(_format_stub(root, options))
 
 

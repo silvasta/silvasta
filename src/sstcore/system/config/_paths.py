@@ -23,7 +23,7 @@ from ...port.config import (
     Names,
     Paths,
 )
-from ...port.event.dto import CliDTO
+from ...port.event._dto import CliDTO
 from ...port.link import portlink
 from ...util.path import ModuleTypes
 from ...util.path._search import any_root
@@ -84,7 +84,6 @@ class SstPaths[D: Defaults = SstDefaults, N: Names = SstNames]:
 
     def scanner_cache(self, root: Path | None = None, suffix=".db") -> Path:
         """Work around DiskCache Folder requirement..."""
-        print(f"{self.project_root=}")
         dir: Path = root or self.state_dir
         return dir / f"{self._names.scanner_cache_file}{suffix}"
 

@@ -62,6 +62,8 @@ class GridIndex(BaseEnum, zero=True, walk=True):
 class Color(GridIndex):
     """Define the Base Palette with 12 Colors"""
 
+    # NOTE: order will not stay stable
+    # TODO: 0 = NOCOLOR
     GREEN = auto()
     TEAL = auto()
     AZURE = auto()
@@ -74,6 +76,7 @@ class Color(GridIndex):
     SLATE = auto()
     CARBON = auto()
     BLACK = auto()
+    FOREST = auto()
 
 
 class Adapter(GridIndex):  # LATER: resolve with the palettes
@@ -107,12 +110,12 @@ class ColorCoordinate(NamedTuple):
     p: Palette
 
 
-class Coloring(Protocol):
+class Coloring(Protocol):  # noqa:D101
     def __call__(self, text: _Stringable, color: str, /) -> str:
         """Transform the Text into a Colored Renderable"""
 
 
-class Colorizing(Protocol):
+class Colorizing(Protocol):  # noqa:D101
     def __call__(self, text: _Stringable, /) -> str:
         """Apply Default or Bound Color to get Colored Renderable"""
 
@@ -121,9 +124,12 @@ class ColorData(Protocol):
     """Required Adapter Data Structure - ready to produce ColorSchema"""
 
     @property
-    def func(self) -> Coloring: ...
+    def func(self) -> Coloring:
+        """The Modifier/Applier of the Adapter Colors"""
+
     @property
-    def colors(self) -> tuple[str, ...]: ...
+    def colors(self) -> tuple[str, ...]:
+        """The ordered definitions of the Adapter Colors"""
 
 
 class ColorSchema(Protocol):
@@ -145,9 +151,10 @@ class ColorSchema(Protocol):
 
 
 class Painter(Protocol):
+    """Lookup the current color code and paint"""
+
     color: Color
     _paint: Colorizing
-    """Lookup the current color code and paint"""
 
     def __call__(self, text: _Stringable, /) -> str:
         """Apply the Colorizing function with lookup to ColorTable"""

@@ -6,6 +6,9 @@ Utils
 
 __all__: list[str] = [
     "UnitField",
+    "EvalField",
+    "EvalFunc",
+    "looks_like_evalfunc",
     "unpack_types",
     "get_slots",
     "iter_slot_names",
@@ -152,6 +155,35 @@ class NameView:
 #  LINE: -- Field -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
+@_typing.runtime_checkable
+class EvalFunc[Unit: Any = Any, Value: Any = Any](_typing.Protocol):
+    def __call__(self, unit: Unit, /) -> Value:
+        """Calculate the based on the Instance State"""
+
+
+def looks_like_evalfunc(func: object, /) -> _typing.TypeIs[EvalFunc]:
+    """
+    Evaluate basic Parameters to confirm EvalFunc
+
+    - Is the target callable, has len==1 and is positional only?
+    - Desired signature is only: unit = self = host = instance
+
+    """
+    if not isinstance(func, EvalFunc):
+        raise TypeError(f"Function has no __call__! {func=}")
+
+    sig: _inspect.Signature = _inspect.signature(func)
+    if (num_params := len(sig.parameters)) != 1:
+        raise TypeError(f"Only 1 Positional Param allowed! {num_params=}")
+
+    _P = _inspect.Parameter  # noqa:N806
+    param: _P = next(iter(sig.parameters.values()))
+    if param.kind not in (_P.POSITIONAL_ONLY, _P.POSITIONAL_OR_KEYWORD):
+        raise TypeError(f"Only 1 Positional Param allowed! {param.kind=}")
+
+    return True
+
+
 class UnitField[Value]:
     """Cache Data per Instance by unit.__dict__"""
 
@@ -213,7 +245,7 @@ class EvalField[Unit, Value](UnitField[Value]):
 
     def __init__(
         self,
-        default: _EvalFunc[Unit, Value],  # IDEA: Callable[...] here sent down?
+        default: EvalFunc[Unit, Value],  # IDEA: Callable[...] here sent down?
         /,
     ):
         target: Any = default  # satisfy type checker
@@ -227,34 +259,5 @@ class EvalField[Unit, Value](UnitField[Value]):
         super().__set__(unit, value)
 
     def __getitem__(self, unit: object) -> Value:
-        func: _EvalFunc = super().__getitem__(unit)
+        func: EvalFunc = super().__getitem__(unit)
         return func(unit)
-
-
-@_typing.runtime_checkable
-class _EvalFunc[Unit: Any = Any, Value: Any = Any](_typing.Protocol):
-    def __call__(self, unit: Unit, /) -> Value:
-        """Calculate the based on the Instance State"""
-
-
-def looks_like_evalfunc(func: object, /) -> _typing.TypeIs[_EvalFunc]:
-    """
-    Evaluate basic Parameters to confirm EvalFunc
-
-    - Is the target callable, has len==1 and is positional only?
-    - Desired signature is only: unit = self = host = instance
-
-    """
-    if not isinstance(func, _EvalFunc):
-        raise TypeError(f"Function has no __call__! {func=}")
-
-    sig: _inspect.Signature = _inspect.signature(func)
-    if (num_params := len(sig.parameters)) != 1:
-        raise TypeError(f"Only 1 Positional Param allowed! {num_params=}")
-
-    _P = _inspect.Parameter  # noqa:N806
-    param: _P = next(iter(sig.parameters.values()))
-    if param.kind not in (_P.POSITIONAL_ONLY, _P.POSITIONAL_OR_KEYWORD):
-        raise TypeError(f"Only 1 Positional Param allowed! {param.kind=}")
-
-    return True

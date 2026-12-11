@@ -7,13 +7,10 @@ Group TypeDefs as Classes and Merge them to Modules
                                                  DependencyLevel[0]
 """
 
-from pathlib import Path
-
 __all__: list[str] = [
     "RegistryTypes",
     "StackTypes",
     "StubTypes",
-    "EventTypes",
 ]
 
 from collections.abc import (
@@ -117,14 +114,14 @@ class Types(metaclass=_LockedClsMeta):
     type Dict[K, V] = dict[K, V]
     type StrDict[T: Any = Any] = dict[str, T]
     type Map[K, V] = Mapping[K, V]
+    type MutMap[K, V] = MutableMapping[K, V]
     type StrMap[V: Any = Any] = Mapping[str, V]
+    type MutStrMap[V: Any = Any] = MutableMapping[str, V]
     type Seq[T] = Sequence[T]
+    type StrSeq = Sequence[str]
 
     type _Intersect[T, S] = type[T & S]  # ty:ignore
     type _NoIntersect[T, S] = type[T]
-
-
-# NEXT: KeyView for (Mapping)[str,Any]??
 
 
 class RegistryTypes(metaclass=_LockedClsMeta):
@@ -186,25 +183,6 @@ class StubTypes(metaclass=_LockedClsMeta):
 class _CliSerial(Protocol):
     def __cli__(self):
         """Ignore the CliDTO_covariant return value"""
-
-
-class EventTypes(metaclass=_LockedClsMeta):
-    type Map[Value] = Mapping[str, Value]
-    type Tuple[T] = tuple[T, ...]
-    type StrDict[V = Any] = dict[str, V]
-
-    type CliSpec = _CliSerial | _RichView | str
-    type Content[Value: CliSpec | Tuple[CliSpec]] = EventTypes.Tuple[Value]
-    type Vec = Content[CliSpec]
-    type Grid = tuple[tuple[CliSpec, ...], ...]
-    type CliItem = (
-        CliSpec | _Stringable | Path | type | int | float | bool | object
-    )
-    type MatrixInput = Sequence[Sequence[CliItem]]
-    type RowsInput = Mapping[str, CliItem | Sequence[CliItem]]
-    type ColsInput = Mapping[str, Sequence[CliItem]]
-    type RecordsInput = Sequence[Mapping[str, CliItem]]
-    type KvInput = Mapping[str, CliItem]
 
 
 @runtime_checkable

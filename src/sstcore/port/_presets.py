@@ -49,6 +49,10 @@ class LinkPresets(metaclass=PresetMeta):
     REFLECT: set[str] = {"detect", "collect", "project", "redact"}
     INIT: list[str] = ["__post_init__", "__init__"]
 
+    # RENAME: config flags
+    META_FLAGS = ("log", "report", "init", "rich", "printer", "merge")
+    LINK_FLAGS = ("link", "port.link")
+
 
 class AnnotationPresets(metaclass=PresetMeta):
     """

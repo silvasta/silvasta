@@ -14,7 +14,7 @@ import copy
 from collections.abc import Callable
 from typing import Any
 
-from ...port.event.emit import LogEmit
+from ...port.event._emit import LogEmit
 from ...port.functorial import Functorial
 
 

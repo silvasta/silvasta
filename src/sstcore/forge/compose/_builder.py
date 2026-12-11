@@ -69,7 +69,7 @@ class MixinBuilder[BaseT: type]:
         self,
         cls: type,
         /,
-        prepend: bool = True,  # LATER: some nice sort
+        prepend: bool = False,  # CHECK: some nice sort
         extras: dict | None = None,
     ) -> TargeT:
         """Inject the registry's mixins into an existing cls class."""

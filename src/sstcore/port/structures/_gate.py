@@ -11,10 +11,8 @@ Govern the Behaviour of tiny helper Mappings
 __all__: list[str] = [
     "MapGate",
     "LazyMap",
+    "LazyLoadMode",
     "CacheGate",
-    "is_nullary",
-    "LoadMode",
-    "Fallback",
     "GateRaiser",
 ]
 
@@ -22,7 +20,6 @@ __all__: list[str] = [
 from collections.abc import Callable, Hashable, Iterator, KeysView, Mapping
 from contextlib import contextmanager
 from enum import Enum, auto
-from inspect import Parameter, signature
 from typing import Any, ClassVar, Literal, Self, Unpack
 from typing import Unpack as _U  # noqa: N814
 
@@ -30,10 +27,10 @@ from .. import _error as _err
 from .._types import _Stringable
 from ..empty import VOID, MayBe, MayNot
 from ..primitives import Args, Kwargs, Var
+from . import _zero as _z
 from ._loader import Loader, Loading
 
-type LoadMode = Literal["auto", "item", "table"]
-type Fallback[K, V] = Callable[[K], V] | Loader[[K], V]
+type LazyLoadMode = Literal["auto", "item", "table"]
 
 
 class MapGate[K: Hashable, V]:
@@ -169,7 +166,7 @@ class LazyMap[K: Hashable, V](MapGate[K, V]):
         *,
         source: MayNot[Loading[[], Mapping[Any, V]]] = None,
         fallback: MayNot[Loading[[K], V]] = None,
-        mode: LoadMode = "auto",
+        mode: LazyLoadMode = "auto",
         cache_fallback: bool = True,
         data: Mapping[K, V] | None = None,
         **tkw: Unpack[Loader.Input[V]],
@@ -186,7 +183,7 @@ class LazyMap[K: Hashable, V](MapGate[K, V]):
                 mode == "auto"
                 and source is None
                 and fallback is None
-                and is_nullary(_raw_fn)
+                and _z.is_nullary(_raw_fn)
             )
             if is_table and source is None:
                 source: Loader.Func = loader
@@ -196,7 +193,7 @@ class LazyMap[K: Hashable, V](MapGate[K, V]):
         self.source: Loader[[], Mapping[Any, V]] = Loader.loading(source)
         self.fallback: Loader[[K], V] = Loader.loading(item_loader, **tkw)
         self.cache_fallback: bool = cache_fallback
-        self._mode: LoadMode = mode
+        self._mode: LazyLoadMode = mode
 
     @property
     def is_loaded(self) -> bool:
@@ -232,22 +229,6 @@ class LazyMap[K: Hashable, V](MapGate[K, V]):
                 return refined
 
         return VOID
-
-
-def is_nullary(func: Callable[..., Any] | None, /) -> bool:
-    """Can this Function be called without any Arguments?"""
-    if func is None:
-        return False
-    try:
-        _params = signature(func).parameters.values()
-    except TypeError, ValueError:
-        return False
-    return not any(
-        param.kind
-        in (Parameter.POSITIONAL_ONLY, Parameter.POSITIONAL_OR_KEYWORD)
-        and param.default is Parameter.empty
-        for param in _params
-    )
 
 
 #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
@@ -405,72 +386,3 @@ class GateRaiser(metaclass=_err.RaiserMeta):
     def deco1(expected: type, actual: Any, /):  # noqa:N805
         _args = Args.absorb(expected.__name__, actual, type(actual).__name__)
         return _err.RaiserParams.create(text_args=_args)
-
-
-if __name__ == "__main__":
-    from rich import print
-    from rich.panel import Panel
-    from rich.text import Text
-
-    print("enum_member")
-    print(f"{GateRaiser.enum_member}")
-    print(f"{GateRaiser.enum_member.test_input}")
-    print(f"{GateRaiser.enum_member.assemble_test()}")
-    print()
-    print("deco1")
-    print(f"{GateRaiser.deco1}")
-    print(f"{GateRaiser.deco1.test_input}")
-    print(f"{GateRaiser.deco1.assemble_test()}")
-    print()
-
-    def _panel(text, style="cyan", /):
-        print(Panel(text, style=style))
-
-    def show(raiser_attr: Var):
-        _panel(f"{raiser_attr.name}")
-        print(f"--- {raiser_attr.value}")
-        print(f"{raiser_attr.value!r}")
-        print()
-        print("Var")
-        # for var in Kwargs.vars(raiser_attr.value):
-        #     print(f"{var}")
-        #     print()
-        #     print(f"{var=}")
-        #     print()
-        #     print(var)
-
-    def create_safe(error_attr):
-        try:
-            return error_attr.value.assemble_test()
-        except Exception as error:
-            _panel(f"CREATE FAIL: {error}", "b black on yellow")
-
-    def launch_safe(sst_error):
-        try:
-            print("Start of:", sst_error)
-            if isinstance(sst_error, BaseException):
-                _panel("RAISE", "bold white on purple3")
-                raise sst_error
-            else:
-                _panel(f"Nothing to raise: {sst_error}", "green")
-                pass
-        except Exception as error:
-            if isinstance(error, _err.SstError):
-                _panel(f"Error: {sst_error}", "red")
-                pass
-            else:
-                _panel(f"LAUNCH FAIL: {error}", "b black on yellow")
-                pass
-            print(f"{error}")
-            print(f"{error=}")
-            print(error)
-        finally:
-            print(Text(" " * 80, style="on blue", justify="full"))
-
-    # print("deco1-manual", _d1 := GateRaiser.deco1(int, "hello"))
-    # launch_safe(_d1)
-
-    for error_attr in GateRaiser:
-        show(error_attr)
-        # if sst_error := create_safe(error_attr):
-        #     launch_safe(sst_error)

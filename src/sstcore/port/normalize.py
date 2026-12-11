@@ -16,7 +16,7 @@ __all__: list[str] = [
     "NameParsing",
 ]
 
-from datetime import datetime
+# from datetime import datetime
 from pathlib import Path
 from typing import Any, Protocol, overload
 from typing import runtime_checkable as _runtime_checkable
@@ -67,18 +67,22 @@ class NamingPattern(Protocol):
 
 
 class FormatNormalize(Protocol):
-    def normalize_keys(  # LATER: remove? implementation detail
-        self, target: dict[str, str | datetime] | list[Any] | tuple[Any, ...]
-    ) -> dict[str, str]:
-        """Ensure all keys are present and stringable"""
+    """Ensure all keys are present and stringable"""
+
+    # def normalize_keys(  # LATER: remove? implementation detail
+    #     self, target: dict[str, str | datetime] | list[Any] | tuple[Any, ...]
+    # ) -> dict[str, str]:
+    #     """Ensure all keys are present and stringable"""
 
     def render(self, keys: dict | list | tuple) -> str:
         """Render normalized keywords"""
 
 
 class ExtractNormalize(Protocol):
-    def normalize_name(self, target: Path | str) -> str:  # LATER: remove?
-        """Ensure stringable name and sanitizing"""
+    """Ensure stringable name and sanitizing"""
+
+    # def normalize_name(self, target: Path | str) -> str:  # LATER: remove?
+    #     """Ensure stringable name and sanitizing"""
 
     def extract(self, name: Path | str) -> dict[str, str]:
         """Parse keywords from cleaned string"""

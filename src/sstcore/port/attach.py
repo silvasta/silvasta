@@ -30,7 +30,7 @@ import typing as _t
 from collections.abc import Callable as _Callable
 from enum import Enum as _Enum
 
-from .event.emit import Emit as _Emit
+from .event._emit import Emit as _Emit
 from .solid import PolicyEnum as _PolicyEnum
 
 
@@ -40,10 +40,8 @@ class Descriptor(_t.Protocol):
     public_name: str
     private_name: str
 
-    # def name(self, unit_or_cls: _t.Any, /) -> str:
-    #     """UnitName.attr_name"""
-
-    def __set_name__(self, owner: type, name: str) -> None: ...
+    def __set_name__(self, owner: type, name: str) -> None:
+        """Define the public/private name to store the field attribute"""
 
 
 #  LINE: -- Level 1 -- -- - -- -- - -- -- - -- -- - -- -- - -- --
@@ -56,24 +54,31 @@ class ReadDescriptor[T](Descriptor, _t.Protocol):
     def __get__(self, unit: None, owner: type) -> _t.Self: ...
     @_t.overload
     def __get__(self, unit: _t.Any, owner: type) -> T: ...
-    def __get__(
-        self, unit: _t.Any | None, owner: type | None
-    ) -> T | _t.Self: ...
-    def read(self, unit: object) -> T: ...
+    def __get__(self, unit: _t.Any | None, owner: type | None) -> T | _t.Self:
+        """Read the Field Attribute"""
+
+    def read(self, unit: object) -> T:
+        """Subhook - define the rules for attribute access"""
 
 
 class WriteDescriptor[T](Descriptor, _t.Protocol):
     """Define the Base Setter Data Descriptor"""
 
-    def __set__(self, unit: _t.Any, value: T) -> None: ...
-    def write(self, unit: object, value: T) -> None: ...
+    def __set__(self, unit: _t.Any, value: T) -> None:
+        """Write the Field Attribute"""
+
+    def write(self, unit: object, value: T) -> None:
+        """Subhook - define the rules for attribute change"""
 
 
 class DeleteDescriptor(Descriptor, _t.Protocol):
     """Define the Base Eraser Data Descriptor"""
 
-    def __delete__(self, unit: _t.Any) -> None: ...
-    def remove(self, unit: object) -> None: ...
+    def __delete__(self, unit: _t.Any) -> None:
+        """Delete the Field Attribute"""
+
+    def remove(self, unit: object) -> None:
+        """Subhook - define the rules for attribute deletion"""
 
 
 class DecoDescriptor[**In, Out](Descriptor, _t.Protocol):
@@ -95,28 +100,33 @@ class DecoDescriptor[**In, Out](Descriptor, _t.Protocol):
 
 
 class ValidDescriptor[T](WriteDescriptor[T], _t.Protocol):
+    """Confirm the Value while attaching"""
+
     def validate(self, unit: object, value: T, /) -> T:
-        """Confirm the Value while attaching"""
+        """Subhook for Validation"""
 
 
 class TypedDescriptor[T](ValidDescriptor[T], _t.Protocol):
+    """Confirm the Type while attaching"""
+
     def __init__(self, types: type[T] | tuple[type, ...]) -> T:
-        """Confirm the Type while attaching"""
+        """Accept the allowed Type"""
 
 
 class LazyDescriptor[T](Descriptor, _t.Protocol):
+    """Prepare Attribute for load on first call"""
+
     def __init__(self, loader: FieldLoader) -> None:
-        """Prepare Attribute for load on first call"""
+        """Accept the Loader"""
 
     loader: FieldLoader
 
 
-class FieldLoader[T](_Callable, _t.Protocol):  # MOVE: generalize?
-    # REMOVE:
-    # REMOVE:
-    # REMOVE:
+class FieldLoader[T](_Callable, _t.Protocol):  # TODO: resolve by Loader
+    """Prepare the Attribute"""
+
     def __call__(self, _: _t.Any, /) -> T:
-        """Execute with exactly the attached Instance as Input"""
+        """Accept the Instance of the Field"""
 
 
 class PolicyDescriptor[EnumT: _PolicyEnum](
@@ -159,15 +169,19 @@ class MorphingDescriptor[**In, Out](CallingDescriptor[In, Out], _t.Protocol):
 
 
 class EventDescriptor[T](_t.Protocol):
+    """Listen to all Channels and Message to EventBus"""
+
     emit: _Emit
 
     def __init__(self, func: _Emit) -> None:
-        """Listen to all Channels and Message to EventBus"""
+        """Accept the Emitting Function"""
 
 
 class ConfigDescriptor[DataT](_t.Protocol):
+    """Modify Configuration and change Behaviour"""
+
     def update(self, **config: DataT) -> _t.Any:
-        """Modify Configuration and change Behaviour"""
+        """Accept the Configuration"""
 
     config: DataT  # NOTE: check _ExampleConfig in brick.field
 
