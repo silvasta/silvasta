@@ -1,3 +1,9 @@
+"""
+Test the DtoFactory and DtoRenderHub
+
+...
+"""
+
 from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.table import Table
@@ -35,7 +41,7 @@ def test_dto_factory_table_builders():
     assert isinstance(t_matrix, TableViewDTO)
     assert t_matrix.content == (("a", "b"), ("c", "d"))
 
-    t_kv = dto_factory.table.kv({"host": "localhost", "port": 8080})
+    t_kv = dto_factory.table.map({"host": "localhost", "port": 8080})
     assert t_kv.col_names == ("Key", "Value")
     assert t_kv.content == (("host", "localhost"), ("port", 8080))
 
@@ -61,5 +67,5 @@ def test_dto_render_hub_dispatch():
     md_render = hub(dto_factory.md("# Title"))
     assert isinstance(md_render, Markdown)
 
-    table_render = hub(dto_factory.table.kv({"a": "b"}))
+    table_render = hub(dto_factory.table.map({"a": "b"}))
     assert isinstance(table_render, Table)

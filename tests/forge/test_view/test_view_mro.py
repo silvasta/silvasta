@@ -1,3 +1,9 @@
+"""
+Test how Views perform applied by Decorator on MROs
+
+...
+"""
+
 from sstcore.forge.view import (
     Cli,
     Log,

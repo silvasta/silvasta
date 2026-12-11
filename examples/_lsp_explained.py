@@ -4,7 +4,9 @@ Run Flags on ExplainedTuple
 -
 """
 
-from sstcore.port.sigspect import LspViolation
+# NEXT: combine with ._sigspecting
+
+from sstcore.port.inspecting import LspViolation
 
 flag = LspViolation.POS_ONLY_RENAMED
 print(f"{flag}")

@@ -1,6 +1,6 @@
 from enum import Enum, auto
 
-from sstcore.port.structures import EnumField, SstEnumMeta
+from sstcore.port.solid import EnumField, SstEnumMeta
 
 
 class SstEnum(Enum, metaclass=SstEnumMeta):

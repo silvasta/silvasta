@@ -1,7 +1,13 @@
+"""
+Test how Single Views perform
+
+...
+"""
+
 from pathlib import Path
 
 from sstcore.forge.view import Cli, Log, Repr, Rich, Str, view
-from sstcore.port.event.dto import (
+from sstcore.port.event._dto import (
     LineDTO,
     LogDTO,
     MarkdownDTO,
@@ -42,7 +48,6 @@ def test_single_cli_markdown():
 def test_single_cli_paths(tmp_path: Path):
     @view(Cli.PATHS)
     class PathHolder:
-        @property
         def _panel_paths(self) -> list[Path]:
             return [tmp_path]
 

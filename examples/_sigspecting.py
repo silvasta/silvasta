@@ -5,10 +5,12 @@ Run with:
     python examples/demo_sigspec_lsp.py
 """
 
+# NEXT: combine with ._lsp_explained
+
 from typing import Any
 
 from sstcore.brick.call.lsp import SigSpec
-from sstcore.port.sigspect import LspViolation
+from sstcore.port.inspecting import LspViolation
 
 
 def main():

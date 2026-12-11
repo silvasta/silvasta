@@ -14,8 +14,8 @@ from dataclasses import dataclass
 import fire
 from pydantic import BaseModel
 
-from sstcore.port.event.dto import LogDTO
-from sstcore.port.event.name import EventName
+from sstcore.port.event._dto import LogDTO
+from sstcore.port.event._name import EventName
 from sstcore.system import System
 from sstcore.system.config import ConfigManager
 from sstcore.system.event import Bus

@@ -32,7 +32,7 @@ def process_list(
         printer.warn("Action cancelled by user.")
         raise typer.Exit()
 
-    printer.lines.len("Select", lines=selected_items, style="success")
+    printer.line.len("Select", lines=selected_items, style="success")
 
 
 if __name__ == "__main__":
