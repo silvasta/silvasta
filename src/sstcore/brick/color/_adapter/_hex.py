@@ -49,4 +49,5 @@ HEX = ColorBlock(
     "#b5b5b5",
     "#4a4a4a",
     "#1c1c1c",
+    forest="#209585",  # TODO:
 )

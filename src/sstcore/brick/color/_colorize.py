@@ -33,23 +33,26 @@ colors = Colors()  # CHECK: how to handle/inject?
 _ = castarg
 
 
-# @castarg
+# TODO: @castarg
 def modules(
     target: Any,
     /,
     project_color: ColorArg = "white",
     # project_color: ColorArg = "azure",
     # project_color: ColorArg = "purple",
+    # project_color: ColorArg = "orange",
+    #
     module_color: ColorArg = "azure",
     # module_color: ColorArg = "purple",
     # module_color: ColorArg = "white",
     # module_color: ColorArg = "green",
-    # LATER: qual_color, [0]-->target[-1]
     # target_color: ColorArg = "orange",
-    target_color: ColorArg = "purple",
+    # target_color: ColorArg = "purple",
+    target_color: ColorArg = "forest",
     # target_color: ColorArg = "green",
     # target_color: ColorArg = "white",
 ) -> str:
+    # TASK: qualified target color, like: ClassColor, func_color, Cls.attr
     """
     Colorize modules paths down to Object definition and up to Root
 
