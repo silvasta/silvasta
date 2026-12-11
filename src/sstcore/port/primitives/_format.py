@@ -678,7 +678,7 @@ class FormatSpec(str):
         """Is Any of the given flag chars or combinations Active?"""
         return any(flag in self for flag in flag_queries)
 
-    def join_sep(self, default: str = ", ") -> str:
+    def join_sep(self, default: str = ", ", /) -> str:
         """Resolve Item Separator: ';sep' >  multiline > default"""
         return (
             self.sep

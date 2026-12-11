@@ -16,8 +16,6 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 
-from loguru import logger
-
 from ....brick.call import castarg
 from .._pathcast import PathTypes as _PT  # noqa:N814
 
@@ -29,13 +27,13 @@ def unique_candidate(
     """PathGuard.unique implementation logic: Increment until Path is unique"""
 
     if not path.exists():
-        _document_unique_path(path, ensure_parent)
+        if not path.parent.exists():
+            if ensure_parent:
+                path.parent.mkdir(parents=True, exist_ok=True)
         return path
 
     for candidate in iter_unique_candidates(path, include_base=True):
         if not candidate.exists():
-            if candidate != path:
-                logger.info(f"Incremented: {candidate.name}")
             return candidate
 
     raise RuntimeError("Unreachable: infinite generator finished")
@@ -69,15 +67,6 @@ def _unique_pattern(stem: str, counter: int, suffixes: str) -> str:
     # TODO: connect with brick.parse.name
     """The Incremental Schema"""
     return f"{stem}_{counter}{suffixes}"
-
-
-def _document_unique_path(path: Path, ensure_parent: bool) -> None:
-    if not path.parent.exists():
-        if ensure_parent:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            logger.debug("path already unique, parent ensured!")
-        else:
-            logger.info(f"Path unique but without directory! {path=}")
 
 
 @castarg

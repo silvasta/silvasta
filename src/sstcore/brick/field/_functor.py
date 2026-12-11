@@ -9,7 +9,8 @@ __all__: list[str] = [
     "SinkField",
 ]
 
-from typing import Any, get_protocol_members
+from collections.abc import Callable
+from typing import Any
 
 from ...port.attach import ReadDescriptor
 from ...port.event._dto import EventDTO
@@ -46,52 +47,50 @@ class FunctorField[F: MountableFunctor](ReadField[F], ReadOnlyField):
 
 
 class _SinkProxy:
-    def __init__(self, producer, sink, methods: frozenset[str]) -> None:
-        self._producer = producer
-        self._sink = sink
-        self._methods = methods
-        self.__wrapped__ = producer
+    def __init__(self, producer: Any, sink: Callable[[Any], Any]) -> None:
+        self._producer: Any = producer
+        self._sink: Any = sink
+        self.__wrapped__: Any = producer
 
-    def __call__(self, *args, **kwargs):
-        result = self._producer(*args, **kwargs)
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        result: Any = self._producer(*args, **kwargs)
         if isinstance(result, EventDTO):
-            self._sink(result)  # PrinterCore, once
+            self._sink(result)
         return result
 
-    def __getattr__(self, name: str):
-        if name not in self._methods:
-            raise AttributeError(
-                f"{self._producer!r} has no preset method {name!r}"
-            )
-        attr = getattr(self._producer, name)
-        if not callable(attr):
-            return attr
-        return _SinkProxy(attr, self._sink, frozenset())
+    def __getattr__(self, name: str) -> Any:
+        if name.startswith("_"):
+            raise AttributeError(name)
+        attr: Any = getattr(self._producer, name)
+        return _SinkProxy(attr, self._sink) if callable(attr) else attr
 
 
 @portlink(ReadDescriptor)
 class SinkField[P](ReadField[P], ReadOnlyField):
-    def __init__(
-        self, protocol: type[P], /, *, target: str = "", source: str = "dto"
-    ):
-        self._target = target
-        self._source = source
-        self._methods = frozenset(
-            n for n in get_protocol_members(protocol) if n != "__call__"
-        )
+    def __init__(self, _: type[P], /, *, target: str = "", source: str = "dto"):
+        self._target: str = target
+        self._source: str = source
         super().__init__(frozen=True)
 
-    def read(self, unit):
-        if self._has_val(unit):
-            return self._get_val(unit)
-        source = getattr(unit, self._source)
-        name = self._target or self.public_name
-        try:
-            producer = getattr(source, name)
-        except AttributeError:
-            raise AttributeError(
-                f"{self} is a printer preset, not {type(source).__name__}.{name}"
-            ) from None
-        proxy = _SinkProxy(producer, sink=unit, methods=self._methods)
-        self._set_val(unit, proxy)
-        return proxy
+    def read(self, unit: Any) -> P:
+        if not self._has_val(unit):
+            attr_name: str = self._target or self.public_name
+            try:
+                origin: Any = getattr(unit, self._source)
+            except AttributeError as exc:
+                raise AttributeError(
+                    f"{type(unit).__name__} has no source '{self._source}' "
+                    f"for SinkField.{self.public_name}"
+                ) from exc
+            try:
+                producer: Any = getattr(origin, attr_name)
+            except AttributeError as exc:
+                raise AttributeError(
+                    f"{type(origin).__name__} has no producer '{attr_name}' "
+                    f"(SinkField.{self.public_name}; "
+                    f"presets need FunctorField, not SinkField)"
+                ) from exc
+            proxy: Any = _SinkProxy(producer, sink=unit)
+            self._set_val(unit, proxy)
+            return proxy
+        return self._get_val(unit)

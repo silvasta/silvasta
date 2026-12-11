@@ -75,12 +75,13 @@ class DtoVisualizer[DTO: _dto.EventDTO = _dto.EventDTO](
             case _:
                 return str(target)
 
-    def _paint(self, target: Color | object, /, default=Color.AZURE):
+    def _paint(self, target, /, default: Color = Color.AZURE):
         """Provide corresponding Painer of target or target.color"""
         return self.colors.paint(
             target
             if isinstance(target, Color)
-            else getattr(target, "color", default)
+            # FIX:
+            else Color.resolve(getattr(target, "color", default), default)
         )
 
     def build_panel(

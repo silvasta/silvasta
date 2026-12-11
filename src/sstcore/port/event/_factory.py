@@ -101,6 +101,16 @@ class EventSigs(metaclass=LockedClsMeta):
             self, title: str, /, *content, **tkw: _U[_EP.Status]
         ) -> PanelDTO: ...
 
+    class _Dip(Protocol):
+        def __call__(
+            self,
+            head: str,
+            text: str,
+            /,
+            *content,
+            **tkw: _U[_EP.Status],
+        ) -> PanelDTO: ...
+
     class Dip(Protocol):
         def __call__(
             self,
@@ -111,6 +121,17 @@ class EventSigs(metaclass=LockedClsMeta):
             color: ColorArg = ...,
             **tkw: _U[_EP.Status],
         ) -> PanelDTO: ...
+
+        @property
+        def azure(self) -> EventSigs._Dip: ...
+        @property
+        def green(self) -> EventSigs._Dip: ...
+        @property
+        def yellow(self) -> EventSigs._Dip: ...
+        @property
+        def red(self) -> EventSigs._Dip: ...
+        @property
+        def purple(self) -> EventSigs._Dip: ...
 
 
 class EventBaseFactory(Protocol):

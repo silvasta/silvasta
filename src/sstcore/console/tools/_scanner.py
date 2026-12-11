@@ -44,12 +44,7 @@ def folder_scanner(
     with cache:
         if manage_cache:
             _chosen = CacheManagerApp(cache=cache, scan_root=scan_root).run()
-            # NEXT:
-            # NEXT:
-            # NEXT:
-            if not _chosen:
-                return  # user pressed 'q' after editing; context manager saves changes
-            preset: str = _chosen  # user pressed Enter -> jump straight into TreeSelectorApp
+            preset: str = _chosen or ""
 
         selector = TreeSelectorApp(
             sst_tree=FolderScanner(scan_root, filter).tree(),
@@ -60,25 +55,22 @@ def folder_scanner(
             printer.warn("No files selected...")
             raise typer.Exit()
 
-        printer.line.len("Selected Files", selected_files, color=Color.PURPLE)
+        relatives: list[Path] = PathGuard.relative(selected_files, strict=False)
+        printer.line.len("Selected Files", relatives, color=Color.PURPLE)
         new_preset_name: str = input("New Preset Name (Enter to confirm): ")
         cache.save(selected_files, new_preset_name)  # LATER: make this Panel?
-        printer(cache)
-        printer(cache.names)
 
     summary: SummaryFile = SummaryFile.scan(
         output_file, selected_files, local_root=scan_root, scan_mode=scan_mode
     )
     summary.write()
 
-    printer.dip(
-        "Summary File created!", f" Total Lines: {len(summary)}", color="green"
-    )
+    printer.dip.green("Summary File created!", f" Total Lines: {len(summary)}")
     printer.panel(
         output_file,
         PathGuard.relative(output_file, strict=False),
         color=Color.BLUE,
-        # topic="Results",# TASK: fix the DTO input, topic/title/color specific
+        topic="Results",
     )
     printer.line(f"nvim {output_file}", color=Color.BLUE)
 

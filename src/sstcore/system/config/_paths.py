@@ -84,7 +84,6 @@ class SstPaths[D: Defaults = SstDefaults, N: Names = SstNames]:
 
     def scanner_cache(self, root: Path | None = None, suffix=".db") -> Path:
         """Work around DiskCache Folder requirement..."""
-        print(f"{self.project_root=}")
         dir: Path = root or self.state_dir
         return dir / f"{self._names.scanner_cache_file}{suffix}"
 
