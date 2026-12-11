@@ -14,7 +14,7 @@ __all__: list[str] = [
 from typing import Any
 
 from ....brick.reflect import scan
-from ....port.event.dto import LogDTO
+from ....port.event._dto import LogDTO
 
 
 class LogDataMixin:

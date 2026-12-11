@@ -117,5 +117,3 @@ if __name__ == "__main__":
     # NOTE: use: export SST_DEBUG=__main__
     # (color still missing...)
     print(f"{tap.watches(PathGuard)=}")
-    print(f"{tap.spec.channels=}")
-    print(f"{tap.spec.channels.key(PathGuard)}")

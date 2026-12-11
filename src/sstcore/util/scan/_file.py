@@ -17,7 +17,7 @@ from pathlib import Path
 from loguru import logger
 
 from ...port.scanner import FileScanning, ScanMode
-from ...port.tree import ApiStyle, ScanModeG45
+from ...port.tree import _ApiStyle, _ScanModeG45
 from ..path.guard import PathGuard
 from ..tree._ast import AstOptions
 from ._folder import FolderScanner
@@ -79,9 +79,9 @@ class FileScanner:
 class G45FileScanner:
     files: list[Path]
     local_root: Path
-    scan_mode: ScanModeG45 = ScanModeG45.Zero
+    scan_mode: _ScanModeG45 = _ScanModeG45.Zero
     ast_options: AstOptions = field(default_factory=AstOptions)
-    api_style: ApiStyle = ApiStyle.COMPACT
+    api_style: _ApiStyle = _ApiStyle.COMPACT
 
     def split_files(self):
         pass
@@ -100,9 +100,9 @@ class G45FileScanner:
     #
     # def _extractor(self) -> FileExtractor:
     #     match self.scan_mode:
-    #         case ScanModeG45.Zero:
+    #         case _ScanModeG45.Zero:
     #             return raw_content_extractor
-    #         case ScanModeG45.API:
+    #         case _ScanModeG45.API:
     #             return AstExtractor(self.ast_options, self.api_style)
     #
     # def ast_forest(self) -> list[AstTreeNode]:
@@ -122,7 +122,7 @@ class AstScanner:
 
     folder: FolderScanner
     options: AstOptions = field(default_factory=AstOptions)
-    style: ApiStyle = ApiStyle.COMPACT
+    style: _ApiStyle = _ApiStyle.COMPACT
 
     def files(self) -> list[Path]:
         return self.folder.get_files()
@@ -155,7 +155,7 @@ class AstScanner:
 # def scan(
 #     root: Path,
 #     mode: ScanMode = ScanMode.AST,
-#     api_style: ApiStyle = ApiStyle.COMPACT,
+#     api_style: _ApiStyle = _ApiStyle.COMPACT,
 #     public_only: bool = True,
 #     include_docs: bool = True,
 #     max_depth: int = 2,

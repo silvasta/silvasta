@@ -9,7 +9,7 @@ Visualize the Log DTO for different Levels of Inspection
 from rich.text import Text
 from rich.tree import Tree
 
-from ....port.event.dto import LogDTO
+from ....port.event._dto import LogDTO
 from ....util.parse._match import LogMatcher
 
 # INFO: probably drop LogViewDTO, LogDTO.metainfo might be better

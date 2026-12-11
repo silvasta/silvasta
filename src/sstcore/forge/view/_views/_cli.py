@@ -27,7 +27,7 @@ from ....brick.color import colorize
 from ....brick.color.box import Colors
 from ....brick.format import norm
 from ....port.color import Color
-from ....port.event.dto import LineDTO, MarkdownDTO, PanelDTO, TableDTO
+from ....port.event._dto import LineDTO, MarkdownDTO, PanelDTO, TableDTO
 from ..factory import TableViewDTO
 from ..factory import dto_factory as _factory
 

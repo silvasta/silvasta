@@ -33,8 +33,6 @@ FILTER: str = "_filter"  # LATER: setup proper fields
 
 @portlink(ScanRegister)
 class FileScanMixin[FileT: File, K: Hashable = Path](_ScanBase[FileT, K]):
-    """Setup scanner, load directories and build tree"""
-
     @property
     def scanner(self) -> FolderScanning:
         if SCANNER not in self.__dict__:
@@ -83,13 +81,11 @@ class FileScanMixin[FileT: File, K: Hashable = Path](_ScanBase[FileT, K]):
 
     @classmethod
     def sprout_at(cls, scan_root: Path) -> Self:
-        """Establish Registry at target dir and create with all files scanned"""
         registry: Self = cls(root_dir=scan_root)  # ty:ignore
         registry.attach_local_files()
         return registry
 
     def attach_local_files(self, *, clear: bool = False) -> list[FileT]:
-        """Scan nested root dir and attach new files, delete all with clear"""
         if clear:
             removed: list[FileT] = self.clear()
             logger.debug(f"Deleted {len(removed)} files")

@@ -19,8 +19,8 @@ from ...brick.reflect import clsname, funcname
 from ...port import functorial
 from ...port.event.emit import BoundLog
 from ...port.event.name import CoreEvent
+from ...port.inspecting import LspViolation
 from ...port.link import portlink
-from ...port.sigspect import LspViolation
 from ..engine import FunctorMeta
 from ._zero import FunctorInput, FunctorMetaInput, FunctorSpec, FunctorView
 

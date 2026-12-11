@@ -14,7 +14,7 @@ from typing import Any
 from ...brick.reflect import objname
 from ...brick.vault import FuncVault, ListVault
 from ...port.event import Event
-from ...port.event.name import EventPattern
+from ...port.event._name import EventPattern
 from ...port.link import portlink
 from ...port.register import FuncRegister, ListRegister
 from ._handler import EventHandler

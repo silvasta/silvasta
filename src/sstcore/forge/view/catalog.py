@@ -31,6 +31,8 @@ from . import _views
 
 
 class Cli(_solid.MixinCatalog):
+    """Govern the Default __cli__ Mixins"""
+
     LINE = _enum.auto()
     PANEL = _enum.auto()
     TABLE = _enum.auto()
@@ -43,6 +45,7 @@ class Cli(_solid.MixinCatalog):
 
     @property
     def mixin(self) -> type[_represent.CliSerializable]:
+        """Assign the enumerated Selection"""
         match self:
             case self.LINE:
                 return _views.cli.LineMixin
@@ -75,6 +78,8 @@ class Cli(_solid.MixinCatalog):
 
 
 class Str(_solid.MixinCatalog):
+    """Govern the Default __str__ Mixins"""
+
     SHORT = _enum.auto()
     NAME = _enum.auto()
     MODULE = _enum.auto()
@@ -87,6 +92,7 @@ class Str(_solid.MixinCatalog):
 
     @property
     def mixin(self) -> type[_represent.Stringable]:
+        """Assign the enumerated Selection"""
         match self:
             case self.SHORT:
                 return _views.string.SimpleNameMixin
@@ -104,6 +110,8 @@ class Str(_solid.MixinCatalog):
 
 
 class Rich(_solid.MixinCatalog):
+    """Govern the Default __rich__ Mixins"""
+
     SHORT = _enum.auto()
     NAME = _enum.auto()
     MODULE = _enum.auto()
@@ -111,6 +119,7 @@ class Rich(_solid.MixinCatalog):
 
     @property
     def mixin(self) -> type[_represent.RichView]:
+        """Assign the enumerated Selection"""
         match self:
             case self.SHORT:
                 return _views.rich.SimpleRichNameMixin
@@ -128,6 +137,8 @@ class Rich(_solid.MixinCatalog):
 
 
 class Repr(_solid.MixinCatalog):
+    """Govern the Default __repr__ Mixins"""
+
     BOX = _enum.auto()
     DATA = _enum.auto()
     DEBUG = _enum.auto()
@@ -135,6 +146,7 @@ class Repr(_solid.MixinCatalog):
 
     @property
     def mixin(self) -> type[_represent.LogStringable]:
+        """Assign the enumerated Selection"""
         match self:
             case self.BOX:
                 return _views.repr.ReprMixin
@@ -151,12 +163,15 @@ class Repr(_solid.MixinCatalog):
 
 
 class Log(_solid.MixinCatalog):
+    """Govern the Default __log__ Mixins"""
+
     DATA = _enum.auto()
     DEBUG = _enum.auto()
     OFF = _enum.auto()
 
     @property
     def mixin(self) -> type[_represent.LogSerializable]:
+        """Assign the enumerated Selection"""
         match self:
             case self.DATA:
                 return _views.log.LogDataMixin

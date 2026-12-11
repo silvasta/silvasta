@@ -10,7 +10,7 @@ from typing import overload
 from rich.console import Console
 from rich.padding import Padding
 
-from ...port.event.dto import CliDTO, EventDTO, LogDTO
+from ...port.event._dto import CliDTO, EventDTO, LogDTO
 from ...port.link import portlink
 from ...port.printer import Print, PrintMode
 from ...port.represent import CliSerializable, LogSerializable, Richable
@@ -28,10 +28,9 @@ class PrinterCore(PrinterLayouts):
     @overload
     def __call__[DTO: EventDTO](self, target: DTO, /, **kwargs) -> DTO: ...
     @overload
-    def __call__(
-        self, target: object, /, *more: object, **kwargs
-    ) -> EventDTO: ...
+    def __call__(self, target, /, *more, **kwargs) -> EventDTO: ...
 
+    @portlink.tap.watch
     def __call__(self, target, /, *more, **kwargs) -> EventDTO:
         # LATER: upgrade the __call__ for multiple targets, *more
         """Single entry point for printing logic"""

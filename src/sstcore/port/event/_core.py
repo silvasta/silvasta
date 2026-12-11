@@ -1,7 +1,7 @@
 """
 Define the Structure of the Event Spec and Pipeline
 
-                              DependencyLevel.sstcore.port.event[1]
+                          DependencyLevel.sstcore.port.event[0.7:1]
 """
 
 __all__: list[str] = [
@@ -15,7 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol, Self
 
-from .name import EventName, EventPattern
+from ._name import EventName, EventPattern
 
 
 @dataclass(frozen=True)

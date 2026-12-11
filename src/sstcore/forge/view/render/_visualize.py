@@ -32,21 +32,20 @@ from ....brick.color.box import Colors
 from ....forge.func import SafeFunctor
 from ....port import functorial
 from ....port.color import Color
+from ....port.event import EventTypes, _dto
 from ....port.event import _param as _p
-from ....port.event import dto
-from ....port.event.dto import DtoNames
 from ....port.link import portlink
 from ....port.represent import PydanticModel, Richable, RichConsolable, RichView
 from ._log import render_log
 
 
 @portlink(functorial.MountableFunctor)
-class DtoVisualizer[DTO: dto.EventDTO = dto.EventDTO](
+class DtoVisualizer[DTO: _dto.EventDTO = _dto.EventDTO](
     SafeFunctor[[DTO], Richable]
 ):
     """Visualize the DTO - handle variations"""
 
-    dto_name: DtoNames
+    dto_name: EventTypes.DtoNames
 
     def __init__(self, colors: Colors, **kwargs: Any) -> None:
         """Use Colors (ColorBox implementation) Inside"""
@@ -89,11 +88,12 @@ class DtoVisualizer[DTO: dto.EventDTO = dto.EventDTO](
     ) -> Panel:
         """Wrap any renderable in a FrameSpec-configured Rich Panel."""
         topic: str | None = (
+            # NEXT: check topic loss
             self.colors(frame.topic, frame.topic_color)  #
             if frame.topic
             else None
         )
-        _content = (  # TASK: better application of this!
+        _content = (  # TASK: LATER: better application of this!
             f"[bold white]{content}[/]"
             if isinstance(content := self.normalize(content), str)
             else content
@@ -106,7 +106,7 @@ class DtoVisualizer[DTO: dto.EventDTO = dto.EventDTO](
             border_style=self._paint(color),
             # LATER: padding=dto.padding,
             # LATER: expand=dto.expand,
-            box=frame.box.get(),
+            box=frame.box.option,
         )
 
     def apply_header(
@@ -127,19 +127,19 @@ class DtoVisualizer[DTO: dto.EventDTO = dto.EventDTO](
 #  LINE: -- Log and Cli Base -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class LogDtoVisualizer(DtoVisualizer[dto.LogDTO]):
+class LogDtoVisualizer(DtoVisualizer[_dto.LogDTO]):
     dto_name = "log"
 
     def __call__(
-        self, target: dto.LogDTO, /, index: Literal[0, 1, 2] = 0
+        self, target: _dto.LogDTO, /, index: Literal[0, 1, 2] = 0
     ) -> Richable:
         return render_log(target, select=index)
 
 
-class CliDtoVisualizer(DtoVisualizer[dto.CliDTO]):
+class CliDtoVisualizer(DtoVisualizer[_dto.CliDTO]):
     dto_name = "cli"
 
-    def __call__(self, target: dto.CliDTO, /) -> Richable:
+    def __call__(self, target: _dto.CliDTO, /) -> Richable:
         renderable: Richable = self.normalize(target.content)
 
         if not hasattr(target, "color"):
@@ -155,10 +155,10 @@ class CliDtoVisualizer(DtoVisualizer[dto.CliDTO]):
 #  LINE: -- Cli Specifications -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class PanelDtoVisualizer(DtoVisualizer[dto.PanelDTO]):
+class PanelDtoVisualizer(DtoVisualizer[_dto.PanelDTO]):
     dto_name = "panel"
 
-    def __call__(self, target: dto.PanelDTO, /) -> Richable:
+    def __call__(self, target: _dto.PanelDTO, /) -> Richable:
         body: Panel = self.build_panel(
             target.content,
             target.frame,
@@ -167,10 +167,10 @@ class PanelDtoVisualizer(DtoVisualizer[dto.PanelDTO]):
         return self.apply_header(body, target.header, target.color)
 
 
-class LineDtoVisualizer(DtoVisualizer[dto.LineDTO]):
+class LineDtoVisualizer(DtoVisualizer[_dto.LineDTO]):
     dto_name = "line"
 
-    def __call__(self, target: dto.LineDTO, /) -> Richable:
+    def __call__(self, target: _dto.LineDTO, /) -> Richable:
         if not target.content:
             bg_style = f"on {self._paint(target)}"
             body: Richable = Text(" ", style=bg_style, justify="full")
@@ -184,20 +184,20 @@ class LineDtoVisualizer(DtoVisualizer[dto.LineDTO]):
         return self.apply_header(body, target.header, target.color)
 
 
-class MarkdownDtoVisualizer(DtoVisualizer[dto.MarkdownDTO]):
+class MarkdownDtoVisualizer(DtoVisualizer[_dto.MarkdownDTO]):
     dto_name = "markdown"
 
-    def __call__(self, target: dto.MarkdownDTO, /) -> Richable:
+    def __call__(self, target: _dto.MarkdownDTO, /) -> Richable:
         content = Markdown(str(target.content))
         if target.frame.topic:
             return self.build_panel(content, target.frame, target.color)
         return content
 
 
-class TableDtoVisualizer(DtoVisualizer[dto.TableDTO]):
+class TableDtoVisualizer(DtoVisualizer[_dto.TableDTO]):
     dto_name = "table"
 
-    def __call__(self, target: dto.TableDTO, /) -> Richable:
+    def __call__(self, target: _dto.TableDTO, /) -> Richable:
         topic: str | None = (
             self.colors(target.frame.topic, target.frame.topic_color)
             if target.frame.topic
@@ -207,7 +207,7 @@ class TableDtoVisualizer(DtoVisualizer[dto.TableDTO]):
         table = Table(
             title=topic,
             border_style=self._paint(target),
-            box=target.frame.box.get(),
+            box=target.frame.box.option,
             expand=True,
             show_header=has_headers,
         )

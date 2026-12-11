@@ -24,7 +24,7 @@ from ...brick.field import StrategyField
 from ...forge.func import SafeFunctor
 from ...forge.func._safe import SafeFunctorInput
 from ...port.event import Event, EventHandling
-from ...port.event.name import EventPattern
+from ...port.event._name import EventPattern
 from ...port.functorial import ErrorPolicy
 from ...port.link import portlink
 from ...util.log import handle_log_event

@@ -47,7 +47,12 @@ class DiskScanCache:
         self._cache = diskcache.Cache(directory=cache_dir)
 
     def __enter__(self) -> Self:
-        self._print.dip.azure("Preparing", f"{self!r}")
+        # PARAM:
+        # TARGET:
+        # NEXT:
+        # NEXT:
+        # NEXT:
+        self._print.dip("Preparing", f"{self:bn}", color="azure")
         return self
 
     def __exit__(self, _type, error: BaseException | None, _tb) -> None:
@@ -89,7 +94,9 @@ class DiskScanCache:
             if isinstance(name, str) and name in self:
                 return list(self[name].paths)
         except Exception as error:
-            self._print.dip.red("Failed to Load", f"'{name}'", f"{error}")
+            self._print.dip(
+                "Failed to Load", f"'{name}'", f"{error}", color="red"
+            )
         return []
 
     def save(self, paths: Iterable[Path], name="", /, *, touch: bool = True):
@@ -102,7 +109,9 @@ class DiskScanCache:
             if not _record.is_last:
                 self._write_raw(_record.name, _raw)
         except Exception as error:
-            self._print.dip.red("Failed to Save:", f"'{_record}'", f"{error}")
+            self._print.dip(
+                "Failed to Save:", f"'{_record}'", f"{error}", color="red"
+            )
 
         if _record.is_history:
             self.trim()
@@ -142,7 +151,9 @@ class DiskScanCache:
             _hist = [k for k in self.keys() if k.startswith(self.HIST_PREFIX)]
             return sum(self.delete(k) for k in _hist[self.MAX_HISTORY :])
         except Exception as error:
-            self._print.dip.red("Failed to Trim Cache History", f"{error}")
+            self._print.dip(
+                "Failed to Trim Cache History", f"{error}", color="red"
+            )
             return -1
 
     def prune(self) -> int:
