@@ -7,7 +7,7 @@ __all__: list[str] = [
 from collections.abc import Iterable, Iterator
 from datetime import datetime
 from pathlib import Path
-from typing import ClassVar, Self
+from typing import Any, ClassVar, Self
 
 import diskcache
 
@@ -15,7 +15,7 @@ from ...brick import reflect
 from ...forge.view import Cli, Rich, view
 from ...port.empty import MayNot
 from ...port.link import portlink
-from ...port.primitives import _format
+from ...port.primitives import FormatSpec, _format
 from ...port.printer import Print
 from ...port.scanner import ScanCaching
 from ...util.print import Printer
@@ -27,16 +27,13 @@ type _RawValue = tuple[tuple[Path, ...], datetime]
 
 @portlink(ScanCaching)
 @view(Rich.MODULE, Cli.PATHSTAT)
-@_format.fmt(icon="󱃹", sep=", ", str_spec="", repr_spec="e")
+@_format.fmt(icon=" 󱃹", sep=", ", repr_spec="e")
 class DiskScanCache:
     """DiskCache for local Scanner storage"""
 
     LAST: ClassVar[str] = ScanRecord.LAST
     HIST_PREFIX: ClassVar[str] = ScanRecord.HIST_PREFIX
     MAX_HISTORY: ClassVar[int] = 10
-
-    icon: ClassVar[str] = "󱃹"
-    sep: ClassVar[str] = ", "
 
     def __init__(
         self, cache_dir: Path, scan_root: Path, printer: MayNot[Print] = None
@@ -47,13 +44,15 @@ class DiskScanCache:
         self._cache = diskcache.Cache(directory=cache_dir)
 
     def __enter__(self) -> Self:
-        self._print.dip.azure("Preparing", f"{self!r}")
+        self._print.dip.azure("Preparing", f"{self:q}")
         return self
 
     def __exit__(self, _type, error: BaseException | None, _tb) -> None:
         if error:
             self._print(error)
-        self.close()  # LATER: return True? or handle in SafeTyper?
+        self.close()
+        if not error:
+            self._print.dip.azure("Closing", f"{self:q}")
 
     def __contains__(self, item: object, /) -> bool:
         _name = item.name if isinstance(item, ScanRecord) else item
@@ -89,7 +88,9 @@ class DiskScanCache:
             if isinstance(name, str) and name in self:
                 return list(self[name].paths)
         except Exception as error:
-            self._print.dip.red("Failed to Load", f"'{name}'", f"{error}")
+            self._print.dip(
+                "Failed to Load", f"'{name}'", f"{error}", color="red"
+            )
         return []
 
     def save(self, paths: Iterable[Path], name="", /, *, touch: bool = True):
@@ -102,7 +103,9 @@ class DiskScanCache:
             if not _record.is_last:
                 self._write_raw(_record.name, _raw)
         except Exception as error:
-            self._print.dip.red("Failed to Save:", f"'{_record}'", f"{error}")
+            self._print.dip(
+                "Failed to Save:", f"'{_record}'", f"{error}", color="red"
+            )
 
         if _record.is_history:
             self.trim()
@@ -142,7 +145,9 @@ class DiskScanCache:
             _hist = [k for k in self.keys() if k.startswith(self.HIST_PREFIX)]
             return sum(self.delete(k) for k in _hist[self.MAX_HISTORY :])
         except Exception as error:
-            self._print.dip.red("Failed to Trim Cache History", f"{error}")
+            self._print.dip(
+                "Failed to Trim Cache History", f"{error}", color="red"
+            )
             return -1
 
     def prune(self) -> int:
@@ -231,20 +236,39 @@ class DiskScanCache:
     def choices(self) -> dict[str, str]:
         return {record.name: reflect.rich(record) for record in self}
 
-    #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-    def __str__(self) -> str:
-        # TASK: apply the __format__
-        return f"{type(self).__name__}[{len(self)} {self.icon}]"
-
-    def __repr__(self) -> str:
-        # TASK: apply the __format__
-        return f"{f'{self}'[:-1]} | {self.scan_root}]"
-
-    def joins(self) -> Iterator[ScanRecord]:
-        # TASK: apply the __format__
-        yield from self
+    #  LINE: -- Format -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
     def _panel_paths(self) -> Iterable[Path]:
         """Subhook for Cli PathTableMixin: Provide unique Paths across presets"""
         return sorted({path for record in self for path in record.paths})
+
+    def joins(self) -> Iterator[ScanRecord]:
+        yield from self
+
+    def _counts(self) -> tuple[int, int, int]:
+        """Count (total, named, history) without rehydrating records"""
+        history: int = sum(k.startswith(self.HIST_PREFIX) for k in self.keys())
+        return len(self), len(self) - history, history
+
+    sep: Any
+
+    def format_body(self, spec: FormatSpec) -> str | Iterator[ScanRecord]:
+        """1-line summary, expand records on :v or :n"""
+        if spec.verbose or spec.newline:
+            return self.joins()
+
+        _total, _named, _history = self._counts()
+        if spec.title:
+            return f"{_total}"
+        if spec.quiet:
+            return f"{_total} (★ {_named}, ↺ {_history})"
+
+        parts: list[str] = [
+            self.scan_root.name,
+            f"★ {_named}",
+            f"↺ {_history}/{self.MAX_HISTORY}",
+        ]
+        if spec.extend and (last := self.last):
+            parts.append(f"last {last.timestamp}")
+
+        return spec.join_sep(self.sep).join(parts)

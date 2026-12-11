@@ -32,14 +32,11 @@ _SyncBase = FileScanMixin if TYPE_CHECKING else Ghost
 
 @portlink(SyncRegister)
 class FileSyncMixin[FileT: File, K: Hashable = Path](_SyncBase[FileT, K]):
-    """Execute File System Operations supported by PathGuard"""
-
     mode: SyncMode
 
     def mirror_from_path(
         self, source: PathS, mode: SyncMode = SyncMode.IGNORE
     ) -> list[FileT]:
-        """Copy external files from into local_root and add to registry"""
         self.mode: SyncMode = SyncMode.resolve(mode)
         return self._sync_external_files(
             source,
@@ -51,7 +48,6 @@ class FileSyncMixin[FileT: File, K: Hashable = Path](_SyncBase[FileT, K]):
     def absorb_from_path(
         self, source: PathS, mode: SyncMode = SyncMode.IGNORE
     ) -> list[FileT]:
-        """Move external files from into local_root and add to registry"""
         self.mode: SyncMode = SyncMode.resolve(mode)
         return self._sync_external_files(
             source,
@@ -61,14 +57,12 @@ class FileSyncMixin[FileT: File, K: Hashable = Path](_SyncBase[FileT, K]):
     def mirror_from_registry(
         self, external: Self, mode: SyncMode = SyncMode.IGNORE
     ) -> list[FileT]:
-        """Copy files of external registry into local_root and attach"""
         self.mode: SyncMode = SyncMode.resolve(mode)
         return self._sync_registry(external, transfer_strategy=Copy)
 
     def absorb_from_registry(
         self, external: Self, mode: SyncMode = SyncMode.INCREMENT
     ) -> list[FileT]:
-        """Move files of external registry into local_root and attach"""
         self.mode: SyncMode = SyncMode.resolve(mode)
         return self._sync_registry(external, transfer_strategy=Rotate)  # LATER:
 
@@ -183,7 +177,6 @@ class FileSyncMixin[FileT: File, K: Hashable = Path](_SyncBase[FileT, K]):
         add_to_exclude: set[str] | None = None,
         exclude_unset=False,
     ) -> Self:
-        """Get registry with same configuration, new local_root and No files"""
 
         # TODO: clean up
 
