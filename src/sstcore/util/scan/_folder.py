@@ -4,8 +4,6 @@ Scan the Folder and provide the (filtered) Files
                                                        DependencyLevel[0]
 """
 
-from sstcore.port.filter import PathFiltering
-
 __all__: list[str] = [
     "FolderScanner",
 ]
@@ -15,11 +13,15 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ...port.filter import PathFiltering
+from ...port.link import portlink
+from ...port.scanner import FolderScanning
 from ..filter import ProjectFilter
 from ..path.guard import PathGuard
 from ..tree import PathTreeNode, build_path_tree
 
 
+@portlink(FolderScanning)
 @dataclass
 class FolderScanner:
     """
@@ -38,13 +40,9 @@ class FolderScanner:
     follow_symlinks: bool = False
 
     def get_files(self) -> list[Path]:
-        """Collect and Sort the walked Paths"""
         return sorted(self.walk())
 
-    def walk(
-        self,
-    ) -> Iterator[Path]:
-        """Yield File Paths that match the attached Filter"""
+    def walk(self) -> Iterator[Path]:
 
         for dirpath, dirnames, filenames in self._walk():
             dirnames[:] = [
@@ -65,7 +63,6 @@ class FolderScanner:
         yield from self.scan_root.walk(follow_symlinks=self.follow_symlinks)
 
     def tree(self) -> PathTreeNode:
-        """Build Connected Nodes from walked Paths"""
 
         return build_path_tree(
             paths=sorted(self.walk()), root_name=self.scan_root.name

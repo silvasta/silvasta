@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 from loguru import logger
 
 from ...port.event import Event, EventHandling
-from ...port.event.dto import LogDTO
+from ...port.event._dto import LogDTO
 from ...port.link import portlink
 from ...port.represent import LogSerializable
 

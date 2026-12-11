@@ -4,8 +4,6 @@ Adapt Rich Colors and Styles to the ColorGrid
 -
 """
 
-from rich.console import Console
-
 __all__: list[str] = [
     "RichPalette",
     "apply_rich",
@@ -17,8 +15,6 @@ from enum import auto
 
 from ....port.color import Adapter, ColorData, Palette
 from ._base import ColorBlock, PaletteDTO
-
-console = Console()
 
 
 class RichPalette(Palette):
@@ -37,35 +33,16 @@ class RichPalette(Palette):
         return Adapter.ANSI
 
 
-def printing(func):  # MOVE:
-    def wrapper(*args, **kwargs):
-        # result = func(*args, **kwargs)
-        # print()
-        # print(*args, **kwargs)
-        # print(func.__name__, "_", result)
-        # console.print(func.__name__, "_", result)
-        # # input()
-        # print()
-        return func(*args, **kwargs)
-
-    return wrapper
-
-
-@printing
 def apply_rich(text, color: str = "", *modifier: str):
     return rich_markup(text, rich_style(color, *modifier))
 
 
-@printing
 def rich_markup(text: str, style: str = "bold"):
     return f"[{style}]{text}[/]" if style else text
 
 
-@printing
 def rich_style(color: str, *modifier: str):
     # LATER: handle background etc...
-    # x =
-    # print(f"{x=}")
     return " ".join([*modifier, color]).strip()
 
 
@@ -82,6 +59,7 @@ RICH1 = ColorBlock(
     slate_="grey70",
     carbon="grey30",
     black_="black",
+    forest="yellow",  # TODO:
 )
 
 if __name__ == "__main__":

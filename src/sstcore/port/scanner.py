@@ -40,14 +40,19 @@ class ScanMode(_enum.StrEnum):  # TASK: setup that works for all scanner
 
 
 class FolderScanning(_typing.Protocol):
-    """Scans a directory with a PathFilter/ProjectFilter."""
+    """Scans a directory with a PathFilter/ProjectFilter"""
 
     scan_root: _Path
     filter: _PathFiltering
 
-    def get_files(self) -> list[_Path]: ...
-    def walk(self) -> _cabc.Iterator[_Path]: ...
-    def tree(self) -> _PathTree: ...
+    def get_files(self) -> list[_Path]:
+        """Collect and Sort the walked Paths"""
+
+    def walk(self) -> _cabc.Iterator[_Path]:
+        """Yield File Paths that match the attached Filter"""
+
+    def tree(self) -> _PathTree:
+        """Build Connected Nodes from walked Paths"""
 
 
 class FileScanning(_typing.Protocol):

@@ -47,9 +47,11 @@ class ErrorSpec(ParamSpec, frozen=True):
     __pos_fields__: tuple[str, ...] = ()
 
     def __str__(self):
+        """Show Raiser"""
         return f"{type(self).__name__}[{self.reason}]"
 
     def get(self, key: str, /) -> Any:
+        """Extract from Extras"""
         if self.extra is not None:
             return self.extra.get(key)
 
@@ -78,10 +80,11 @@ class ErrorDTO:
     args: tuple[Any, ...] = ()
 
     def __call__(self, *args) -> SstError:
-        # CHECK: wired pipeline Raiser->DTO->Error proper!?
+        """Assemble Exception"""
         return self.error(self.message, *self.args, *args)
 
     def fire(self, *args) -> Never:
+        """Raise Exception"""
         raise self(*args)
 
 

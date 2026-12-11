@@ -44,7 +44,9 @@ class File(_Protocol):
     """Track File Location and Status"""
 
     @property
-    def name(self) -> str: ...
+    def name(self) -> str:
+        """Filename including suffix"""
+
     @property
     def keywords(self) -> set[str]:
         """Provide Identifier for filtering and information"""
@@ -116,39 +118,52 @@ class QueryRegister(_Protocol):
 
 
 class ScanRegister(_Protocol):
-    """Scanner / tree / reload logic (Scan). Prepares for SyncModes."""
+    """Setup scanner, load directories and build tree"""
 
     scanner: _FolderScanning
     filter: _PathFiltering
 
-    def scan_local_dir(self) -> list[_Path]: ...
-    def walk_from_root(self) -> _cabc.Iterator[_Path]: ...
+    def scan_local_dir(self) -> list[_Path]:
+        """Launch FolderScanner and scan all Files under local Root"""
+
+    def walk_from_root(self) -> _cabc.Iterator[_Path]:
+        """Launch FolderScanner and yield all Files under local Root"""
+
     @classmethod
-    def sprout_at(cls, scan_root: _Path) -> _Self: ...
-    def attach_local_files(self, *, clear: bool = False) -> list[File]: ...
-    def tree(self, root_name: str = "") -> _PathTree: ...
+    def sprout_at(cls, scan_root: _Path) -> _Self:
+        """Establish Registry at target dir and create with all files scanned"""
+
+    def attach_local_files(self, *, clear: bool = False) -> list[File]:
+        """Scan nested root dir and attach new files, delete all with clear"""
+
+    def tree(self, root_name: str = "") -> _PathTree:
+        """Apply Filter to Paths, create Nodes and build Tree"""
 
 
 class SyncRegister(_Protocol):
-    """Sync operations (mirror/absorb) using PathGuard (FileSync)."""
+    """Execute File System Operations supported by PathGuard"""
 
     mode: SyncMode
 
     def mirror_from_path(
         self, source: PathS, mode: SyncMode = SyncMode.IGNORE
-    ) -> list[File]: ...
+    ) -> list[File]:
+        """Copy external files from into local_root and add to registry"""
 
     def absorb_from_path(
         self, source: PathS, mode: SyncMode = SyncMode.IGNORE
-    ) -> list[File]: ...
+    ) -> list[File]:
+        """Move external files from into local_root and add to registry"""
 
     def mirror_from_registry(
         self, external: _Self, mode: SyncMode = SyncMode.IGNORE
-    ) -> list[File]: ...
+    ) -> list[File]:
+        """Copy files of external registry into local_root and attach"""
 
     def absorb_from_registry(
         self, external: _Self, mode: SyncMode = SyncMode.INCREMENT
-    ) -> list[File]: ...
+    ) -> list[File]:
+        """Move files of external registry into local_root and attach"""
 
     def clone_empty_registry(
         self,
@@ -158,7 +173,8 @@ class SyncRegister(_Protocol):
         exclude: set[str] | None = None,
         add_to_exclude: set[str] | None = None,
         exclude_unset: bool = False,
-    ) -> _Self: ...
+    ) -> _Self:
+        """Get registry with same configuration, new local_root and No files"""
 
 
 class Files[FileT: File = File, K: _cabc.Hashable = _Path](

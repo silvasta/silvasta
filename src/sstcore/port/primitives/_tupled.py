@@ -46,8 +46,8 @@ class _NamedValue[T: Any = Any](_typing.NamedTuple):
 class _SigVar(_typing.NamedTuple):
     name: str
     kind: _ParameterKind
-    default: Any = _empty.VOID
-    annotation: Any = _empty.VOID
+    default: Any = _empty.VOID  # CHECK: just use inspect.Parameter._empty?
+    annotation: Any = _empty.VOID  # CHECK: just use inspect.Parameter._empty?
 
 
 class _SingleTuple[T: Any = Any](_typing.NamedTuple):

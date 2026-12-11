@@ -13,8 +13,8 @@ __all__: list[str] = [
 from ..brick import reflect
 from ..brick.color.box import Colors
 from ..port.color import Color
+from ..port.event._dto import _ET, LogDTO, PanelDTO
 from ..port.event._param import FrameSpec
-from ..port.event.dto import _ET, LogDTO, PanelDTO
 from ..port.raising import SstError
 
 c = Colors()

@@ -16,8 +16,8 @@ from ...brick.call import just_return
 from ...brick.color.box import Colors
 from ...brick.reflect import clsname
 from ...port.color import Color, ColorId
+from ...port.event._dto import CliDTO, LogDTO, PanelDTO
 from ...port.event._param import FrameSpec
-from ...port.event.dto import CliDTO, LogDTO, PanelDTO
 from ...port.link import portlink
 from ...port.represent import CliDtoCreator, ClsRendering, SstFullView
 from ._meta_base import SstMeta, SstMetaData

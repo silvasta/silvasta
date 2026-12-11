@@ -59,7 +59,7 @@ class ViewBuilder[ViewBase: type](MixinBuilder):
 
     @property
     def _topic_name(self) -> str:
-        return "View"
+        return ""
 
 
 @portlink(Injector)

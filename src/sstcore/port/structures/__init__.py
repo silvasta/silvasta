@@ -4,52 +4,23 @@ Draw the Shape of the Core Data Structures
                                   DependencyLevel.sstcore.port[0.1]
 """
 
+# TASK: refactor ._type_arg
+
+from . import _dataclass, _gate, _loader
+from ._dataclass import *
+from ._gate import *
+from ._loader import *
+
 __all__: list[str] = [
-    "DataClass",
-    "CachedDataclassMeta",
-    "create_field_resolver",
-    "SpecBase",
-    "DataClassSpec",
-    "ParamSpec",
-    "ArgSpec",
-    # enum
-    "SstEnumMeta",
-    "EnumId",
-    "EnumStr",
-    "EnumRepr",
-    "EnumRelation",
-    "EnumError",
-    # enumfield
-    "EnumMemberMap",
-    "EnumFieldMap",
+    "PresetMeta",
+    *_dataclass.__all__,
+    *_gate.__all__,
+    *_loader.__all__,
     "EnumFieldLoader",
+    "EnumMemberMap",
     "EnumField",
-    # load
-    "Loader",
-    "LoaderInput",
-    "Loading",
-    "Prefer",
+    "EnumFieldMap",
 ]
 
-from ._dataclass import (
-    ArgSpec,
-    CachedDataclassMeta,
-    DataClass,
-    DataClassSpec,
-    ParamSpec,
-    SpecBase,
-    create_field_resolver,
-)
-from ._enum import (
-    EnumError,
-    EnumField,
-    EnumFieldLoader,
-    EnumFieldMap,
-    EnumId,
-    EnumMemberMap,
-    EnumRelation,
-    EnumRepr,
-    EnumStr,
-    SstEnumMeta,
-)
-from ._loader import Loader, LoaderInput, Loading, Prefer
+from .._presets import PresetMeta
+from ._enum import EnumField, EnumFieldLoader, EnumFieldMap, EnumMemberMap

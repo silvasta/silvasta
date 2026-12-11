@@ -17,8 +17,6 @@ __all__: list[str] = [
 
 from pathlib import Path
 
-from loguru import logger
-
 
 def recursive_root(path: Path, indicator: str) -> Path | None:
     """Find Root by Indicator while iterating parent paths upwards"""
@@ -54,10 +52,8 @@ def find_project_root(
     start: Path = start or Path.cwd()
 
     if project_root := recursive_root(path=start, indicator=indicator):
-        logger.debug(f"found {project_root=}")
         return project_root
     else:
-        logger.info(f"No Project Root found: {indicator=}, {start=}")
         return None
 
 

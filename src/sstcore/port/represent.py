@@ -35,8 +35,8 @@ from ._types import _LogStringable as LogStringable
 from ._types import _RichConsolable as RichConsolable
 from ._types import _RichView as RichView
 from ._types import _Stringable as Stringable
-from .event.dto import CliDTO as _CliDTO
-from .event.dto import LogDTO as _LogDTO
+from .event._dto import CliDTO as _CliDTO
+from .event._dto import LogDTO as _LogDTO
 from .link import portlink as _portlink
 
 
@@ -61,14 +61,18 @@ class SstFullView(_typing.Protocol):
 
 @_typing.runtime_checkable
 class LogSerializable[LogDTO_covariant: _LogDTO = _LogDTO](_typing.Protocol):
+    """Message the Event for Traceability"""
+
     def __log__(self) -> LogDTO_covariant:
-        """Message the Event for Traceability"""
+        """Provide DTO that at minimum fulfills LogDTO requirements"""
 
 
 @_typing.runtime_checkable
 class CliSerializable[CliDTO_covariant: _CliDTO = _CliDTO](_typing.Protocol):
+    """Snapshot the Target for Visualization"""
+
     def __cli__(self) -> CliDTO_covariant:
-        """Snapshot the Target for Visualization"""
+        """Provide DTO that at minimum fulfills CliDTO requirements"""
 
 
 type SstView = CliSerializable | LogSerializable  # LATER: TuiSerializable
@@ -101,11 +105,12 @@ def is_basemodel(target: _typing.Any, /) -> _typing.TypeIs[PydanticModel]:
 class PydanticModel(_typing.Protocol):
     """Find BaseModels without importing them"""
 
-    def __pydantic_validator__(self): ...
-    def model_dump(self, *, exclude: set) -> dict[str, _typing.Any]: ...
+    def __pydantic_validator__(self):
+        """Identifier"""
 
-    # @property# CHECK:
-    # def model_fields(self) -> dict[str, _typing.Any]: ...
+    def model_dump(self, *, exclude: set) -> dict[str, _typing.Any]:
+        """Identifier"""
+
     model_fields: _typing.ClassVar[dict[str, _typing.Any]]
 
 
@@ -136,8 +141,10 @@ class _ViewDummy(
 
 @_typing.runtime_checkable
 class ClsRendering(_typing.Protocol):
+    """Process Classes like if they where Instances (e.g StaticFuncMeta)"""
+
     def __call__(self, cls: type) -> str:
-        """Process Classes like if they where Instances (e.g StaticFuncMeta)"""
+        """Act on Classes"""
 
 
 @_typing.runtime_checkable

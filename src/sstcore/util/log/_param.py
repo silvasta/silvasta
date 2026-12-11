@@ -24,8 +24,6 @@ from ..path.guard import PathGuard
 @portlink(LogData)
 @portlink.tap.trace
 class LogParam(BaseModel):
-    print_at_setup: bool = False
-
     log_to_console: bool = True
     log_to_file: bool = True
     log_to_json: bool = True

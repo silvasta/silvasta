@@ -44,4 +44,5 @@ ANSI = ColorBlock(
     slate_="\033[90m",
     carbon="\033[38;5;235m",
     black_="\033[30m",
+    forest="\033[35m",  # TODO:
 )

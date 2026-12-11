@@ -11,7 +11,7 @@ from pathlib import Path
 
 from loguru import logger
 
-from ...port.tree import ApiStyle, AstKind
+from ...port.tree import AstKind, _ApiStyle
 from ..tree._ast import (
     AstConfig,
     AstExtractionConfig,
@@ -242,7 +242,7 @@ def extract_ast_tree(path: Path, config: AstConfig) -> AstTreeNodeG3 | None:
 @dataclass(frozen=True, slots=True)
 class AstExtractor:
     options: AstOptions = AstOptions()
-    style: ApiStyle = ApiStyle.COMPACT
+    style: _ApiStyle = _ApiStyle.COMPACT
 
     # ----- public API -----
 

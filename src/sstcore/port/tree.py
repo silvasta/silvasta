@@ -21,45 +21,50 @@ from typing import Any, Protocol
 
 
 class SimpleTree(Protocol):
-    """Protocol for any hierarchical tree node."""
+    """Build Tree with with 0..N SubTrees each with own SubTrees"""
 
-    # IMPORTANT: modify
+    # TASK: complete review!
+
     @property
-    def name(self) -> str: ...
+    def name(self) -> str:
+        """Name? TODO"""
+
     @property
-    def id(self) -> str | None: ...
+    def id(self) -> str | None:
+        """Identifier? TODO"""
+
     @property
-    def display_label(self) -> str: ...
+    def branches(self) -> Sequence[SimpleTree]:
+        """Child Nodes"""
+
     @property
-    def identifier(self) -> Any: ...
+    def display_label(self) -> str:
+        """Show public representation e.g. in Selector or Visualization"""
+
     @property
-    def branches(self) -> Sequence[SimpleTree]: ...
+    def identifier(self) -> Any:
+        """Provide value that allows identification (No test for uniqueness here!)"""
 
 
 class PathTree(SimpleTree, Protocol):
     """Protocol for path-based tree nodes."""
 
     @property
-    def path(self) -> Any: ...
+    def path(self) -> Any:
+        """The full path of the current Node"""
 
 
-class AsTree(SimpleTree, Protocol):
-    # NEXT: modify
-    """Protocol for path-based tree nodes."""
+class AsTree(SimpleTree, Protocol):  # TASK:
+    """Abstract Syntax Tree"""
 
 
-class CsTree(SimpleTree, Protocol):
-    # NEXT: modify
-    """Protocol for path-based tree nodes."""
-
-    @property
-    def path(self) -> Any: ...
-
-
-"""G45"""
+class CsTree(SimpleTree, Protocol):  # TASK:
+    """Concrete Syntax Tree"""
 
 
 class AstKind(StrEnum):
+    """Abstract Syntax Tree Kind"""
+
     MODULE = auto()
     CLASS = auto()
     DEF = auto()
@@ -67,11 +72,11 @@ class AstKind(StrEnum):
     ASSIGN = auto()  # optional module-level
 
 
-class ScanModeG45(StrEnum):
+class _ScanModeG45(StrEnum):
     Zero = auto()
     API = auto()
 
 
-class ApiStyle(StrEnum):
+class _ApiStyle(StrEnum):
     COMPACT = auto()
     STUB = auto()

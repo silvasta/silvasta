@@ -24,8 +24,8 @@ from typing import Protocol, Unpack
 
 from ..port.config import Config, Defaults, Names, Paths, Settings
 from ..port.event import BusRegistration, EventBus
-from ..port.event.emit import Emit, LogEmit
-from ..port.event.name import EventName
+from ..port.event._emit import Emit, LogEmit
+from ..port.event._name import EventName
 from ..port.link import portlink
 from ..port.printer import Print
 from ..port.system import (
@@ -33,10 +33,9 @@ from ..port.system import (
     BusLoader,
     CliSystem,
     CliSystemInput,
-    ConfigInput,
-    ConfigLateInput,
     ConfigLoader,
     SystemLoader,
+    _ConfigLateInput,
 )
 from ._core import System
 from .config import ConfigManager, HomeSetup
@@ -47,6 +46,7 @@ type P[D: Defaults, N: Names] = type[Paths[D, N]]
 
 
 def sst_config_loader[D: Defaults, N: Names](
+    # TASK: Apply ParamSpec for input parsing?
     settings_cls: S[D, N] | None = None,
     paths_cls: P[D, N] | None = None,
     project_name: str = "sstcore",
@@ -54,22 +54,19 @@ def sst_config_loader[D: Defaults, N: Names](
     home_setup: HomeSetup = HomeSetup.PROJECT,
 ) -> ConfigLoader:
     """Prepare Loader function ready to setup ConfigManager"""
-    # FIX:
     _settings_cls = settings_cls or SstSettings
     _paths_cls = paths_cls or SstPaths
 
     def config_loader(  # CLI input
-        **spec: Unpack[ConfigLateInput],
+        **spec: Unpack[_ConfigLateInput],
     ) -> Config:  # LATER: narrow by outer input...
+        spec.setdefault("home_setup", home_setup)
         return ConfigManager.bootstrap(
-            **ConfigInput[D, N](
-                settings_cls=_settings_cls,  # ty:ignore
-                paths_cls=_paths_cls,  # ty:ignore
-                project_name=project_name,
-                project_root=project_root,
-                home_setup=home_setup,
-                **spec,
-            )
+            settings_cls=_settings_cls,
+            paths_cls=_paths_cls,
+            project_name=project_name,
+            project_root=project_root,
+            **spec,
         )
 
     return config_loader
@@ -120,10 +117,12 @@ class SystemMixin[C: Config = Config, E: Emit = Emit]:
     def __init__(
         self,
         system: CliSystem[C, E],
+        # IMPORTANT: make event optional!
         event: EventName,  # TODO: EventPattern
         sender: str = "",
         /,
     ):
+        """Install the System abilities for the target class"""
         self.system: CliSystem[C, E] = system
         self.log: LogEmit = self.emit.make(
             event=event,
@@ -132,12 +131,15 @@ class SystemMixin[C: Config = Config, E: Emit = Emit]:
 
     @property
     def config(self) -> C:
+        """Provide the project specific ConfigManager"""
         return self.system.config
 
     @property
     def emit(self) -> E:
+        """Provide the project specific Emitter"""
         return self.system.emitter
 
     @property
     def print(self) -> Print:
+        """Provide the (project specific) Printer"""
         return self.system.printer
