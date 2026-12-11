@@ -1,5 +1,5 @@
 """
-Structural Capability Set Algebra for SigSpecing
+Structural Capability Set Algebra for SigSpecting
 
  [-,&,|]
 
@@ -17,13 +17,13 @@ from inspect import _ParameterKind
 from typing import Any
 
 from ....port.empty import VOID
-from ....port.sigspect import SigSpecing, SigVariable
+from ....port.inspecting import SigSpecting, SigVariable
 from ... import reflect
 
 type _SigVariables = tuple[SigVariable, ...]
 
 
-def subtract[S: SigSpecing](left: S, right: S) -> S:
+def subtract[S: SigSpecting](left: S, right: S) -> S:
     """Compute structural capability difference (left - right)."""
 
     diff_pos: list[SigVariable] = [
@@ -72,7 +72,7 @@ def subtract[S: SigSpecing](left: S, right: S) -> S:
     )
 
 
-def intersect[S: SigSpecing](left: S, right: S) -> S:
+def intersect[S: SigSpecting](left: S, right: S) -> S:
     """Compute structural capability intersection (left & right)."""
 
     and_pos: list[SigVariable] = [
@@ -119,9 +119,9 @@ def intersect[S: SigSpecing](left: S, right: S) -> S:
     )
 
 
-def union[S: SigSpecing](left: S, right: S) -> S:
+def union[S: SigSpecting](left: S, right: S) -> S:
     """Compute structural capability union (left | right)."""
-    remaining: SigSpecing = subtract(left=right, right=left)  # AI: proper?
+    remaining: SigSpecting = subtract(left=right, right=left)  # AI: proper?
     return replace(
         left,
         pos=left.pos + remaining.pos,
@@ -133,7 +133,7 @@ def union[S: SigSpecing](left: S, right: S) -> S:
     )
 
 
-def _union[S: SigSpecing](left: S, right: S) -> S:
+def _union[S: SigSpecting](left: S, right: S) -> S:
     # CHECK: Why left | right = left + (right - left) Breaks union
     # - maybe this will be required at some point
     """Compute structural capability union (left | right)."""
