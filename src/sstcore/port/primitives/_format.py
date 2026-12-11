@@ -5,19 +5,10 @@ Universal Composable Formatting Pipeline
 """
 
 __all__: list[str] = [
-    "FlagStr",
-    "SpecParts",
-    "StrFlag",
-    "FormatFrame",
-    "DEFAULT_FRAME_RULES",
-    "FormatSpec",
-    "FormatGate",
-    "FORMAT_GATE",
-    "EXPLAIN_GATE",
-    "INT_FLAG_GATE",
-    #
-    "Formattable",
+    "fmt",
+    "FormatMixin",
     "FormatBase",
+    "Formattable",
     "is_formattable",
     "render",
     "join_items",
@@ -27,8 +18,18 @@ __all__: list[str] = [
     "explain",
     "line_collapse",
     "explain_body",
-    "FormatMixin",
-    "fmt",
+    # tools
+    "FlagStr",
+    "SpecParts",
+    "StrFlag",
+    "FormatFrame",
+    "FormatGate",
+    "FormatSpec",
+    # presets
+    "DEFAULT_FRAME_RULES",
+    "FORMAT_GATE",
+    "EXPLAIN_GATE",
+    "INT_FLAG_GATE",
 ]
 
 import typing as _t
@@ -39,9 +40,48 @@ from typing import Any, ClassVar, NamedTuple, Protocol, Self
 
 from . import _zero as _z
 
+FORMATABLE_FOR_PLANNING_AND_DOCUMENTATION: dict[str, str] = {
+    "a": "Don't use! - ascii",
+    "b": "bit|bare - better drop bare",
+    "c": "clsname?",
+    "d": "",
+    "e": "explain|extend",
+    "f": "unsure",
+    "g": "",
+    "h": "",
+    "i": "icon",
+    "j": "",
+    "k": "",
+    "l": "",
+    "m": "module: PROJECT.PATH.TO:ATTR:Cls.name",  # NEXT: implement
+    "n": "newline - line separated items",
+    "o": "",
+    "p": "",
+    "q": "quiet?",
+    "r": "Don't use! - repr",
+    "s": "Don't use! - str",
+    "t": "title?",
+    "u": "",
+    "v": "verbose - full output",
+    "w": "",
+    "x": "",
+    "y": "",
+    "z": "",
+    #
+    "": "default joins",
+    ";": "custom separator",
+}  # LATER: check set or mapping for gate
+
 _CONVERSION_LOOKALIKES: frozenset[str] = frozenset("ars")
 
 type FrameRule = tuple[str, FormatFrame]
+
+
+class FormatBase:
+    """Metaclass-free marker for O(1) recursive child formatting detection"""
+
+    __slots__ = ()
+    _is_formattable_: ClassVar[bool] = True
 
 
 @_t.runtime_checkable
@@ -52,13 +92,6 @@ class Formattable(Protocol):
     sep: str
 
     def joins(self) -> Iterator[Any]: ...
-
-
-class FormatBase:
-    """Metaclass-free marker for O(1) recursive child formatting detection"""
-
-    __slots__ = ()
-    _is_formattable_: ClassVar[bool] = True
 
 
 def is_formattable(target: object, /) -> _t.TypeGuard[Formattable | FormatBase]:
@@ -334,6 +367,7 @@ class StrFlag(StrEnum):
     EXTEND = FlagStr("e", "explain domain context")
     ICON = FlagStr("i", "icon at start of box")
     NEWLINE = FlagStr("n", "newline-separated layout")
+    # NEXT: m:module apply ModulePath similar to colorize.module
     QUIET = FlagStr("q", "quiet summary representation")
     TITLE = FlagStr("t", "title or primary label only")
     VERBOSE = FlagStr("v", "verbose structural output ")
@@ -734,40 +768,7 @@ class FormatSpec(str):
         )
 
 
-#  LINE: -- Track Progress -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-_FORMATTABLE: dict[str, str] = {
-    "": "default joins",
-    "a": "ascii - Don't use!",
-    "b": "bit|bare - better drop bare",
-    "c": "clsname?",
-    "d": "",
-    "e": "explain|extend",
-    "f": "unsure",
-    "g": "",
-    "h": "",
-    "i": "icon",
-    "j": "",
-    "k": "",
-    "l": "",
-    "m": "",
-    "n": "newline - line separated items",
-    "o": "",
-    "p": "",
-    "q": "quiet?",
-    "r": "repr - Don't use!",
-    "s": "str - Don't use!",
-    "t": "title?",
-    "u": "",
-    "v": "verbose - full output",
-    "w": "",
-    "x": "",
-    "y": "",
-    "z": "",
-    #
-    ";": "custom separator",
-}  # LATER: check set or mapping for gate
+#  LINE: -- helper -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 def _indent(line: str) -> str:
@@ -852,6 +853,8 @@ def fmt[C: type](
     str_spec: str | None = "",
     repr_spec: str | None = None,
 ) -> Callable[[C], C]: ...
+
+
 def fmt[C: type](
     cls: C | None = None,
     /,
@@ -867,21 +870,36 @@ def fmt[C: type](
 
     def inject(target: C) -> C:
         ns = vars(target)
-        setattr(target, "_is_formattable_", True)  # noqa:B010
+        try:  # NOTE: installed after some fails for Enums on _is_formattable_
+            target._is_formattable_ = True  # ty:ignore CHECK:
+        except Exception as error:  # IDEA: make entire pipeline here more safe?
+            from loguru import logger
+
+            logger.error(
+                f"Failed to inject: target._is_formattable_ for {type(target)}::{target!r}, {error=}"
+            )
+
         if icon is not None:
             target.icon = icon  # ty:ignore
+
         if sep is not None:
             setattr(target, "sep", sep)  # noqa:B010
+
         if "format_gate" not in ns:
             target.format_gate = gate  # ty:ignore
+
         if frame is not None and "format_frame" not in ns:
             setattr(target, "format_frame", frame)  # noqa:B010
+
         if "__format__" not in ns:
             target.__format__ = render  # ty:ignore
+
         if str_spec is not None and "__str__" not in ns:
             setattr(target, "__str__", _bind_format_dunder("__str__", str_spec))  # noqa:B010
+
         if repr_spec is not None and "__repr__" not in ns:
             target.__repr__ = _bind_format_dunder("__repr__", repr_spec)  # ty:ignore
+
         return target
 
     return inject if cls is None else inject(cls)

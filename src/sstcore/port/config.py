@@ -84,17 +84,17 @@ class Homes(_typing.Protocol):
     """
 
     @property
-    def root(self) -> _Path: ...
+    def root(self) -> _Path: ...  # noqa:D102
     @property
-    def cache(self) -> _Path: ...
+    def cache(self) -> _Path: ...  # noqa:D102
     @property
-    def config(self) -> _Path: ...
+    def config(self) -> _Path: ...  # noqa:D102
     @property
-    def data(self) -> _Path: ...
+    def data(self) -> _Path: ...  # noqa:D102
     @property
-    def log(self) -> _Path: ...
+    def log(self) -> _Path: ...  # noqa:D102
     @property
-    def state(self) -> _Path: ...
+    def state(self) -> _Path: ...  # noqa:D102
 
 
 class Defaults(_typing.Protocol):
@@ -117,9 +117,9 @@ class Names(_typing.Protocol):
     """Static and Dynamic Names together with Parsing Tools"""
 
     @property
-    def data_dir(self) -> str: ...
+    def data_dir(self) -> str: ...  # noqa:D102
     @property
-    def plot_dir(self) -> str: ...
+    def plot_dir(self) -> str: ...  # noqa:D102
 
     def summary_file(self, day: _Stringable = "", suffix: str = "md") -> str:
         """Define the Name Schema for the Scanner Summary File"""
@@ -148,15 +148,15 @@ class Paths[D: Defaults, N: Names](_typing.Protocol):
         """Provide Paths relative but independent of HomeSetup"""
 
     @property
-    def project_root(self) -> _Path: ...
+    def project_root(self) -> _Path: ...  # noqa:D102
     @property
-    def config_dir(self) -> _Path: ...
+    def config_dir(self) -> _Path: ...  # noqa:D102
     @property
-    def log_dir(self) -> _Path: ...
+    def log_dir(self) -> _Path: ...  # noqa:D102
     @property
-    def data_dir(self) -> _Path: ...
+    def data_dir(self) -> _Path: ...  # noqa:D102
     @property
-    def plot_dir(self) -> _Path: ...
+    def plot_dir(self) -> _Path: ...  # noqa:D102
 
     def dot_env(self) -> _Path:
         """Ensure '.env' File or create Template on Missing and Raise"""
@@ -183,11 +183,11 @@ class Settings[D: Defaults, N: Names](_typing.Protocol):
         """Enable typing for BaseModel Settings"""
 
     @property
-    def defaults(self) -> D: ...
+    def defaults(self) -> D: ...  # noqa:D102
     @property
-    def names(self) -> N: ...
+    def names(self) -> N: ...  # noqa:D102
     @property
-    def log(self) -> LogData: ...
+    def log(self) -> LogData: ...  # noqa:D102
 
     @classmethod
     def load(cls, file: _Path) -> _typing.Self:

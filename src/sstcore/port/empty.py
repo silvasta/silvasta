@@ -80,13 +80,13 @@ Ghost = _GhostBaseEradicator()
 class ViewSentinel:
     """Imitate ViewMixin to replace None in View selection pipeline"""
 
-    def __cli__(self):
+    def __cli__(self):  # noqa:D105
         raise NotImplementedError
 
-    def __log__(self):
+    def __log__(self):  # noqa:D105
         raise NotImplementedError
 
-    def __rich__(self):
+    def __rich__(self):  # noqa:D105
         raise NotImplementedError
 
 

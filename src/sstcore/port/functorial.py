@@ -52,6 +52,7 @@ class Functorial[**ArgSpace, SubSetResult](_t.Protocol):
 
     _call: _Callable[ArgSpace, SubSetResult]  # CHECK:
 
+    # CHECK:
     # @property
     # def _call(self) -> _Callable[ArgSpace, SubSetResult]:
     #     """Provide the underlying strategy callable (read-only in Protocol)"""
@@ -60,7 +61,8 @@ class Functorial[**ArgSpace, SubSetResult](_t.Protocol):
 
     def __call__(
         self, *args: ArgSpace.args, **kwargs: ArgSpace.kwargs
-    ) -> SubSetResult: ...
+    ) -> SubSetResult:
+        """Execute the governed Callable"""
 
 
 #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
@@ -106,6 +108,8 @@ class SafeFunctorial[**ArgSpace, SubSetResult](_t.Protocol):
 
 
 class Catch[**ArgSpace, SubSetResult](_t.Protocol):
+    """Handle Function fail by Policy"""
+
     def __call__(
         self,
         error: Exception,
@@ -113,7 +117,7 @@ class Catch[**ArgSpace, SubSetResult](_t.Protocol):
         *args: ArgSpace.args,
         **kwargs: ArgSpace.kwargs,
     ) -> SubSetResult | None | _t.NoReturn:
-        """Handle Function fail by Policy"""
+        """Provess the Error, provide fallback, raise or None"""
 
 
 class ErrorPolicy(_PolicyEnum):
@@ -175,25 +179,32 @@ class HybridFunctorial[In, Out, **P](_t.Protocol):
 
 
 class Detect[In](_t.Protocol):
+    """Identify the Target"""
+
     def __call__(self, target: _t.Any, /) -> _t.TypeGuard[In]:
-        """Identify the Target - fulfils Type?"""
+        """Does the Target fulfil the desired Type?"""
 
 
 class Wrap[In, Out, **P](_t.Protocol):
+    """Wire the Target ready to drop in"""
+
     def __call__[**Fn](
         self, fn: _Callable[Fn, In], /, *args: P.args, **kwargs: P.kwargs
     ) -> _Callable[Fn, Out]:
-        """Wire the Target ready to drop in"""
+        """Decorate"""
 
 
 class Bind[In, Out, **P](_t.Protocol):
+    """Bind the Target with additional Parameters"""
+
     def __call__(
         self, *args: P.args, **kwargs: P.kwargs
     ) -> BoundWrapper[In, Out]:
-        """Bind the Target with additional Parameters"""
+        """Decorate with Params"""
 
 
 class BoundWrapper[In, Out](_t.Protocol):
-    def __call__[**Fn](
-        self, fn: _Callable[Fn, In], /
-    ) -> _Callable[Fn, Out]: ...
+    """TODO"""
+
+    def __call__[**Fn](self, fn: _Callable[Fn, In], /) -> _Callable[Fn, Out]:
+        """TODO"""

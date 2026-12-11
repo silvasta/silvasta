@@ -91,13 +91,17 @@ type KeyWord = list[str] | set[str] | str
 
 
 class PathFiltering(Filter[str, Path], Protocol):
-    def _fulfill(self, target: Path) -> bool:
-        """Filter decomposed Paths: parents, name, stem, suffix..."""
+    """Filter decomposed Paths: parents, name, stem, suffix..."""
+
+    def _fulfill(self, target: Path) -> bool:  # CHECK: needed?
+        """Decide on Path"""
 
 
 class ProjectFiltering(PathFiltering, Protocol):
+    """Filter Project by Dir and File Paths"""
+
     def _fulfill(self, target: Path) -> bool:
-        """Filter Project by Dir and File Paths"""
+        """Decide on Path"""
 
 
 class FilterArgs(IntEnum):  # CHECK: EnumOption?
@@ -125,11 +129,13 @@ class FilterArgs(IntEnum):  # CHECK: EnumOption?
         allow_hidden: bool = False,
         invert: bool = False,
     ) -> FilterSpec[str]:
+        """Create Filter from selected preset and additional (cli) inputs"""
         _ = (include, exclude, require_all, unexclude, allow_hidden, invert)
         raise FailedHackError("Import sstcore.util.filter to attach args")
 
     @property
     def label(self):
+        """TODO __str__??"""
         return self.name.capitalize()
 
 

@@ -1,17 +1,46 @@
 """
 Utils
 
--
+- Use Ghost to type LoaderView
+
 """
 
 __all__: list[str] = [
+    "is_nullary",
+    "rich_colorize",
     "LoaderView",
 ]
 
 import typing as _typing
-from typing import ClassVar
+from collections.abc import Callable
+from inspect import Parameter, signature
+from typing import Any, ClassVar
 
 from ..empty import VOID, Ghost
+
+
+def is_nullary(func: Callable[..., Any] | None, /) -> bool:
+    # EXTRACT: for reflect
+    """Can this Function be called without any Arguments?"""
+    if func is None:
+        return False
+    try:
+        _params = signature(func).parameters.values()
+    except TypeError, ValueError:
+        return False
+    return not any(
+        param.kind
+        in (Parameter.POSITIONAL_ONLY, Parameter.POSITIONAL_OR_KEYWORD)
+        and param.default is Parameter.empty
+        for param in _params
+    )
+
+
+def rich_colorize(target, color="bold cyan", /):
+    return f"[{color}]{target}[/]" if color else target
+
+
+_c = rich_colorize
 
 if _typing.TYPE_CHECKING:
     from ._loader import Loader
@@ -19,13 +48,6 @@ if _typing.TYPE_CHECKING:
     _LoaderViewBase = Loader
 else:
     _LoaderViewBase = Ghost
-
-
-def _rich_colorize(target, color="bold cyan", /):
-    return f"[{color}]{target}[/]" if color else target
-
-
-_c = _rich_colorize
 
 
 class _LoaderView(_LoaderViewBase):

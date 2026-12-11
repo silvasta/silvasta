@@ -39,30 +39,48 @@ class LayerMode(Enum):
 
 @runtime_checkable
 class StackApplicator[**In, ValueT, Out](Protocol):
+    """Generate Result from collected Stacks applied to Input"""
+
     def __call__(
         self,
         state: _ST.Accumulated[ValueT],
         *args: In.args,
         **kwargs: In.kwargs,
     ) -> Out:
-        """Generate Result from collected Stacks applied to Input"""
+        """Accept Dict with current Values"""
 
 
 class StackingLayer[ValueT](Protocol):
-    """Collect Attributes for 1 Mapping for a Stack"""
+    """Collect Attributes for 1 Stacking Table"""
 
     @property
-    def name(self) -> str: ...
-    @property
-    def mode(self) -> LayerMode: ...
+    def name(self) -> str:
+        """Given string Representation"""
 
-    def __contains__(self, target: ValueT, /) -> bool: ...
-    def __getitem__(self, key: str) -> ValueT: ...
-    def __len__(self) -> int: ...
-    def __iter__(self) -> Iterator[str]: ...
-    def keys(self) -> KeysView[str]: ...
-    def values(self) -> ValuesView[ValueT]: ...
-    def items(self) -> ItemsView[str, ValueT]: ...
+    @property
+    def mode(self) -> LayerMode:
+        """LayerMode that defines stacked Narrowing"""
+
+    def __contains__(self, target: ValueT, /) -> bool:
+        """Is the Item Stacking Member? (Value/Callable->Value)"""
+
+    def __getitem__(self, key: str) -> ValueT:
+        """Provide the (Value/Callable->Value) with given Name"""
+
+    def __len__(self) -> int:
+        """How many (Value/Callable->Value)s?"""
+
+    def __iter__(self) -> Iterator[str]:
+        """Yield all (Value/Callable->Value)s"""
+
+    def keys(self) -> KeysView[str]:
+        """Provide all Names, able to identify values"""
+
+    def values(self) -> ValuesView[ValueT]:
+        """Provide all (Value/Callable->Value)s"""
+
+    def items(self) -> ItemsView[str, ValueT]:
+        """Provide all Paris of: (Name, (Value/Callable->Value))"""
 
 
 class StackingCore[**In, ValueT, Out](StackingLayer[ValueT], Protocol):
@@ -94,11 +112,16 @@ class StackingState[ValueT](Protocol):
     """Rebuild Immutable State on every hop"""
 
     @property
-    def selected(self) -> dict[str, list[ValueT]]: ...
+    def selected(self) -> dict[str, list[ValueT]]:
+        """All already Stacked Values"""
+
     @property
-    def locked_layers(self) -> frozenset[str]: ...
+    def locked_layers(self) -> frozenset[str]:
+        """Exhausted Stacking Layers (1 for single or All for multi)"""
+
     @property
-    def used_value_ids(self) -> frozenset[int]: ...
+    def used_value_ids(self) -> frozenset[int]:
+        """Exhausted Stacking Layer Attributes"""
 
     def evolve(self, layer: str, value: Any, mode: LayerMode) -> Self:
         """Create new State with updated Constraints"""
@@ -108,7 +131,11 @@ class RunningStack[**In, ValueT, Out](Protocol):
     """The Running Engine - Update State while hopping forward"""
 
     @property
-    def state(self) -> StackingState[ValueT]: ...
-    def __call__(self, *args: In.args, **kwargs: In.kwargs) -> Out: ...
+    def state(self) -> StackingState[ValueT]:
+        """Immutable current State"""
+
     def __getattr__(self, name: str) -> Self:
-        """Stack Attributes by Dot-Access"""
+        """Provide Stack Attributes by Dot-Access"""
+
+    def __call__(self, *args: In.args, **kwargs: In.kwargs) -> Out:
+        """Apply the Accumulated Stacking Attributes"""

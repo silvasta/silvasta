@@ -7,24 +7,22 @@ Govern the Shape and Structure of the Strict and Reliable Container
 __all__: list[str] = [
     "SstEnumMeta",
     "EnumError",
+    "iter_concrete_enums",
+    # helper
+    "from_zero",
+    "WalkZero",
     # types
     "EnumId",
     "EnumRelation",
-    # helper
-    "WalkZero",
-    "from_zero",
     # view
     "EnumStr",
     "EnumRepr",
-    # more views
-    "EnumStr1",
-    "EnumStr2",
-    "EnumRepr1",
-    #
-    "EnumMemberMap",
-    "EnumFieldMap",
+    "IntFlagView",
+    # Fields
     "EnumFieldLoader",
+    "EnumMemberMap",
     "EnumField",
+    "EnumFieldMap",
 ]
 
 
@@ -36,16 +34,14 @@ from typing import Any, NamedTuple, Self
 from .._error import SstError
 from ..empty import MayNot
 from ..modulepath import ModulePath
-from ..primitives import ExplainedTuple, FormatGate
+from ..primitives import FormatGate, Kwargs
 from ..primitives._zero import _rich_colorize as _c
 from ._gate import GateRaiser, LazyMap, MapGate
 from ._loader import Loader, Loading
 
 type EnumId[EnumT: Enum] = EnumT | str | int
 
-type EnumRelation[T: Enum] = tuple[type[T], T] | tuple[type[T]] | tuple[()]
-
-type EnumType = type[Enum] | SstEnumMeta
+type EnumRelation[E: Enum] = tuple[type[E], E] | tuple[type[E]] | tuple[()]
 
 
 class SstEnumMeta(EnumMeta):
@@ -145,6 +141,12 @@ class SstEnumMeta(EnumMeta):
         EnumFieldMap.validate_all(strict=strict)
 
 
+def from_zero(name, start, count, last_values):
+    """Start from Index Zero: Enum._generate_next_value_"""
+    _, _, _ = name, start, last_values
+    return count
+
+
 class WalkZero(NamedTuple):
     walk: bool
     zero: bool
@@ -162,10 +164,16 @@ class WalkZero(NamedTuple):
         return cls(walked_walk, zero_or_walked_zero)
 
 
-def from_zero(name, start, count, last_values):
-    """Start from Index Zero"""
-    _, _, _ = name, start, last_values
-    return count
+def iter_concrete_enums[E: Enum](root: type[E]) -> Iterator[type[E]]:
+    """Yield Enum subclasses with Member (len > 0) reachable from root"""
+    stack: list[type[E]] = [root]
+    seen: set[type[E]] = set()
+    while stack:
+        if (cls := stack.pop()) not in seen:
+            seen.add(cls)
+            if issubclass(cls, Enum) and len(cls) > 0:
+                yield cls
+            stack.extend(cls.__subclasses__())
 
 
 class EnumError(SstError, TypeError):
@@ -192,31 +200,18 @@ class EnumError(SstError, TypeError):
 #  LINE: -- views -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class EnumStr1(Enum):
+class EnumStr(Enum):
     def __str__(self) -> str:
-        return f"{self.name.capitalize()}"
+        return f"{type(self).__name__}[{self.name.capitalize()}::{self.value}]"
 
 
-class EnumStr2(Enum):
-    def __str__(self):
-        return self.name
-
-
-class EnumRepr1(Enum):
+class EnumRepr(Enum):
     def __repr__(self) -> str:
-        return f"{type(self).__name__}[{self.value}]::{self}"
+        return f"{self}{Kwargs.vars(self)}"  # TEST:
 
 
-EnumStr = EnumStr2
-EnumRepr = EnumRepr1
-
-
-class ExplainedIntFlag(IntFlag):
-    """Base View and Formatting for IntFlags"""
-
-    # NEXT: sinc with primitives._format
-
-    explain: EnumField[ExplainedTuple] | ExplainedTuple
+class IntFlagView(IntFlag):  # CHECK: connect to SstEnumMeta?
+    explain: Any
 
     @property
     def bits(self) -> str:
@@ -230,7 +225,8 @@ class ExplainedIntFlag(IntFlag):
         return self.explain.__rich__()
 
     def __format__(self, format_spec: str) -> str:
-        # MOVE: close to ExplainedTuple.__format__? at least somewhere hidden
+        # TASK: sync with primitives._format
+        # - connect with ExplainedTuple.__format__
         match format_spec:
             case "b":
                 return self.bits
@@ -323,20 +319,6 @@ class EnumMemberMap[E: Enum, V](LazyMap[E, V]):
 def _join(members: Iterable, fmt=lambda x: f"{x}", /) -> str:
     # LATER: use __format__
     return ", ".join(fmt(member) for member in members)
-
-
-def _iter_concrete_enums(root: type[Any]) -> Iterator[type[Enum]]:
-    """Yield concrete Enum subclasses (len > 0) reachable from root."""
-    stack: list[type[Any]] = [root]
-    seen: set[type[Any]] = set()
-    while stack:
-        cls = stack.pop()
-        if cls in seen:
-            continue
-        seen.add(cls)
-        if issubclass(cls, Enum) and len(cls) > 0:
-            yield cls
-        stack.extend(cls.__subclasses__())
 
 
 class EnumField[T]:
@@ -471,7 +453,7 @@ class EnumFieldMap[E: Enum](MapGate[str, EnumMemberMap[E, Any]]):
     def validate_all(cls, *, strict: bool = False) -> None:
         """Hydrate and validate every registered EnumField across sstcore."""
         for owner in list(EnumField._owners):
-            for enum_cls in _iter_concrete_enums(owner):
+            for enum_cls in iter_concrete_enums(owner):
                 _ = cls._registry[enum_cls]
 
         for field_map in cls._registry.values():

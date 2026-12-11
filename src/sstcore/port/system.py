@@ -22,7 +22,7 @@ __all__: list[str] = [
     "SystemLoaderInput",
     "SystemBootParam",
     "CliSystemSpec",
-    "CliSystemTools",
+    "CliSystemComponents",
     "SystemBootSpec",
     # config
     "ConfigLoader",
@@ -66,11 +66,16 @@ class CliSystem[Config: _Config, Emit: _Emit](SstSystem, _typing.Protocol):
     """The SstSystem provides ..."""
 
     @property
-    def config(self) -> Config: ...
+    def config(self) -> Config:
+        """Provide the local ConfigManager"""
+
     @property
-    def printer(self) -> _Print: ...
+    def emitter(self) -> Emit:
+        """Provide the local Emitter"""
+
     @property
-    def emitter(self) -> Emit: ...
+    def printer(self) -> _Print:
+        """Provide the Visualizer"""
 
     @classmethod
     def boot(cls, **data: _U[SystemBootParam]) -> _typing.Self:
@@ -81,19 +86,24 @@ class CliSystem[Config: _Config, Emit: _Emit](SstSystem, _typing.Protocol):
 
 
 class SystemLoader[SysT: SstSystem](_typing.Protocol):
+    """Boot the System with or without provided args"""
+
     def __call__(self, **param: _U[CliSystemInput]) -> SysT:
-        """Boot the System with or without provided args"""
+        """Accept the predefined TypedKwargs"""
 
 
 class SystemLoading[SysT: CliSystem](_typing.Protocol):
     """Bind the tools to the system and make it ready to boot"""
 
-    def __call__(self, **spec: _U[SystemLoaderInput]) -> SystemLoader[SysT]: ...
+    def __call__(self, **spec: _U[SystemLoaderInput]) -> SystemLoader[SysT]:
+        """Accept the predefined TypedKwargs"""
 
 
 class ConfigLoader[Config: _Config](_typing.Protocol):
+    """Prepare the Configmanager bootstrap with all 4 components"""
+
     def __call__(self, **options: _U[ConfigInput]) -> Config:
-        """Prepare the Configmanager bootstrap with all 4 components"""
+        """Accept the predefined TypedKwargs"""
 
 
 class ConfigLoading[
@@ -112,15 +122,17 @@ class ConfigLoading[
 
 
 class BusLoader(_typing.Protocol):
+    """Prepare the Bus - Ready to Launch with all Subscribers"""
+
     def __call__(self, **options: _U[BusInput]) -> _EventBus:
-        """Prepare the Bus - Ready to Launch with all Subscribers"""
+        """Accept the predefined TypedKwargs"""
 
 
 #  LINE: -- Typed Kwarg Input -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 class CliSystemInput(_typing.TypedDict, total=False):
-    """Govern the ArgSpace for the CLI System Setup"""
+    """Define the TypedKwargs for the System Cli Input"""
 
     verbose: bool
     quiet: bool
@@ -129,19 +141,21 @@ class CliSystemInput(_typing.TypedDict, total=False):
 
 
 class SystemLoaderInput(_typing.TypedDict, total=False):
+    """Define the TypedKwargs for the System Components"""
+
     config_loader: ConfigLoader
     bus_loader: BusLoader
     printer: _Print
 
 
 class SystemBootParam(SystemLoaderInput, CliSystemInput):
-    """Define Input with both layers of System Input"""
+    """Define the TypedKwargs for the full System Setup"""
 
 
 class ConfigSetupInput[D: _config.Defaults, N: _config.Names](
     _typing.TypedDict, total=False
 ):
-    """Static App-level Config declarations."""
+    """Define the TypedKwargs for the Config Cli Input"""
 
     settings_cls: type[_config.Settings[D, N]]
     paths_cls: type[_config.Paths[D, N]]
@@ -149,19 +163,25 @@ class ConfigSetupInput[D: _config.Defaults, N: _config.Names](
     project_root: _Path | None
 
 
-class ConfigLateInput(_typing.TypedDict, total=False):
+class _ConfigLateInput(_typing.TypedDict, total=False):
+    # NEXT: split this proper!!!
     setting_file: _Path | None
     home_setup: _config.HomeSetup
 
 
 class ConfigInput[D: _config.Defaults, N: _config.Names](
-    ConfigLateInput, ConfigSetupInput[D, N], total=False
+    _ConfigLateInput, ConfigSetupInput[D, N], total=False
 ):
+    # NEXT: proper split!!
+    """Define the TypedKwargs for the Config XXX Input"""
+
     setting_file: _Path | None
     home_setup: _config.HomeSetup
 
 
 class BusInput(_typing.TypedDict, total=False):
+    """Define the TypedKwargs for the Bus Setup"""
+
     bus_registration: _BusRegistration | None
     use_default_registration: bool
 
@@ -170,7 +190,7 @@ class BusInput(_typing.TypedDict, total=False):
 
 
 class CliSystemSpec(_ParamSpec, kw_only=False):
-    """Transfer validated System Input including Defaults."""
+    """Evaluate the TypedKwargs for the System Cli Input"""
 
     verbose: bool = False
     quiet: bool = False
@@ -186,38 +206,45 @@ class CliSystemSpec(_ParamSpec, kw_only=False):
         }
 
 
-class CliSystemTools(_ParamSpec, kw_only=False):
+class CliSystemComponents(_ParamSpec, kw_only=False):
+    """Evaluate the TypedKwargs for the System Components"""
+
     config_loader: ConfigLoader | None = None
     bus_loader: BusLoader | None = None
     printer: _Print | None = None
 
 
-class SystemBootSpec(CliSystemSpec, CliSystemTools, kw_only=False):
-    """Capture Param of both System Params Layers"""
+class SystemBootSpec(CliSystemSpec, CliSystemComponents, kw_only=False):
+    """Evaluate the TypedKwargs for the full System Setup"""
 
     @classmethod
-    def from_layers(
+    def from_layers(  # NEXT: what is this???
         cls,
-        tools: CliSystemTools | None = None,
+        tools: CliSystemComponents | None = None,
         cli: CliSystemSpec | None = None,
         **overrides: _U[SystemBootParam],
     ) -> _typing.Self:
+        """Accept Cli Input or Defaults"""
         return cls.merge(tools, cli, **overrides)  # ty:ignore
 
     @property
     def cli_data(self) -> CliSystemSpec:
         """Provide separated CLI input data"""
+        # CHECK:
         return self.extract(CliSystemSpec)
 
     @property
-    def cli_tools(self) -> CliSystemTools:
+    def cli_tools(self) -> CliSystemComponents:
         """Provide separated Tool Loaders"""
-        return self.extract(CliSystemTools)
+        # CHECK:
+        return self.extract(CliSystemComponents)
 
 
 class ConfigSpec[D: _config.Defaults, N: _config.Names](
     _ParamSpec, kw_only=False
 ):
+    """Evaluate the TypedKwargs for the Config Setup"""
+
     settings_cls: type[_config.Settings[D, N]] | None = None
     paths_cls: type[_config.Paths[D, N]] | None = None
     setting_file: _Path | None = None
@@ -228,14 +255,20 @@ class ConfigSpec[D: _config.Defaults, N: _config.Names](
     def paths(
         self, default: type[_config.Paths[D, N]]
     ) -> type[_config.Paths[D, N]]:
+        """Provide the (derived) Paths Cls"""
+        # CHECK:
         return default if self.paths_cls is None else self.paths_cls
 
     def settings(
         self, default: type[_config.Settings[D, N]]
     ) -> type[_config.Settings[D, N]]:
+        """Provide the (derived) Settings Cls"""
+        # CHECK:
         return default if self.settings_cls is None else self.settings_cls
 
 
 class BusSpec(_ParamSpec, kw_only=False):
+    """Evaluate the TypedKwargs for the Bus Setup"""
+
     bus_registration: _BusRegistration | None = None
     use_default_registration: bool = True

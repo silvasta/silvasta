@@ -72,11 +72,11 @@ class ModulePath(_ModulePathBase):
         return self.module.depth
 
     @property
-    def is_relative(self) -> bool:
+    def is_relative(self) -> bool:  # noqa:D102
         return self.module.is_relative
 
     @property
-    def is_absolute(self) -> bool:
+    def is_absolute(self) -> bool:  # noqa:D102
         return not self.module.is_relative
 
     @property
@@ -243,6 +243,8 @@ class ModulePath(_ModulePathBase):
         """Extract ModulePath from Object to Identify"""
         if _inspect.ismodule(target):
             return cls(target.__name__, "")
+        # AI: this looks like the already working version of Channels.key (without lower)
+        # - the question is, why using a ModulePath there?
         _obj = target if _base.is_definition(target) else type(target)
         return cls(_base.modulename(_obj), _base.qualname(_obj))
 
@@ -276,7 +278,9 @@ class DotPath(str):
         if not self.accepts(sub, allow_relative=False):
             raise ValueError(f"Invalid dotted segment: {sub!r}")
 
-        return type(self)(f"{self}.{sub}" if self else sub)
+        return type(self)(
+            f"{self}.{sub}" if self else sub, allow_relative=self.is_relative
+        )
 
     @staticmethod
     def accepts(target: str, /, *, allow_relative=False) -> bool:
@@ -297,22 +301,24 @@ class DotPath(str):
         return len(self) - len(self.lstrip("."))
 
     @property
-    def is_relative(self) -> bool:
+    def is_relative(self) -> bool:  # noqa:D102
         return self.startswith(".")
 
     @property
-    def is_absolute(self) -> bool:
+    def is_absolute(self) -> bool:  # noqa:D102
         return not self.startswith(".")
 
-    @classmethod
-    def rel(cls, target, /) -> _Self:
-        """Create DotPath with relative Path allowed"""
-        return cls(target, allow_relative=True)
+    #  LINE: -- Constructor -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
     @classmethod
     def abs(cls, target, /) -> _Self:
         """Create DotPath with absolute Path enforced"""
         return cls(target, allow_relative=False)
+
+    @classmethod
+    def rel(cls, target, /) -> _Self:
+        """Create DotPath with relative Path allowed"""
+        return cls(target, allow_relative=True)
 
     @classmethod
     def merge(cls, *dotparts: str) -> _Self:
@@ -330,6 +336,8 @@ class DotPath(str):
     ) -> tuple[_Self, _Self]:
         """Split to [module:qualname] or [module:""] or for invalid: ["":""]"""
         _module, _separator, _qualname = target.strip().partition(":")
+
+        # AI: maybe this is enough, although the ModulePath.identify normalization would be nice
 
         if not cls.accepts(_module, **tkw):
             return cls.empty(), cls.empty()

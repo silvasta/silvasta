@@ -5,14 +5,17 @@ Loader
 """
 
 __all__: list[str] = [
-    "LoaderClsInput",
-    "LoaderInput",
-    "Prefer",
-    "LoadFunc",
-    "Loading",
     "Loader",
+    "Loading",
+    "LoadFunc",
+    "LoaderInput",
+    "LoaderClsInput",
+    "LoaderPreference",
 ]
 
+# TASK: resolve 2 approaches for typpe_args
+# - install minimal version here
+# - extended setups already started in bricks
 
 import typing as _t
 from collections.abc import Callable, Iterator
@@ -30,14 +33,14 @@ class LoadFunc[**P, Target](_t.Protocol):
 
 
 type Loading[**P, T] = Loader[P, T] | LoadFunc[P, T]
-type Prefer = Literal["func", "default"]
+type LoaderPreference = Literal["func", "default"]
 
 
 class LoaderInput[T](_t.TypedDict, total=False):
     """Define the Base for the Typed Kwargs"""
 
     default: MayBe[T]
-    prefer: Prefer
+    prefer: LoaderPreference
 
 
 class _LoaderClsInput[P, T](_t.TypedDict, total=False):
@@ -82,7 +85,7 @@ class Loader[**P, T](LoaderView):
         """So far no check if Loader can complete, use Loader.__bool__"""
         self._func: MayNot[Loader.Func[P, T]] = func
         self._default: MayBe[T] = tkw.get("default", VOID)
-        self._prefer: Prefer = tkw.get("prefer", "func")
+        self._prefer: LoaderPreference = tkw.get("prefer", "func")
 
         self._counter: int = 0
         self._total_counter: int = 0
@@ -94,7 +97,7 @@ class Loader[**P, T](LoaderView):
         return self.value
 
     def load(self, *args: P.args, **kwargs: P.kwargs) -> MayBe[T]:
-        """Fetch Value or Assign from launched Loaders in Preferred Order"""
+        """Fetch Value or Assign from launched Loaders in LoaderPreferencered Order"""
         if self:
             return self._value
         for maybe_loaded_value in self._load(*args, **kwargs):
@@ -104,7 +107,7 @@ class Loader[**P, T](LoaderView):
         return VOID
 
     def _load(self, *args, **kwargs) -> Iterator:
-        """Invoke Locations in Preferred Order to Install new Value"""
+        """Invoke Locations in LoaderPreferencered Order to Install new Value"""
         match self._prefer:
             case "func":
                 yield self._call(*args, **kwargs)
@@ -143,7 +146,7 @@ class Loader[**P, T](LoaderView):
         if (default := tkw.get("default", VOID)) is not VOID:
             self._default: T | VOID = default
         if (prefer := tkw.get("prefer", VOID)) is not VOID:
-            self._prefer: Prefer = prefer
+            self._prefer: LoaderPreference = prefer
         return self
 
     def clone(self) -> Self:
@@ -179,74 +182,3 @@ class Loader[**P, T](LoaderView):
     @property
     def target_type(self) -> Any:
         return self.type_args.value
-
-
-if __name__ == "__main__":
-    from rich.console import Console
-
-    console = Console()
-
-    def _print(loader):
-        _prints: list[str] = [
-            "\n--- Loader \n",
-            f"{loader}",
-            loader,
-            "\n",
-            f"{loader=}",
-            # "\n --- TypeArg \n",
-            # f"{loader.type_args}",
-            # "\n",
-            # f"{loader.type_args.render()}",
-            # "\n",
-            # f"{loader.type_args.value}",
-            # "\n --- TypeView\n",
-            # f"{loader._type_args}",
-            # "\n",
-            # f"{loader._type_args.render()}",
-            # "\n",
-            # f"{loader._type_args.value}",
-        ]
-        for line in _prints:
-            console.print(line)
-
-    def func1() -> int:
-        return 5
-
-    def func2() -> str:
-        return "text"
-
-    def func3(target: object, /, count: int = 3) -> str:
-        return "::".join(f"{target}" for _ in range(count))
-
-    loader = Loader(prefer="func")
-
-    loader11 = Loader(func1, default=2, prefer="func")
-    loader12 = Loader(func1, default=2, prefer="default")
-
-    loader2 = Loader(func2)
-
-    loader31 = Loader(func3)
-
-    loader32: Loader[Callable[[Any, int], str], str] = Loader(func3)
-
-    loaders: list[Loader] = [
-        loader,
-        loader11,
-        loader12,
-        loader2,
-        loader31,
-        loader32,
-    ]
-
-    for loader in loaders:
-        _print(loader)
-
-    for loader in loaders[:-2]:
-        loader.load()
-        print("loaded:", f"{loader}")
-
-    loader31.load("prepared", count=2)
-    loader32.load("loaded")
-
-    for loader in loaders:
-        _print(loader)
