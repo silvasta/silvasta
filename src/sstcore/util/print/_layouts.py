@@ -12,86 +12,60 @@ __all__: list[str] = [
 from typing import Any
 from typing import Unpack as _U  # noqa:N814
 
-from ...brick.field import FunctorField
+from ...brick.field._functor import FunctorField, SinkField
 from ...forge.view.factory import DtoFactory, dto_factory
 from ...forge.view.render import DtoRenderHub
-from ...port._types import EventTypes as _ET  # noqa: N814
-from ...port._types import _Stringable
 from ...port.color import Color
-from ...port.event import _param as _p
-from ...port.event import dto
+from ...port.event import EventParams as _EP  # noqa: N814
+from ...port.event import EventSigs as _ES  # noqa: N814
+from ...port.event import EventTypes as _ET  # noqa: N814
+from ...port.event._dto import PanelDTO
 from ...port.link import portlink
 from ...port.printer import PrintLayouts
 from ._base import PrinterBase
-from ._functors import (
-    BoxPrintFunctor,
-    DipPrintFunctor,
-    HeaderPrintFunctor,
-    LinePrintFunctor,
-    TablePrintFunctor,
-)
+from ._functors import BoxPrintFunctor, DipPrintFunctor, HeaderPrintFunctor
 
 
 @portlink(PrintLayouts)
 class PrinterLayouts(PrinterBase):
     """Assemble DtoFactory, RenderHub, PrintFunctors and many Presets"""
 
-    line = FunctorField(LinePrintFunctor)
-    lines = FunctorField(LinePrintFunctor)
+    panel = SinkField(_ES.Panel)
+    md = SinkField(_ES.Markdown)
+    line = SinkField(_ES.Line)
+    table = SinkField(_ES.Table)
+
     box = FunctorField(BoxPrintFunctor)
-    table = FunctorField(TablePrintFunctor)
     header = FunctorField(HeaderPrintFunctor)
     dip = FunctorField(DipPrintFunctor)
 
-    def __init__(self, factory: DtoFactory = dto_factory, **kwargs) -> None:
+    def __init__(self, factory: DtoFactory = dto_factory, **kwargs):
         super().__init__(**kwargs)
         self.dto: DtoFactory = factory
         self.render = DtoRenderHub(colors=self.colors)
 
-    def panel(self, *content, **kw: _U[_p.PanelInput]) -> dto.PanelDTO:
-        # FIX: color parsing, here needed!!!
-        # print(f"{content=}")
-        # print(f"{kw.pop("color","no-color")=}")
-        return self(self.dto.panel(*content, **kw))
-
-    def md(
-        self, content: _Stringable, /, **kw: _U[_p.MarkdownInput]
-    ) -> dto.MarkdownDTO:
-        return self(self.dto.md(content, **kw))
-
-    #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-    def title(
-        self,
-        title: str,
-        /,
-        *content: _ET.CliSpec,
-        **kw: _U[_p.HeaderPresetInput],
-    ) -> dto.PanelDTO:
-        """Render Header Panel with `self.project_info` as default topic."""
-        merged: dict[str, Any] = dict(kw)
-        if not content:
-            merged.setdefault("topic", self.project_info)
-        else:
-            merged.setdefault("header_topic", self.project_info)
+    def title(self, title: str, /, *content, **tkw: _U[_EP.Header]) -> PanelDTO:
+        merged: dict[str, Any] = dict(tkw)
+        key: str = "header_topic" if content else "topic"
+        merged.setdefault(key, self.project_info)
         return self.header(title, *content, **merged)
 
     def success(
-        self, title: str, /, *content: _ET.CliSpec, **kw: _U[_p.StatusInput]
-    ) -> dto.PanelDTO:
-        return self.header(title, *content, color=Color.GREEN, **kw)
+        self, title: str, /, *content: _ET.CliSpec, **tkw: _U[_EP.Status]
+    ) -> PanelDTO:
+        return self.header(title, *content, color=Color.GREEN, **tkw)
 
     def warn(
-        self, title: str, /, *content: _ET.CliSpec, **kw: _U[_p.StatusInput]
-    ) -> dto.PanelDTO:
-        return self.header(title, *content, color=Color.YELLOW, **kw)
+        self, title: str, /, *content: _ET.CliSpec, **tkw: _U[_EP.Status]
+    ) -> PanelDTO:
+        return self.header(title, *content, color=Color.YELLOW, **tkw)
 
     def danger(
-        self, title: str, /, *content: _ET.CliSpec, **kw: _U[_p.StatusInput]
-    ) -> dto.PanelDTO:
-        return self.header(title, *content, color=Color.RED, **kw)
+        self, title: str, /, *content: _ET.CliSpec, **tkw: _U[_EP.Status]
+    ) -> PanelDTO:
+        return self.header(title, *content, color=Color.RED, **tkw)
 
     def special(
-        self, title: str, /, *content: _ET.CliSpec, **kw: _U[_p.StatusInput]
-    ) -> dto.PanelDTO:
-        return self.header(title, *content, color=Color.PURPLE, **kw)
+        self, title: str, /, *content: _ET.CliSpec, **tkw: _U[_EP.Status]
+    ) -> PanelDTO:
+        return self.header(title, *content, color=Color.PURPLE, **tkw)

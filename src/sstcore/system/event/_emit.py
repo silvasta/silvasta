@@ -6,23 +6,24 @@ Provide ergonomic facade on top of the EventBus
                                                        DependencyLevel[X]
 """
 
-from copy import replace
-
 __all__: list[str] = [
     "Emitter",
     "LogEmitter",
 ]
+
+
+from copy import replace
 from dataclasses import dataclass
 from typing import Any, Self
 
 from ...forge.view import view
 from ...forge.view.catalog import Repr, Str
 from ...forge.view.factory import dto_factory
+from ...port.event import EventDtoFactory, EventSigs
 from ...port.event._core import EventBus
-from ...port.event.dto import LogDTO
-from ...port.event.emit import BoundEmit, BoundLog, Emit, Emitting, LogEmit
-from ...port.event.factory import EventDtoFactory, LogDelivering
-from ...port.event.name import EventName, LogEvent
+from ...port.event._dto import LogDTO
+from ...port.event._emit import BoundEmit, BoundLog, Emit, Emitting, LogEmit
+from ...port.event._name import EventName, LogEvent
 from ...port.link import portlink
 
 
@@ -43,7 +44,7 @@ class LogEmitter:
     """Unbound Log Emitter: requires `event` and `sender` at call time."""
 
     emit: Emitting
-    producer: LogDelivering
+    producer: EventSigs.Log
     event: EventName | None = None
     sender: str = ""
 
@@ -52,7 +53,7 @@ class LogEmitter:
         *,
         event: EventName | None = None,
         sender: str = "",
-    ) -> Self:
+    ) -> LogEmitter:
         """Return a lightweight copy pre-bound to a specific functor/sender."""
         return replace(
             self,

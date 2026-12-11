@@ -12,18 +12,11 @@ __all__: list[str] = [
     "is_sstenum",
     "is_baseenum",
     "BaseEnum",
-    # enumfield # CHECK:
+    # enumfield
     "EnumMemberMap",
     "EnumFieldMap",
     "EnumFieldLoader",
     "EnumField",
-    # common
-    "EnumZero",
-    "PolicyEnum",
-    "EnumMachine",
-    "EnumOption",
-    "OptionRegister",  # CHECK:
-    "MixinCatalog",
     # views
     "EnumView",
     "EnumRepr",
@@ -32,30 +25,34 @@ __all__: list[str] = [
     "EnumId",
     "EnumRelation",
     "EnumError",
+    "iter_concrete_enums",
+    # common
+    "EnumZero",
+    "PolicyEnum",
+    "ExplainedIntFlag",
+    "EnumMachine",
+    "EnumOption",
+    "MixinCatalog",
 ]
-
 
 import typing as _t
 
-from .empty import VOID as _VOID
-from .empty import MayBe as _MayBe
-from .structures import (
+from . import primitives as _prim
+from .structures import EnumField, EnumFieldLoader, EnumFieldMap, EnumMemberMap
+from .structures._enum import (
     EnumError,
-    EnumField,
-    EnumFieldLoader,
-    EnumFieldMap,
     EnumId,
-    EnumMemberMap,
     EnumRelation,
     EnumRepr,
-    # NEXT: IntView
     EnumStr,
+    IntFlagView,
     SstEnumMeta,
+    iter_concrete_enums,
 )
 
 
 class SstEnumBlueprint(_t.Protocol):
-    """Rough sketch of the SstEnumMeta..."""
+    """Rough sketch of the SstEnumMeta"""
 
     _walk_for_zero: bool = False
     _zero_indexed: bool = False
@@ -76,8 +73,8 @@ class SstEnumBlueprint(_t.Protocol):
 
 
 def _test(enum_type: SstEnumMeta) -> SstEnumBlueprint:
-    """Show basic divergence/convergence..."""
-    return enum_type  # TODO: find like a proper test
+    """Show basic divergence/convergence"""
+    return enum_type
 
 
 def is_sstenum(target: _t.Any, /) -> _t.TypeGuard[SstEnumBlueprint]:
@@ -102,7 +99,7 @@ class EnumZero(BaseEnum, zero=True):
     """Index based Enum - propagate permanently to SubClasses with walk=True"""
 
 
-#  LINE: -- frequently used -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+#  LINE: -- ... -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 class PolicyEnum(EnumZero, walk=True):
@@ -111,6 +108,12 @@ class PolicyEnum(EnumZero, walk=True):
     def __bool__(self):  # CHECK: maybe for option? or for policy?
         """Default Policy mapped to Index 0"""
         return self.value == 0
+
+
+class ExplainedIntFlag(IntFlagView):
+    """Format, Views and EnumField with ExplainedTuples per Member"""
+
+    explain: EnumField[_prim.ExplainedTuple] | _prim.ExplainedTuple
 
 
 class EnumMachine(BaseEnum):  # TODO: sketch StubMachine(Machine)
@@ -124,38 +127,8 @@ class EnumMode(BaseEnum):  # CHECK: same as Option?
     """Task Toggle"""
 
 
-class EnumOption(EnumZero):
+class EnumOption(EnumZero, walk=True):
     """Multiple Selections - Always 1 default (on zero)"""
-
-
-class PrintOption(EnumZero, walk=True):
-    """(Randomly) toggle views until it looks nice"""
-
-
-class OptionRegister(EnumZero, walk=True):  # REMOVE: when Fields settled
-    """Provide Container to register Options for each Member"""
-
-    _registry: dict[int, _t.Any]
-
-    def __init_subclass__(cls, **kwargs):
-        super().__init_subclass__(**kwargs)
-        cls._registry: dict[int, _t.Any] = {}
-
-    @classmethod
-    def register(cls, mapping: dict[_t.Self, _t.Any]) -> None:
-        """Update the internal storage with Options for Member"""
-        cls._registry.update(
-            {enum.value: option for enum, option in mapping.items()}
-        )
-
-    def get(self, fallback: _MayBe[_t.Any] = _VOID):
-        """Get Option that is registered for current Member"""
-        try:
-            return self._registry[self.value]
-        except KeyError as err:
-            if fallback is not _VOID:
-                return fallback
-            raise RuntimeError(f"Unregistered {type(self).__name__}") from err
 
 
 class EnumCatalog(BaseEnum):
@@ -178,6 +151,7 @@ class MixinCatalog(EnumCatalog):
 
     @property
     def mixin(self) -> type:
+        """Get the Value assigned to the current Member"""
         raise NotImplementedError
 
 

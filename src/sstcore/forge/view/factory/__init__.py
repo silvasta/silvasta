@@ -23,9 +23,8 @@ __all__: list[str] = [
 ]
 
 from ....brick.field import FunctorField as _FunctorField
-from ....port.event import dto as _dto
-from ....port.event.dto import EventDTO as _EventDTO
-from ....port.event.factory import EventDtoFactory as _EventDtoFactory
+from ....port import event as _event
+from ....port.event import EventTypes as _ET  # noqa: N814
 from ....port.link import portlink as _portlink
 from ._produce import (
     CliDtoProducer,
@@ -38,7 +37,7 @@ from ._produce import (
 from ._table import TableViewDTO  # ensure module loaded
 
 
-@_portlink(_EventDtoFactory)
+@_portlink(_event.EventDtoFactory)
 class DtoFactory:
     """Mount all DTO Producer"""
 
@@ -49,9 +48,9 @@ class DtoFactory:
     line = _FunctorField(LineDtoProducer)
     table = _FunctorField(TableDtoProducer)
 
-    def __init__(self, registry: _dto.DtoTable) -> None:
+    def __init__(self, registry: _ET.DtoTable) -> None:
         """Reference to the BaseEventDTO subclass registry"""
-        self._registry: _dto.DtoTable = registry
+        self._registry: _ET.DtoTable = registry
 
 
-dto_factory = DtoFactory(_EventDTO._registry)  # LATER: wire into System
+dto_factory = DtoFactory(_event.EventDTO._registry)  # LATER: wire into System

@@ -15,7 +15,7 @@ from typing import Self, Unpack
 
 from ...brick.reflect import clsname
 from ...port.event import Event, EventBus, EventHandling
-from ...port.event.name import CoreEvent, EventName, EventPattern
+from ...port.event._name import CoreEvent, EventName, EventPattern
 from ...port.link import portlink
 from ...port.system import BusInput, BusSpec
 from ._handler import DEFAULT_HANDLERS, EventHandler
