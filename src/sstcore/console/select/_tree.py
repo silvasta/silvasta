@@ -111,13 +111,12 @@ class TreeSelectorApp(App[list]):
             self.sort_method: self.Sort = self.Sort(sort_method)
         except ValueError:
             logger.error(f"Unknown {sort_method=}")
-            printer.lines(  # LATER: this as printer function of class.Enum...?
+            printer.line(  # LATER: this as printer function of class.Enum...?
                 header="Choose one of this sort arguments:",
                 style="Danger",
                 lines=[f"sort_method={m}" for m in self.Sort],
                 title="TreeSelectorApp.Sort",
             )
-        logger.info(f"Using {self.sort_method.value=}")
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=True)

@@ -8,4 +8,4 @@ __all__: list[str] = [
     "LogMonitorApp",
 ]
 
-from .monitor import LogMonitorApp
+from ._monitor import LogMonitorApp
