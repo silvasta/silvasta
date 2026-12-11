@@ -16,7 +16,7 @@ from sstcore.brick.call.lsp import (
     explain_lsp_violation,
 )
 from sstcore.port.empty import VOID
-from sstcore.port.sigspect import LspViolation
+from sstcore.port.inspecting import LspViolation
 
 # ============================================================================
 # 1. SigVar Tests

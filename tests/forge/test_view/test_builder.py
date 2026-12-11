@@ -1,3 +1,9 @@
+"""
+Test the ViewBuilder
+
+...
+"""
+
 import pytest
 
 from sstcore.forge.view import (
@@ -12,7 +18,7 @@ from sstcore.forge.view import (
     view,
 )
 from sstcore.port.empty import ViewSentinel
-from sstcore.port.event.dto import LogDTO, PanelDTO
+from sstcore.port.event._dto import LogDTO, PanelDTO
 from sstcore.port.raising import SstError
 from sstcore.port.represent import CliSerializable, LogSerializable
 

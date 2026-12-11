@@ -1,3 +1,9 @@
+"""
+Test the Root-SstError including Pickle (for loguru, or serialize)
+
+...
+"""
+
 import pickle
 
 import pytest

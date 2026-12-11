@@ -14,6 +14,7 @@ import sstcore.port.structures as structures_pkg
 from sstcore.port.modulepath import DotPath, ModulePath
 from sstcore.util.path import ModuleArg, ModuleSpec, ModuleTypes
 from sstcore.util.path.guard import ModuleGuard
+from sstcore.util.path.guard._ensure import _dir_logic
 
 
 class DummyClass:
@@ -78,13 +79,13 @@ def test_dotpath_operations() -> None:
     ("raw", "kwargs", "expected"),
     [
         ("package.module.sub", {}, True),
-        ("package.module.sub", {"require_qualattr": True}, False),
-        ("package.module.sub:Cls", {"require_qualattr": True}, True),
-        ("module:Cls.sub_attr", {"require_qualattr": True}, True),
+        ("package.module.sub", {"require_qual": True}, False),
+        ("package.module.sub:Cls", {"require_qual": True}, True),
+        ("module:Cls.sub_attr", {"require_qual": True}, True),
         (".module:Cls", {"allow_relative": False}, False),
         (
             ".module:Cls",
-            {"allow_relative": True, "require_qualattr": True},
+            {"allow_relative": True, "require_qual": True},
             True,
         ),
         ("package:Cls:", {}, False),
@@ -142,7 +143,7 @@ def test_modulepath_properties_and_truediv() -> None:
         (DummyClass().method, __name__, "DummyClass.method"),
         (
             ModulePath("a.b", "C"),
-            "sstcore.port._modulepath",
+            "sstcore.port.modulepath",
             "ModulePath",
         ),
     ],
@@ -215,8 +216,8 @@ def test_existence_and_lazy_loader() -> None:
     ("arg", "expected", "options"),
     [
         (
-            "sstcore.port._modulepath:ModulePath",
-            ModulePath("sstcore.port._modulepath", "ModulePath"),
+            "sstcore.port.modulepath:ModulePath",
+            ModulePath("sstcore.port.modulepath", "ModulePath"),
             {"require_attr": True, "must_exists": True},
         ),
         (
@@ -274,20 +275,20 @@ def test_modulespec_from_path_rejects_objects() -> None:
 # LINE: -- 5. ModuleGuard Filesystem & Introspection Tests -- -- - -- -- - -- --
 
 
-def test_moduleguard_introspection_and_paths() -> None:
-    assert ModuleGuard.name(ModulePath) == "sstcore.port._modulepath"
-    assert ModuleGuard.public(ModulePath) == "sstcore.port"
+def test_stubguard_introspection_and_paths() -> None:
+    assert ModuleGuard.name(ModuleGuard) == "sstcore.util.path.guard._stubguard"
+    assert ModuleGuard.public(ModuleGuard) == "sstcore.util.path.guard"
 
-    mod_file = ModuleGuard.file(ModulePath)
+    mod_file = ModuleGuard.file(ModuleGuard)
     assert isinstance(mod_file, Path)
-    assert mod_file.name == "_modulepath.py"
+    assert mod_file.name == "_stubguard.py"
     assert mod_file.is_file()
 
-    pkg_dir = ModuleGuard.dir(structures_pkg)
+    pkg_dir = ModuleGuard.dir(_dir_logic)
     assert pkg_dir == mod_file.parent
     assert pkg_dir.is_dir()
 
-    root_dir = ModuleGuard.root(ModulePath)
+    root_dir = ModuleGuard.root(ModuleGuard)
     assert root_dir == pkg_dir
 
     # Path passthrough support
@@ -295,7 +296,7 @@ def test_moduleguard_introspection_and_paths() -> None:
     assert ModuleGuard.file(mod_file) == mod_file
 
 
-def test_moduleguard_submodules() -> None:
+def test_stubguard_submodules() -> None:
     public_subs = list(
         ModuleGuard.submodules(structures_pkg, include_private=False)
     )
@@ -304,5 +305,5 @@ def test_moduleguard_submodules() -> None:
     )
 
     assert all(not mp.modules[-1].startswith("_") for mp in public_subs)
-    assert ModulePath("sstcore.port._modulepath") in all_subs
-    assert ModulePath("sstcore.port._modulepath") not in public_subs
+    assert ModulePath("sstcore.port.structures._enum") in all_subs
+    assert ModulePath("sstcore.port.structures._gate") in all_subs
