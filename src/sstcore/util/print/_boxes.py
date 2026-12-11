@@ -1,7 +1,6 @@
 """Collect Template for Panel Boxes"""
 
 __all__: list[str] = [
-    "Boxes",
     #
     "ROUND",
     "OPEN",
@@ -13,16 +12,19 @@ __all__: list[str] = [
     "CORNER",
     #
     "BOX_MAP",
+    "load_box_table",
 ]
 
 
-from rich.box import ROUNDED, Box
+from rich.box import ROUNDED as _ROUNDED
+from rich.box import Box as _Box
 
-from ...port.event._param import _Boxes as Boxes
+from ...port.event._param import Boxes
 
 #  LINE: -- Regular -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
-CORNER = Box(  # LATER: select final corners
+
+CORNER = _Box(
     "╋━┳╋\n"  # 1. Top border (cross corners, heavy T column divider)
     "┃ ┃┃\n"  # 2. Header walls & column divider
     "┣━╋┫\n"  # 3. Header divider (heavy T edges, heavy cross intersection)
@@ -32,7 +34,7 @@ CORNER = Box(  # LATER: select final corners
     "┃ ┃┃\n"  # 7. Footer walls & column divider
     "╋━┻╋\n"  # 8. Bottom border (cross corners, heavy inverted-T divider)
 )
-MIXED_CORNER = Box(
+MIXED_CORNER = _Box(
     "╆━━╅\n"  # 1. Top border
     "┃  ┃\n"  # 2. Header walls
     "┃  ┃\n"  # 3. Header divider
@@ -43,7 +45,7 @@ MIXED_CORNER = Box(
     "╄━━╃\n"  # 8. Bottom border
 )
 
-THIN_CORNER = Box(
+THIN_CORNER = _Box(
     ""
     "┼──┼\n"  # 1. Top border (Crosses at corners, solid horizontal)
     "│  │\n"  # 2. Header walls (Solid vertical)
@@ -55,13 +57,13 @@ THIN_CORNER = Box(
     "┼──┼\n"  # 8. Bottom border (Crosses at corners, solid horizontal)
 )
 
-ROUND: Box = ROUNDED  # Panel Default
+ROUND: _Box = _ROUNDED
 
 
 #  LINE: -- OPEN -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-OPEN = Box(
+OPEN = _Box(
     ""
     "────\n"  # 1. Top border
     "    \n"  # 2. Header walls
@@ -73,7 +75,7 @@ OPEN = Box(
     "────\n"  # 8. Bottom border
 )
 
-UP = Box(
+UP = _Box(
     ""
     "────\n"  # 1. Top border
     "    \n"  # 2. Header walls
@@ -85,7 +87,7 @@ UP = Box(
     "    \n"  # 8. Bottom border
 )
 
-DOWN = Box(
+DOWN = _Box(
     ""
     "    \n"  # 1. Top border
     "    \n"  # 2. Header walls
@@ -101,7 +103,7 @@ DOWN = Box(
 #  LINE: -- Mini -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-MINI = Box(
+MINI = _Box(
     ""
     " ─  \n"  # 1. Top border
     "    \n"  # 2. Header walls
@@ -113,7 +115,7 @@ MINI = Box(
     " ─  \n"  # 8. Bottom border
 )
 
-MINI_UP = Box(
+MINI_UP = _Box(
     ""
     " ─  \n"  # 1. Top border
     "    \n"  # 2. Header walls
@@ -125,7 +127,7 @@ MINI_UP = Box(
     "    \n"  # 8. Bottom border
 )
 
-MINI_DOWN = Box(
+MINI_DOWN = _Box(
     ""
     "    \n"  # 1. Top border
     "    \n"  # 2. Header walls
@@ -137,9 +139,9 @@ MINI_DOWN = Box(
     " ─  \n"  # 8. Bottom border
 )
 
-BOX_MAP: dict[Boxes, Box] = {
+BOX_MAP: dict[Boxes, _Box] = {
     Boxes.CORNER: CORNER,
-    Boxes.ROUND: ROUNDED,
+    Boxes.ROUND: ROUND,
     Boxes.OPEN: OPEN,
     Boxes.UP: UP,
     Boxes.DOWN: DOWN,
@@ -148,10 +150,6 @@ BOX_MAP: dict[Boxes, Box] = {
     Boxes.MINI_DOWN: MINI_DOWN,
 }
 
-Boxes.register(BOX_MAP)
 
-
-if __name__ == "__main__":
-    print(Boxes)
-    for f in Boxes:
-        print(f, f.get())
+def load_box_table() -> dict[Boxes, _Box]:
+    return BOX_MAP

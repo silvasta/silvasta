@@ -23,10 +23,9 @@ from typing import Any, Self
 from typing import Unpack as _U  # noqa:N814
 
 from ....brick.color import colorize
+from ....port import event as _event
 from ....port import functorial
-from ....port._types import EventTypes as _ET  # noqa:N814
-from ....port.event import _param as _p
-from ....port.event import dto
+from ....port.event import EventTypes as _ET  # noqa:N814
 from ....port.link import portlink
 from ....port.represent import (
     CliSerializable,
@@ -40,13 +39,15 @@ from ._table import TableViewDTO
 
 
 @portlink(functorial.MountableFunctor)
-class DtoProducer[DTO: dto.EventDTO = dto.EventDTO](SafeFunctor[..., DTO]):
+class DtoProducer[DTO: _event.EventDTO = _event.EventDTO](
+    SafeFunctor[..., DTO]
+):
     """Assemble the DTO - handle variations"""
 
-    dto_name: dto.DtoNames
+    dto_name: _ET.DtoNames
 
-    def __init__(self, registry: dto.DtoTable[DTO], **kwargs):  # DTO:Any
-        self._registry: dto.DtoTable[DTO] = registry
+    def __init__(self, registry: _ET.DtoTable[DTO], **kwargs):  # DTO:Any
+        self._registry: _ET.DtoTable[DTO] = registry
         super().__init__(**kwargs)
 
     @property
@@ -54,7 +55,7 @@ class DtoProducer[DTO: dto.EventDTO = dto.EventDTO](SafeFunctor[..., DTO]):
         return self._registry[self.dto_name]
 
     @classmethod
-    def __mount__(cls, host: Any, /, *, name: str = "", **kwargs: Any) -> Self:
+    def __mount__(cls, host: Any, /, *, name: str = "", **kwargs) -> Self:
         return cls(registry=host._registry, name=name, **kwargs)
 
     @classmethod
@@ -79,7 +80,7 @@ class DtoProducer[DTO: dto.EventDTO = dto.EventDTO](SafeFunctor[..., DTO]):
                 return str(target)
 
     @classmethod
-    def to_vec(cls, *content: object) -> _ET.Vec:
+    def to_vec(cls, *content) -> _ET.Vec:
         """Flatten optional single sequence and normalize all items to a tuple of CliSpec."""
         if (
             len(content) == 1
@@ -92,7 +93,7 @@ class DtoProducer[DTO: dto.EventDTO = dto.EventDTO](SafeFunctor[..., DTO]):
         return tuple(cls.to_spec(item) for item in content)
 
     @classmethod
-    def to_grid(cls, grid: Sequence[Sequence[object]], /) -> _ET.Grid:
+    def to_grid(cls, grid: Sequence[Sequence], /) -> _ET.Grid:
         """Normalize a 2D sequence of arbitrary objects into a strict DTO Grid."""
         return tuple(tuple(cls.to_spec(cell) for cell in row) for row in grid)
 
@@ -100,62 +101,60 @@ class DtoProducer[DTO: dto.EventDTO = dto.EventDTO](SafeFunctor[..., DTO]):
 #  LINE: -- Log and Cli Base -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class LogDtoProducer(DtoProducer[dto.LogDTO]):
-    dto_name: dto.DtoNames = "log"
+class LogDtoProducer(DtoProducer[_event.LogDTO]):
+    dto_name: _ET.DtoNames = "log"
 
     def __call__(
-        self, message: object, /, **kwargs: _U[_p.LogInput]
-    ) -> dto.LogDTO:
-        return self.dto_cls.create(message=str(self.to_spec(message)), **kwargs)
+        self, message, /, **tkw: _U[_event.EventParams.Log]
+    ) -> _event.LogDTO:
+        return self.dto_cls.create(message=str(self.to_spec(message)), **tkw)
 
 
-class CliDtoProducer(DtoProducer[dto.CliDTO]):
-    dto_name: dto.DtoNames = "cli"
+class CliDtoProducer(DtoProducer[_event.CliDTO]):
+    dto_name: _ET.DtoNames = "cli"
 
     def __call__(
-        self, *content: _ET.CliItem, **kwargs: _U[_p.CliInput]
-    ) -> dto.CliDTO:
-        return self.dto_cls.create(self.to_vec(*content), **kwargs)
+        self, *content, **tkw: _U[_event.EventParams.Cli]
+    ) -> _event.CliDTO:
+        return self.dto_cls.create(self.to_vec(*content), **tkw)
 
 
 #  LINE: -- Cli Specifications -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class PanelDtoProducer(DtoProducer[dto.PanelDTO]):
-    dto_name: dto.DtoNames = "panel"
+class PanelDtoProducer(DtoProducer[_event.PanelDTO]):
+    dto_name: _ET.DtoNames = "panel"
+
+    @portlink.tap.watch
+    def __call__(
+        self, *content, **tkw: _U[_event.EventParams.Panel]
+    ) -> _event.PanelDTO:
+        return self.dto_cls.create(self.to_vec(*content), **tkw)
+
+
+class MarkdownDtoProducer(DtoProducer[_event.MarkdownDTO]):
+    dto_name: _ET.DtoNames = "markdown"
 
     def __call__(
-        self, *content: _ET.CliItem, **kwargs: _U[_p.PanelInput]
-    ) -> dto.PanelDTO:
-        return self.dto_cls.create(self.to_vec(*content), **kwargs)
+        self, content, /, **tkw: _U[_event.EventParams.Markdown]
+    ) -> _event.MarkdownDTO:
+        return self.dto_cls.create(str(self.to_spec(content)), **tkw)
 
 
-class MarkdownDtoProducer(DtoProducer[dto.MarkdownDTO]):
-    dto_name: dto.DtoNames = "markdown"
-
-    def __call__(
-        self, content: _ET.CliItem, /, **kwargs: _U[_p.MarkdownInput]
-    ) -> dto.MarkdownDTO:
-        return self.dto_cls.create(str(self.to_spec(content)), **kwargs)
-
-
-class LineDtoProducer(DtoProducer[dto.LineDTO]):
-    dto_name: dto.DtoNames = "line"
+class LineDtoProducer(DtoProducer[_event.LineDTO]):
+    dto_name: _ET.DtoNames = "line"
 
     def __call__(
-        self, *content: _ET.CliItem, **kwargs: _U[_p.LineInput]
-    ) -> dto.LineDTO:
-        return self.dto_cls.create(self.to_vec(*content), **kwargs)
+        self, *content, **tkw: _U[_event.EventParams.Line]
+    ) -> _event.LineDTO:
+        return self.dto_cls.create(self.to_vec(*content), **tkw)
 
     def len(
-        self,
-        name: str,
-        *content: _ET.CliItem,
-        **kw: _U[_p.LinePresetInput],
-    ) -> dto.LineDTO:
+        self, name: str, *content, **tkw: _U[_event.EventParams.Banner]
+    ) -> _event.LineDTO:
         items: _ET.Vec = self.to_vec(*content)
         header_title = f"{name}: {len(items)}"
-        merged: dict[str, Any] = dict(kw)
+        merged: dict[str, Any] = dict(tkw)
         merged.setdefault("header_topic", name)
         return self(
             *items,
@@ -166,26 +165,29 @@ class LineDtoProducer(DtoProducer[dto.LineDTO]):
 
 
 class TableDtoProducer(DtoProducer[TableViewDTO]):
-    dto_name: dto.DtoNames = "table"
+    dto_name: _ET.DtoNames = "table"
 
     def __call__(
-        self, content: _ET.MatrixInput, /, **kwargs: _U[_p.TableInput]
+        self,
+        content: _ET.Matrix,
+        /,
+        **tkw: _U[_event.EventParams.Table],
     ) -> TableViewDTO:
-        return self.dto_cls.create(self.to_grid(content), **kwargs)
+        return self.dto_cls.create(self.to_grid(content), **tkw)
 
     def matrix(
         self,
-        matrix: _ET.MatrixInput,
+        matrix: _ET.Matrix,
         /,
-        **kw: _U[_p.TablePresetInput],
+        **tkw: _U[_event.EventParams.Panel],
     ) -> TableViewDTO:
-        return self.dto_cls.from_matrix(self.to_grid(matrix), **kw)
+        return self.dto_cls.from_matrix(self.to_grid(matrix), **tkw)
 
     def rows(
         self,
-        rows: _ET.RowsInput,
+        rows: _ET.Rows,
         /,
-        **kw: _U[_p.TablePresetInput],
+        **tkw: _U[_event.EventParams.Panel],
     ) -> TableViewDTO:
         normalized_rows: dict[str, _ET.CliSpec | Sequence[_ET.CliSpec]] = {
             k: (
@@ -195,37 +197,19 @@ class TableDtoProducer(DtoProducer[TableViewDTO]):
             )
             for k, v in rows.items()
         }
-        return self.dto_cls.from_rows(normalized_rows, **kw)
+        return self.dto_cls.from_rows(normalized_rows, **tkw)
 
     def cols(
-        self,
-        cols: _ET.ColsInput,
-        /,
-        *,
-        corner: str = "",
-        **kw: _U[_p.TablePresetInput],
+        self, cols: _ET.Cols, /, **tkw: _U[_event.EventParams.Cols]
     ) -> TableViewDTO:
-        return self.dto_cls.from_cols(cols, corner=corner, **kw)
+        return self.dto_cls.from_cols(cols, **tkw)
 
     def records(
-        self,
-        records: _ET.RecordsInput,
-        /,
-        *,
-        headers: Sequence[str] | None = None,
-        **kw: _U[_p.TablePresetInput],
+        self, records: _ET.Records, /, **tkw: _U[_event.EventParams.Record]
     ) -> TableViewDTO:
-        return self.dto_cls.from_records(records, headers=headers, **kw)
+        return self.dto_cls.from_records(records, **tkw)
 
-    def kv(
-        self,
-        mapping: _ET.KvInput,
-        /,
-        *,
-        key_col: str = "Key",
-        val_col: str = "Value",
-        **kw: _U[_p.TablePresetInput],
+    def map(
+        self, mapping: _ET.Map, /, **tkw: _U[_event.EventParams.Map]
     ) -> TableViewDTO:
-        return self.dto_cls.from_kv(
-            mapping, key_col=key_col, val_col=val_col, **kw
-        )
+        return self.dto_cls.from_map(mapping, **tkw)

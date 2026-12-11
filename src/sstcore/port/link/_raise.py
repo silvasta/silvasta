@@ -6,7 +6,8 @@ Adapt the SstError to PortLink
 
                                   DependencyLevel.sstcore.port[0.4]
 """
-# NEXT: decide on setup on next update
+
+# TASK: apply MetaRaiser, delete EnumRaiser
 
 __all__: list[str] = [
     "LinkRaiser",

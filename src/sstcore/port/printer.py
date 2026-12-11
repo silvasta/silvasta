@@ -13,238 +13,103 @@ __all__: list[str] = [
 ]
 
 
-from collections.abc import Callable, Sequence
-from enum import auto
-from string.templatelib import Template
-from typing import Any, Literal, Protocol, TypedDict, overload
+import collections.abc as _cabc
+import contextlib as _contextlib
+import enum as _enum
+import typing as _typing
+from string.templatelib import Template as _Template
+from typing import Any as _Any
 from typing import Unpack as _U  # noqa:N814
 
-from ._types import EventTypes as _ET  # noqa:N814
-from ._types import _Stringable
-from .color import ColorArg, ColorBox, ColorId
-from .config import ProjectInformation
-from .event import _param as _p
-from .event import dto
-from .event._param import _Boxes
-from .event.dto import CliDTO, EventDTO
-from .event.factory import EventDtoFactory, TableDelivering
-from .solid import EnumMode
+from . import color as _color
+from .config import ProjectInformation as _ProjectInformation
+from .event import EventParams as _EP  # noqa:N814
+from .event import _dto as _dto
+from .event import _factory as _factory
+from .solid import EnumMode as _EnumMode
 
 
-class PrintMode(EnumMode):
+class PrintMode(_EnumMode, zero=True):
     """Define the Execution Mode"""
 
-    RICH = auto()
-    DEBUG = auto()
-    PRINT = auto()
-    NULL = auto()
-
-    @classmethod
-    def default(cls) -> PrintMode:  # LATER: this on BaseEnum?
-        return cls.RICH
+    RICH = _enum.auto()
+    DEBUG = _enum.auto()
+    PRINT = _enum.auto()
+    NULL = _enum.auto()
 
 
-class PrintBase(Protocol):
+class PrintBase(_typing.Protocol):
     """Define the Base of the Printer"""
 
-    info: ProjectInformation
+    info: _ProjectInformation
     mode: PrintMode
 
     @property
-    def colors(self) -> ColorBox: ...
+    def colors(self) -> _color.ColorBox:
+        """Hold ColorBox instance"""
+
     @property
     def project_info(self) -> str:
         """Style the top right title of printer.title Panel"""
 
-    @overload
-    def __call__[DTO: EventDTO](self, target: DTO, /, **kwargs: Any) -> DTO: ...
-    @overload
-    def __call__(
-        self, target: Any, /, *more: Any, **kwargs: Any
-    ) -> EventDTO: ...
-    def __call__(self, target: Any, /, **kwargs) -> Any:
+    @_typing.overload
+    def __call__[DTO: _dto.EventDTO](self, target: DTO, /, **kwargs) -> DTO: ...
+    @_typing.overload
+    def __call__(self, target: _Any, /, *more, **kwargs) -> _dto.EventDTO: ...
+    def __call__(self, target: _Any, /, **kwargs) -> _Any:
         """Print the target and return the manual"""
 
-    def muted(self) -> Any: ...
-    def mute(self) -> None: ...
-    def unmute(self) -> None: ...
-    def debug(self) -> Any: ...
-    def in_mode(self, mode: PrintMode): ...
+    def mute(self) -> None:
+        """Send all prints to nowhere"""
+
+    def unmute(self) -> None:
+        """Switch to regular Printer setup"""
+
+    def debug(self) -> _Any:
+        """Switch to Python standard print()"""
+
+    @_contextlib.contextmanager
+    def in_mode(self, mode: PrintMode) -> _cabc.Generator:
+        """Temporary Pperate in given Mode"""
+
+    def muted(self) -> _contextlib.AbstractContextManager:
+        """Temporary Mute in Context"""
 
 
-class LinePrinting(Protocol):
-    def __call__(
-        self, *content: Any, **kw: _U[_p.LineInput]
-    ) -> dto.LineDTO: ...
-
-    def len(
-        self,
-        name: str,
-        /,
-        *content: Any | Sequence[Any],
-        **kw: _U[_p.LinePresetInput],
-    ) -> dto.LineDTO: ...
-
-
-class BoxPrinting(Protocol):
-    def __call__(
-        self,
-        *content: Any,
-        box: _Boxes = _Boxes.OPEN,
-        **kw: _U[_p.BoxInput],
-    ) -> dto.PanelDTO: ...
-
-    def open(self, *content: Any, **kw: _U[_p.BoxInput]) -> dto.PanelDTO: ...
-    def round(self, *content: Any, **kw: _U[_p.BoxInput]) -> dto.PanelDTO: ...
-    def corner(self, *content: Any, **kw: _U[_p.BoxInput]) -> dto.PanelDTO: ...
-    def up(self, *content: Any, **kw: _U[_p.BoxInput]) -> dto.PanelDTO: ...
-    def down(self, *content: Any, **kw: _U[_p.BoxInput]) -> dto.PanelDTO: ...
-    def mini(
-        self,
-        *content: _ET.CliSpec,
-        mode: Literal["up", "down", "both"] = "both",
-        **kw: _U[_p.BoxInput],
-    ) -> dto.PanelDTO: ...
-    def mini_up(self, *content: Any, **kw: _U[_p.BoxInput]) -> dto.PanelDTO: ...
-    def mini_down(
-        self, *content: Any, **kw: _U[_p.BoxInput]
-    ) -> dto.PanelDTO: ...
-
-
-class HeaderPrinting(Protocol):
-    def __call__(
-        self,
-        title: str,
-        /,
-        *content: Any,
-        **kw: _U[_p.HeaderPresetInput],
-    ) -> dto.PanelDTO: ...
-
-
-class DipPrinting(Protocol):
-    def __call__(
-        self,
-        head: str,
-        text: str,
-        /,
-        *content: Any,
-        color: ColorArg = ...,
-        **kw: _U[_p.StatusInput],
-    ) -> dto.PanelDTO: ...
-
-    def azure(
-        self,
-        head: str,
-        text: str,
-        /,
-        *content: Any,
-        **kw: _U[_p.StatusInput],
-    ) -> dto.PanelDTO: ...
-    def green(
-        self,
-        head: str,
-        text: str,
-        /,
-        *content: Any,
-        **kw: _U[_p.StatusInput],
-    ) -> dto.PanelDTO: ...
-    def yellow(
-        self,
-        head: str,
-        text: str,
-        /,
-        *content: Any,
-        **kw: _U[_p.StatusInput],
-    ) -> dto.PanelDTO: ...
-    def red(
-        self,
-        head: str,
-        text: str,
-        /,
-        *content: Any,
-        **kw: _U[_p.StatusInput],
-    ) -> dto.PanelDTO: ...
-    def purple(
-        self,
-        head: str,
-        text: str,
-        /,
-        *content: Any,
-        **kw: _U[_p.StatusInput],
-    ) -> dto.PanelDTO: ...
-
-
-class PrintLayouts(Protocol):
-    @property
-    def lines(self) -> LinePrinting: ...
-    @property
-    def box(self) -> BoxPrinting: ...
-    @property
-    def table(self) -> TableDelivering: ...
-    @property
-    def header(self) -> HeaderPrinting: ...
-    @property
-    def dip(self) -> DipPrinting: ...
-
-    def panel(self, *content: Any, **kw: _U[_p.PanelInput]) -> dto.PanelDTO:
-        """Render Panel with full configuration."""
-
-    def md(
-        self, content: _Stringable, /, **kw: _U[_p.MarkdownInput]
-    ) -> dto.MarkdownDTO:
-        """Render Markdown."""
+class PrintLayouts(_factory.EventViewFactory, _typing.Protocol):
+    """Assemble the Rendering"""
 
     def title(
-        self,
-        title: str,
-        /,
-        *content: Any,
-        **kw: _U[_p.HeaderPresetInput],
-    ) -> dto.PanelDTO:
+        self, title: str, /, *content, **tkw: _U[_EP.Header]
+    ) -> _dto.PanelDTO:
         """Single Slim Panel with Semantic Coloring"""
 
-    def success(
-        self,
-        title: str,
-        /,
-        *content: Any,
-        **kw: _U[_p.StatusInput],
-    ) -> dto.PanelDTO: ...
+    def success(  # noqa:D102
+        self, title: str, /, *content, **tkw: _U[_EP.Status]
+    ) -> _dto.PanelDTO: ...
 
-    def warn(
-        self,
-        title: str,
-        /,
-        *content: Any,
-        **kw: _U[_p.StatusInput],
-    ) -> dto.PanelDTO: ...
+    def warn(  # noqa:D102
+        self, title: str, /, *content, **tkw: _U[_EP.Status]
+    ) -> _dto.PanelDTO: ...
 
-    def danger(
-        self,
-        title: str,
-        /,
-        *content: Any,
-        **kw: _U[_p.StatusInput],
-    ) -> dto.PanelDTO: ...
+    def danger(  # noqa:D102
+        self, title: str, /, *content, **tkw: _U[_EP.Status]
+    ) -> _dto.PanelDTO: ...
 
-    def special(
-        self,
-        title: str,
-        /,
-        *content: Any,
-        **kw: _U[_p.StatusInput],
-    ) -> dto.PanelDTO: ...
+    def special(  # noqa:D102
+        self, title: str, /, *content, **tkw: _U[_EP.Status]
+    ) -> _dto.PanelDTO: ...
 
 
-class Print(PrintLayouts, PrintBase, Protocol):
+class Print(PrintLayouts, PrintBase, _typing.Protocol):
     """Define Minimal functionality for Optimal Workflow"""
 
     @property
-    def dto(self) -> EventDtoFactory:
+    def dto(self) -> _factory.EventDtoFactory:
         """DtoFactory with Producer for all DTOs"""
 
     @property
-    def render(self) -> Callable[[EventDTO], Any]:
+    def render(self) -> _factory.EventRenderer:
         """DtoRenderHub with Visualizer for all DTOs"""
 
 
@@ -253,24 +118,25 @@ class TuiPrinter(Print):
     """Future Development..."""
 
 
-class Printing(Protocol):
+class Printing(_typing.Protocol):
     """Define the Printers Print"""
 
     def __call__(
         self, target: object, /, *more: object, **spec: _U[PrintInput]
-    ) -> CliDTO: ...
+    ) -> _dto.CliDTO:
+        """Accept one (or multiple (later)) targets"""
 
 
 # LATER:
-class StdPrintInput(TypedDict, total=False):
+class StdPrintInput(_typing.TypedDict, total=False):
     sep: str
     end: str
 
 
 # LATER:
-class SstPrintInput(TypedDict, total=False):
+class SstPrintInput(_typing.TypedDict, total=False):
     content: str
-    color: ColorId
+    color: _color.ColorId
 
 
 # LATER:
@@ -279,5 +145,5 @@ class PrintInput(StdPrintInput, SstPrintInput):
 
 
 # LATER:
-class TemplatePrint(Protocol):  # TASK: TemplateEngine!
-    def __call__(self, target: Template, /, **kwargs) -> CliDTO: ...
+class TemplatePrint(_typing.Protocol):  # TASK: TemplateEngine!
+    def __call__(self, target: _Template, /, **tkwargs) -> _dto.CliDTO: ...

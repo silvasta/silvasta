@@ -10,8 +10,13 @@ EventNames:
   Pattern:  "{surface}.{entity}.{action}"
   Wildcard: "{surface|*}.{entity|*}.{action|*}"
 
-                              DependencyLevel.sstcore.port.event[0]
+                          DependencyLevel.sstcore.port.event[0.7:0]
 """
+
+# TASK: EventName System
+# - something better thant this StrEnums?
+# - something like DotPath?
+# - how to filter/extend??
 
 __all__: list[str] = [
     "EventName",
@@ -22,13 +27,13 @@ __all__: list[str] = [
     "CoreEvent",
 ]
 
-from enum import StrEnum as _StrEnum
+from enum import StrEnum
 
 type EventPattern = EventName | WildCard
 type WildCard = str
 
 
-class EventName(_StrEnum):
+class EventName(StrEnum):
     """Provide clean extension point with autocomplete and typing"""
 
 
@@ -46,6 +51,8 @@ class LogEvent(EventName):
 
 
 class CoreEvent(EventName):
+    """Small selection of default events"""  # TODO:
+
     BUS_READY = "core.bus.ready"
     BUS_DIAG = "core.bus.warn"
     LIFECYCLE = "core.system.lifecycle"

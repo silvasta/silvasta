@@ -1,5 +1,8 @@
 """
-Create immutable, identifiably container
+Derive from (Frozen)Set to create Smart Gates
+
+- NormSet: normalize
+- CliChannel: env_var loading
 
                      DependencyLevel.sstcore.port.structures[0.1:0]
 """
@@ -8,20 +11,23 @@ __all__: list[str] = [
     "NormSet",
     "DunderSet",
     "FieldSet",
+    "CliChannel",
+    "ScopeChannel",
 ]
 
 
-from collections.abc import Mapping, MutableMapping
+import os
+from collections.abc import Iterable, Mapping, MutableMapping
 from dataclasses import fields
 from functools import cache
-from typing import Any, Self, TypeGuard
+from inspect import ismodule
+from typing import Any, ClassVar, Self, TypeGuard
 
+from .. import _modulepath as _mp
 from .._types import DataClassOrType, _DataClass, _Stringable, _Stringables
 from ..empty import MayNot
 
-
-def _mutable(data: object, /) -> TypeGuard[MutableMapping]:
-    return isinstance(data, MutableMapping)
+type _Tokens = str | Iterable[str]
 
 
 class NormSet(frozenset[str]):
@@ -82,9 +88,11 @@ class FieldSet(NormSet):
         return super().__new__(cls, items, prefix=prefix)
 
     def __contains__(self, target: Any) -> bool:
-        if self.prefix and not f"{target}".startswith(self.prefix):
-            return False
-        return super().__contains__(target)
+        return (
+            False
+            if self.prefix and not f"{target}".startswith(self.prefix)
+            else super().__contains__(target)
+        )
 
     def pluck(
         self,
@@ -121,8 +129,7 @@ class FieldSet(NormSet):
         ).with_prefix(prefix)
 
     @classmethod
-    @cache
-    # CHECK: why is this separated? as subhook? because of the cache?
+    @cache  # CHECK: why is this separated? as subhook? because of the cache?
     def _absorb(cls, target: DataClassOrType) -> Self:
         """Cache canonical field names once per DataClass"""
         return cls(field.name for field in fields(target))
@@ -147,3 +154,94 @@ class FieldSet(NormSet):
         # WARN: how to mutate this on FrozenSet?
         unit._normstate = {**self._normstate, "prefix": prefix}
         return unit
+
+
+def _mutable(data: object, /) -> TypeGuard[MutableMapping]:
+    return isinstance(data, MutableMapping)
+
+
+#  LINE: -- Channels -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+class CliChannel(frozenset):
+    """Guard the active Channels and Rules for Matching"""
+
+    __slots__ = ()
+
+    def __new__(
+        cls,
+        env_var: str = "",
+        *,
+        default: _Tokens = (),
+        include: _Tokens | None = None,
+        exclude: _Tokens = (),
+        sep: str = ",",
+    ) -> Self:
+        """Extract CLI flags and Add or Subtract overwrites"""
+        tokens: set[str] = cls._tokenize(
+            os.getenv(key=env_var, default="").split(sep)
+        )
+        tokens |= cls._tokenize(default)
+        if include is not None:
+            tokens &= cls._tokenize(include)
+        tokens -= cls._tokenize(exclude)
+        return super().__new__(cls, tokens)
+
+    def __contains__(self, target: object, /) -> bool:
+        return (
+            False
+            if not isinstance(target, str)
+            else super().__contains__(self.format(target))
+        )
+
+    @classmethod
+    def _tokenize(cls, target: _Tokens, /) -> set[str]:
+        return {token for raw in _iter(target) if (token := cls.format(raw))}
+
+    @classmethod
+    def format(cls, target: str, /) -> str:
+        return target.strip().lower()
+
+
+def _iter(source: str | Iterable[str], /) -> Iterable[str]:
+    """Guard against iterating str"""
+    return (source,) if isinstance(source, str) else source
+
+
+class ScopeChannel(CliChannel):
+    """Object/target scope matcher supporting substring rules and '*' wildcard."""
+
+    __slots__ = ()
+    WILDCARD: ClassVar[str] = "*"
+
+    def __contains__(self, target: object, /) -> bool:
+        """Does target (class, func, module, instance, or str) match an active scope?"""
+
+        if not self or target is None:
+            return False
+
+        if not (key := self.key(target)) or self.is_guarded(key):
+            return False
+
+        if self.WILDCARD and super().__contains__(self.WILDCARD):
+            return True
+
+        return any(scope in key for scope in self)
+
+    def is_guarded(self, _key: str, /) -> bool:
+        """Subclass Hook to block internal/noisy scopes"""
+        return False
+
+    @classmethod
+    def key(cls, target: Any, /) -> str:
+        """Generate qualified lowercased qualified Identifier"""
+        if isinstance(target, str):
+            return cls.format(target)
+        if ismodule(object=target):
+            return cls.format(target.__name__)
+        _target = target if _mp.is_definition(target) else type(target)
+        _module_qualname = (
+            _mp.modulename(_target, default=""),
+            _mp.qualname(_target, default=""),
+        )
+        return cls.format(".".join(_module_qualname))

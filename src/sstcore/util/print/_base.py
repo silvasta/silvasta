@@ -21,22 +21,16 @@ from ..path import ProjectInfo
 class PrinterConfiguration:
     """Control PrintMode State"""
 
-    mode: PrintMode = PrintMode.default()  # LATER: PolicyField? MatchField?
+    mode: PrintMode = PrintMode(0)  # LATER: PolicyField? MatchField?
 
     def mute(self) -> None:
-        """Send all prints to nowhere"""
         self.mode: PrintMode = PrintMode.NULL
 
     def unmute(self) -> None:
-        """Switch to regular Printer setup"""
-        self.mode: PrintMode = PrintMode.default()
+        self.mode: PrintMode = PrintMode.RICH
 
     def debug(self) -> None:  # LATER: split PRINT/DEBUG
-        """Switch to Python standard print of Args"""
         self.mode: PrintMode = PrintMode.DEBUG
-
-    def muted(self) -> AbstractContextManager:
-        return self.in_mode(mode=PrintMode.NULL)
 
     @contextmanager
     def in_mode(self, mode: PrintMode) -> Generator:
@@ -46,6 +40,9 @@ class PrinterConfiguration:
             yield
         finally:
             self.mode: PrintMode = before
+
+    def muted(self) -> AbstractContextManager:
+        return self.in_mode(mode=PrintMode.NULL)
 
 
 @portlink(PrintBase)
