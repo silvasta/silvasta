@@ -77,11 +77,7 @@ class PrintBase(_typing.Protocol):
 
 
 class PrintLayouts(_factory.EventViewFactory, _typing.Protocol):
-    """Define the 4 Layout types"""
-
-    @property
-    def lines(self) -> _factory.EventSigs.Line:
-        """Render one or multiple lines without any frame"""
+    """Assemble the Rendering"""
 
     def title(
         self, title: str, /, *content, **tkw: _U[_EP.Header]

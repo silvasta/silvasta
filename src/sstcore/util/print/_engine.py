@@ -58,4 +58,4 @@ class PrinterCore(PrinterLayouts):
             else renderable
         )
         self.console.print(_i_hope_it_renders, **kwargs)
-        return target
+        return event_dto

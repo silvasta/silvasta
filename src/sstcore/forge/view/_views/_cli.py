@@ -135,10 +135,10 @@ def _iter_fields(unit, /) -> Iterable[tuple[str, Any]]:
 class PathTableMixin:
     """Show _panel_paths with check if they exists"""
 
-    def _panel_paths(self) -> Iterable[tuple[str, Path]]:
-        for name, attr in _iter_fields(self):
+    def _panel_paths(self) -> Iterable[Path]:
+        for attr in _iter_fields(self):
             if isinstance(attr, Path):
-                yield name, attr
+                yield attr
 
     def _format_path(self, path: Path, /) -> str:
         return colorize.path(path)
@@ -146,11 +146,10 @@ class PathTableMixin:
     def __cli__(self) -> TableDTO:
         return _factory.table.rows(
             {
-                name: (
-                    _c.green("✅") if path.exists() else _c.red(""),
-                    self._format_path(path),
-                )
-                for name, path in self._panel_paths()
+                _c.green("✅")
+                if path.exists()
+                else _c.red(""): self._format_path(path)
+                for path in self._panel_paths()
             },
             title=f"{self}",
             topic=reflect.rich(self),

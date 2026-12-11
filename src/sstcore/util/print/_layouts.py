@@ -12,7 +12,7 @@ __all__: list[str] = [
 from typing import Any
 from typing import Unpack as _U  # noqa:N814
 
-from ...brick.field._functor import SinkField
+from ...brick.field._functor import FunctorField, SinkField
 from ...forge.view.factory import DtoFactory, dto_factory
 from ...forge.view.render import DtoRenderHub
 from ...port.color import Color
@@ -23,6 +23,7 @@ from ...port.event._dto import PanelDTO
 from ...port.link import portlink
 from ...port.printer import PrintLayouts
 from ._base import PrinterBase
+from ._functors import BoxPrintFunctor, DipPrintFunctor, HeaderPrintFunctor
 
 
 @portlink(PrintLayouts)
@@ -32,11 +33,11 @@ class PrinterLayouts(PrinterBase):
     panel = SinkField(_ES.Panel)
     md = SinkField(_ES.Markdown)
     line = SinkField(_ES.Line)
-    lines = SinkField(_ES.Line, target="line")
     table = SinkField(_ES.Table)
-    box = SinkField(_ES.Box)
-    header = SinkField(_ES.Header)
-    dip = SinkField(_ES.Dip)
+
+    box = FunctorField(BoxPrintFunctor)
+    header = FunctorField(HeaderPrintFunctor)
+    dip = FunctorField(DipPrintFunctor)
 
     def __init__(self, factory: DtoFactory = dto_factory, **kwargs):
         super().__init__(**kwargs)

@@ -9,9 +9,7 @@ __all__: list[str] = [
     "SinkField",
 ]
 
-
-from collections.abc import Callable
-from typing import Any
+from typing import Any, get_protocol_members
 
 from ...port.attach import ReadDescriptor
 from ...port.event._dto import EventDTO
@@ -25,9 +23,8 @@ class FunctorField[F: MountableFunctor](ReadField[F], ReadOnlyField):
     """
     Declaratively mount a Functor class to a host class as a read-only field
 
-    - Non-decorator, read-only data descriptor (`ReadField` + `ReadOnlyField`).
-    - Instantiates the Functor lazily per host instance via `F.__mount__`
-      and caches it in `unit.__dict__`.
+    - Instantiate Functor lazily per host instance via F.__mount__
+
     """
 
     def __init__(self, functor_cls: type[F], /, **mount_kwargs: Any) -> None:
@@ -49,41 +46,52 @@ class FunctorField[F: MountableFunctor](ReadField[F], ReadOnlyField):
 
 
 class _SinkProxy:
-    """Forward calls and __getattr__ chains to Producer and EventDTOs to sink"""
+    def __init__(self, producer, sink, methods: frozenset[str]) -> None:
+        self._producer = producer
+        self._sink = sink
+        self._methods = methods
+        self.__wrapped__ = producer
 
-    def __init__(self, producer: Any, sink: Callable[[Any], Any]) -> None:
-        self._producer: Any = producer
-        self._sink: Any = sink
-        self.__wrapped__: Any = producer  # Preserve inspect.sig for @portlink
-
-    def __call__(self, *args: Any, **kwargs: Any) -> Any:
-        result: Any = self._producer(*args, **kwargs)
+    def __call__(self, *args, **kwargs):
+        result = self._producer(*args, **kwargs)
         if isinstance(result, EventDTO):
-            self._sink(result)
+            self._sink(result)  # PrinterCore, once
         return result
 
-    def __getattr__(self, name: str) -> Any:
-        attr: Any = getattr(self._producer, name)
-        return _SinkProxy(attr, self._sink) if callable(attr) else attr
+    def __getattr__(self, name: str):
+        if name not in self._methods:
+            raise AttributeError(
+                f"{self._producer!r} has no preset method {name!r}"
+            )
+        attr = getattr(self._producer, name)
+        if not callable(attr):
+            return attr
+        return _SinkProxy(attr, self._sink, frozenset())
 
 
 @portlink(ReadDescriptor)
 class SinkField[P](ReadField[P], ReadOnlyField):
-    """Mount `unit.<source>.<target>` as a cached, read-only auto-sinking proxy typed as `P`."""
-
     def __init__(
         self, protocol: type[P], /, *, target: str = "", source: str = "dto"
-    ) -> None:
-        _ = protocol
-        self._target: str = target
-        self._source: str = source
+    ):
+        self._target = target
+        self._source = source
+        self._methods = frozenset(
+            n for n in get_protocol_members(protocol) if n != "__call__"
+        )
         super().__init__(frozen=True)
 
-    def read(self, unit: Any) -> P:
-        if not self._has_val(unit):
-            attr_name: str = self._target or self.public_name
-            producer: Any = getattr(getattr(unit, self._source), attr_name)
-            proxy: Any = _SinkProxy(producer, sink=unit)
-            self._set_val(unit, proxy)
-            return proxy
-        return self._get_val(unit)
+    def read(self, unit):
+        if self._has_val(unit):
+            return self._get_val(unit)
+        source = getattr(unit, self._source)
+        name = self._target or self.public_name
+        try:
+            producer = getattr(source, name)
+        except AttributeError:
+            raise AttributeError(
+                f"{self} is a printer preset, not {type(source).__name__}.{name}"
+            ) from None
+        proxy = _SinkProxy(producer, sink=unit, methods=self._methods)
+        self._set_val(unit, proxy)
+        return proxy

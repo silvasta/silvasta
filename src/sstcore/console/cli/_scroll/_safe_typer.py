@@ -241,7 +241,7 @@ class SetupStatus(PrintOption[StatusSignature]):
                 printer(exc_formatter(type(exception)), _i=4)
 
         printer("Some statistics: ...", _i=2)
-        printer.lines("yellow")
+        printer.line("yellow")
 
     def _set_more_if_desired(self):
         param_grid: dict[str, Any] = {

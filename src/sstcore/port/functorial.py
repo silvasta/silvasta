@@ -89,9 +89,6 @@ class SafeFunctorial[**ArgSpace, SubSetResult](_t.Protocol):
     """Execute Functions in Safe Environment"""
 
     _catch: Catch[ArgSpace, SubSetResult]
-    # @property  # CHECK:
-    # def catch(self) -> Catch[ArgSpace, SubSetResult]:
-    #     """Handle Function fail by Policy"""
 
     @property
     def policy(self) -> ErrorPolicy:

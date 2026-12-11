@@ -60,7 +60,7 @@ def folder_scanner(
             printer.warn("No files selected...")
             raise typer.Exit()
 
-        printer.lines.len("Selected Files", selected_files, color=Color.PURPLE)
+        printer.line.len("Selected Files", selected_files, color=Color.PURPLE)
         new_preset_name: str = input("New Preset Name (Enter to confirm): ")
         cache.save(selected_files, new_preset_name)  # LATER: make this Panel?
         printer(cache)
@@ -80,7 +80,7 @@ def folder_scanner(
         color=Color.BLUE,
         # topic="Results",# TASK: fix the DTO input, topic/title/color specific
     )
-    printer.lines(f"nvim {output_file}", color=Color.BLUE)
+    printer.line(f"nvim {output_file}", color=Color.BLUE)
 
 
 def _select_preset(

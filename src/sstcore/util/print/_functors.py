@@ -27,6 +27,8 @@ from ...port.event import EventTypes as _ET  # noqa: N814
 from ...port.link import portlink
 from ._boxes import Boxes
 
+# AI: when one level can be dropped like the module here, definitely not bad, but the workflow must be ensured
+
 
 @portlink(functorial.MountableFunctor)
 class PrintFunctor[DTO: EventDTO = EventDTO](SafeFunctor[..., DTO]):
@@ -66,24 +68,10 @@ class BoxPrintFunctor(PrintFunctor[PanelDTO]):
     """Mid-level structural functor for Box variations."""
 
     def __call__(
-        self, *content: object, box: Boxes = Boxes.OPEN, **tkw: _U[_EP.Box]
+        self, *content, box: Boxes = Boxes.CORNER, **tkw: _U[_EP.Box]
     ) -> PanelDTO:
-        return self.host.panel(*content, box=box, **tkw)
-
-    def open(self, *content: object, **tkw: _U[_EP.Box]) -> PanelDTO:
-        return self(*content, box=Boxes.OPEN, **tkw)
-
-    def round(self, *content: object, **tkw: _U[_EP.Box]) -> PanelDTO:
-        return self(*content, box=Boxes.ROUND, **tkw)
-
-    def corner(self, *content: object, **tkw: _U[_EP.Box]) -> PanelDTO:
-        return self(*content, box=Boxes.CORNER, **tkw)
-
-    def up(self, *content: object, **tkw: _U[_EP.Box]) -> PanelDTO:
-        return self(*content, box=Boxes.UP, **tkw)
-
-    def down(self, *content: object, **tkw: _U[_EP.Box]) -> PanelDTO:
-        return self(*content, box=Boxes.DOWN, **tkw)
+        # return self.host.panel(*content, box=box, **tkw)
+        return self.host(self.host.dto.panel(*content, box=box, **tkw))
 
     def mini(
         self,
@@ -97,12 +85,6 @@ class BoxPrintFunctor(PrintFunctor[PanelDTO]):
             "both": Boxes.MINI,
         }
         return self(*content, box=box_map[mode], **tkw)
-
-    def mini_up(self, *content: object, **tkw: _U[_EP.Box]) -> PanelDTO:
-        return self(*content, box=Boxes.MINI_UP, **tkw)
-
-    def mini_down(self, *content: object, **tkw: _U[_EP.Box]) -> PanelDTO:
-        return self(*content, box=Boxes.MINI_DOWN, **tkw)
 
 
 @portlink(functorial.MountableFunctor)
@@ -140,9 +122,11 @@ class TablePrintFunctor(PrintFunctor[TableViewDTO]):
 class HeaderPrintFunctor(PrintFunctor[PanelDTO]):
     def __call__(self, title: str, *content, **tkw: _U[_EP.Header]) -> PanelDTO:
         if not content:
-            styled_title = self.host.colors(title, Color.WHITE)
-            return self.host.panel(styled_title, **tkw)
-        return self.host.panel(*content, title=title, **tkw)
+            body = self.host.colors(title, Color.WHITE)
+            dto = self.host.dto.panel(body, **tkw)
+        else:
+            dto = self.host.dto.panel(*content, title=title, **tkw)
+        return self.host(dto)
 
 
 @portlink(functorial.MountableFunctor)
@@ -161,30 +145,34 @@ class DipPrintFunctor(PrintFunctor[PanelDTO]):
         white_text: str = self.host.colors(text, Color.WHITE)
         banner = f"{colored_head} {white_text}"
         if not content:
-            return self.host.panel(banner, color=color, **tkw)
-        return self.host.panel(*content, title=banner, color=color, **tkw)
+            dto = self.host.dto.panel(banner, color=color, **tkw)
+        else:
+            dto = self.host.dto.panel(
+                *content, title=banner, color=color, **tkw
+            )
+        return self.host(dto)
 
     def azure(
-        self, head: str, text: str, *content: _ET.CliSpec, **tkw: _U[_EP.Status]
+        self, head: str, text: str, *content, **tkw: _U[_EP.Status]
     ) -> PanelDTO:
         return self(head, text, *content, color=Color.AZURE, **tkw)
 
     def green(
-        self, head: str, text: str, *content: _ET.CliSpec, **tkw: _U[_EP.Status]
+        self, head: str, text: str, *content, **tkw: _U[_EP.Status]
     ) -> PanelDTO:
         return self(head, text, *content, color=Color.GREEN, **tkw)
 
     def yellow(
-        self, head: str, text: str, *content: _ET.CliSpec, **tkw: _U[_EP.Status]
+        self, head: str, text: str, *content, **tkw: _U[_EP.Status]
     ) -> PanelDTO:
         return self(head, text, *content, color=Color.YELLOW, **tkw)
 
     def red(
-        self, head: str, text: str, *content: _ET.CliSpec, **tkw: _U[_EP.Status]
+        self, head: str, text: str, *content, **tkw: _U[_EP.Status]
     ) -> PanelDTO:
         return self(head, text, *content, color=Color.RED, **tkw)
 
     def purple(
-        self, head: str, text: str, *content: _ET.CliSpec, **tkw: _U[_EP.Status]
+        self, head: str, text: str, *content, **tkw: _U[_EP.Status]
     ) -> PanelDTO:
         return self(head, text, *content, color=Color.PURPLE, **tkw)

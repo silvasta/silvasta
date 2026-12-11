@@ -48,7 +48,7 @@ def launch_selector(tree: SimpleTreeNode):
     if not selected_nodes:
         raise TuiSelectorError
 
-    printer.lines.len(
+    printer.line.len(
         "Successfully selected nodes",
         lines=selected_nodes,
         style="success",
