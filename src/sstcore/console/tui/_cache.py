@@ -144,6 +144,7 @@ class CacheManagerApp(App[str | None]):
     ]
 
     def __init__(self, cache: ScanCaching, scan_root: Path) -> None:
+        """Install Cache and Scan Root - ready to operate"""
         super().__init__()
         self.cache = cache
         self.scan_root = scan_root
