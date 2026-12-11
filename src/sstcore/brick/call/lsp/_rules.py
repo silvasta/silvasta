@@ -1,7 +1,7 @@
 """
 LSP Signature Rules and Variance Evaluators
 
-- Atomic (base, new) predicates operating on the SigSpecing protocol
+- Atomic (base, new) predicates operating on the SigSpecting protocol
 - Contravariant parameter and covariant return variance evaluators
 - LspRules: frozen declarative SSoT registry of all LSP checks
 
@@ -22,43 +22,43 @@ from typing import Any
 
 from ....port._presets import PresetMeta
 from ....port.empty import MayNot
-from ....port.sigspect import LspViolation, SigSpecing
+from ....port.inspecting import LspViolation, SigSpecting
 from ... import reflect
 
 #  LINE: -- Atomic Predicates: Execution Semantics -- -- - -- -- - -- --
 
 
-def _sync_async_mismatch(base: SigSpecing, new: SigSpecing) -> bool:
+def _sync_async_mismatch(base: SigSpecting, new: SigSpecting) -> bool:
     return base.is_async != new.is_async
 
 
-def _generator_mismatch(base: SigSpecing, new: SigSpecing) -> bool:
+def _generator_mismatch(base: SigSpecting, new: SigSpecting) -> bool:
     return base.is_generator != new.is_generator
 
 
-def _descriptor_binding_shift(base: SigSpecing, new: SigSpecing) -> bool:
+def _descriptor_binding_shift(base: SigSpecting, new: SigSpecting) -> bool:
     return base.binding != new.binding
 
 
 #  LINE: -- Atomic Predicates: Positional -- -- - -- -- - -- -- - -- --
 
 
-def _pos_only_renamed(base: SigSpecing, new: SigSpecing) -> bool:
+def _pos_only_renamed(base: SigSpecting, new: SigSpecting) -> bool:
     return any(
         b.name != n.name
         for b, n in zip(base.pos, new.positionals, strict=False)
     )
 
 
-def _dropped_var_pos(base: SigSpecing, new: SigSpecing) -> bool:
+def _dropped_var_pos(base: SigSpecting, new: SigSpecting) -> bool:
     return bool(base.args and not new.args)
 
 
-def _reduced_max_pos(base: SigSpecing, new: SigSpecing) -> bool:
+def _reduced_max_pos(base: SigSpecting, new: SigSpecting) -> bool:
     return not new.args and len(new.positionals) < len(base.positionals)
 
 
-def _increased_min_pos(base: SigSpecing, new: SigSpecing) -> bool:
+def _increased_min_pos(base: SigSpecting, new: SigSpecting) -> bool:
     for i, arg in enumerate(new.positionals):
         if arg.has_default:
             continue
@@ -86,11 +86,11 @@ def _increased_min_pos(base: SigSpecing, new: SigSpecing) -> bool:
 #  LINE: -- Atomic Predicates: Keyword / Binding Vectors -- -- - -- --
 
 
-def _dropped_var_kw(base: SigSpecing, new: SigSpecing) -> bool:
+def _dropped_var_kw(base: SigSpecting, new: SigSpecting) -> bool:
     return bool(base.kwargs and not new.kwargs)
 
 
-def _lost_kw_access(base: SigSpecing, new: SigSpecing) -> bool:
+def _lost_kw_access(base: SigSpecting, new: SigSpecting) -> bool:
     for name, idx in base.both_indices.items():
         if name in new.keyword_map:
             continue
@@ -100,7 +100,7 @@ def _lost_kw_access(base: SigSpecing, new: SigSpecing) -> bool:
     return False
 
 
-def _lost_pos_access(base: SigSpecing, new: SigSpecing) -> bool:
+def _lost_pos_access(base: SigSpecting, new: SigSpecting) -> bool:
     """Catch both->key demotion and POS_OR_KW positional index shifts"""
 
     for name, idx in base.both_indices.items():
@@ -111,7 +111,7 @@ def _lost_pos_access(base: SigSpecing, new: SigSpecing) -> bool:
     return False
 
 
-def _dropped_kw_name(base: SigSpecing, new: SigSpecing) -> bool:
+def _dropped_kw_name(base: SigSpecting, new: SigSpecting) -> bool:
     if new.kwargs:
         return False
 
@@ -125,7 +125,7 @@ def _dropped_kw_name(base: SigSpecing, new: SigSpecing) -> bool:
     return False
 
 
-def _added_required_kw(base: SigSpecing, new: SigSpecing) -> bool:
+def _added_required_kw(base: SigSpecting, new: SigSpecting) -> bool:
 
     for arg in new.key:
         if not arg.has_default and (
@@ -149,7 +149,7 @@ def _added_required_kw(base: SigSpecing, new: SigSpecing) -> bool:
     return False
 
 
-def _pos_kw_collision(base: SigSpecing, new: SigSpecing) -> bool:
+def _pos_kw_collision(base: SigSpecting, new: SigSpecting) -> bool:
     """Detect POS_OR_KW params where a valid base call sends both pos & kw."""
 
     for name, idx in new.both_indices.items():
@@ -209,7 +209,7 @@ def check_return_variance(base_r: Any, new_r: Any) -> LspViolation:
 
 
 def _iter_param_type_pairs(
-    base: SigSpecing, new: SigSpecing
+    base: SigSpecting, new: SigSpecting
 ) -> Iterator[tuple[Any, Any]]:
     """Yield every (base_type, new_type) binding pair across pos/kw/varargs."""
 
@@ -255,14 +255,14 @@ def _iter_param_type_pairs(
                 yield base_kw_t, new_arg.annotation
 
 
-def _eval_param_variance(base: SigSpecing, new: SigSpecing) -> LspViolation:
+def _eval_param_variance(base: SigSpecting, new: SigSpecting) -> LspViolation:
     found: LspViolation = LspViolation.ZERO
     for base_t, new_t in _iter_param_type_pairs(base, new):
         found |= check_param_variance(base_t, new_t)
     return found
 
 
-def _eval_return_variance(base: SigSpecing, new: SigSpecing) -> LspViolation:
+def _eval_return_variance(base: SigSpecting, new: SigSpecting) -> LspViolation:
     return check_return_variance(base.result, new.result)
 
 
@@ -272,8 +272,8 @@ def _eval_return_variance(base: SigSpecing, new: SigSpecing) -> LspViolation:
 class LspRules(metaclass=PresetMeta):
     """Declarative SSoT registry of all atomic LSP rules"""
 
-    type Predicate = Callable[[SigSpecing, SigSpecing], bool]
-    type Evaluator = Callable[[SigSpecing, SigSpecing], LspViolation]
+    type Predicate = Callable[[SigSpecting, SigSpecting], bool]
+    type Evaluator = Callable[[SigSpecting, SigSpecting], LspViolation]
 
     _PARAM_MASK = (
         LspViolation.ADDED_PARAM_CONSTRAINT
@@ -312,8 +312,8 @@ class LspRules(metaclass=PresetMeta):
 
 
 def evaluate(
-    base: SigSpecing,
-    new: SigSpecing,
+    base: SigSpecting,
+    new: SigSpecting,
     *,
     ignore: LspViolation = LspViolation.ZERO,
 ) -> LspViolation:
@@ -333,8 +333,8 @@ def evaluate(
 
 
 def allows(
-    base: SigSpecing,
-    new: SigSpecing,
+    base: SigSpecting,
+    new: SigSpecting,
     tolerance: LspViolation = LspViolation.ZERO,
 ) -> bool:
     """Check if New may Substitute Base under Tolerance"""
