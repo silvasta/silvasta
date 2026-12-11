@@ -45,11 +45,7 @@ class ProperImplementation:
 
     def handle(self, order: int) -> str:
         """Transform internal state to text depending on order"""
-        match order:
-            # ... fill here
-            case _:
-                pass
-                # return str(self.state)
+        raise NotImplementedError(order)
 
 
 # help(TestProtocol)
