@@ -24,7 +24,7 @@ __all__: list[str] = [
     "DocMerging",
     "DunderStore",
     # config
-    "LinkConfig",
+    "LinkSupport",
     "RenderTheme",
     "DefaultTheme",
     "LinkInput",
@@ -32,6 +32,7 @@ __all__: list[str] = [
     "Doc",
     "PortDoc",
     "PlugDoc",
+    "SortedDocs",
     "Side",
     # types
     "Docs",
@@ -39,13 +40,20 @@ __all__: list[str] = [
     "PortDocs",
     "PlugDocs",
     "DocKey",
-    "WeakKeyDictionary",
     # data
     "PortLinkData",
     "PortLinkStore",
     "PortLinkCollect",
     "LinkRegistry",
 ]
+
+# TASK:
+# - LinkTypes like: class PathTypes(metaclass=LockedClsMeta):
+#   - definitely absorb TypeAliasTypes
+#   - what about protocols? what about them of different areas?
+#     - probably 1 for Reflect, 1 for general, stuff like LinkSupport stays free
+#   - what about TypedKwargs? probably to their local LockedCls
+# - extract WeakTable and MeltingMapping
 
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -110,14 +118,14 @@ class DocMerging(Protocol):
 
 class DunderStore(Protocol):
     def __init__(self, dunders: Iterable[str] = ()): ...
-    def __call__(self, name: str, *args, **kwargs) -> str | None:
+    def __call__(self, name: str, /, *args, **kwargs) -> str | None:
         """Provide the Dunder if Name matches the Condition"""
 
 
 #  LINE: -- Config -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class LinkConfig(Protocol):
+class LinkSupport(Protocol):
     """The Parts needed for operators"""
 
     @property
@@ -129,7 +137,6 @@ class LinkConfig(Protocol):
     @property
     def dunders(self) -> frozenset[str]: ...
 
-    def ignores(self, base: type) -> bool: ...
     def show_result(self, docs: SortedDocs, /): ...
 
 
@@ -158,7 +165,6 @@ class LinkInput(TypedDict, total=False):
     report: int
     theme: RenderTheme
     merge: DocMerging
-    skip: frozenset[type]
     dunders: frozenset[str]
 
 
@@ -265,6 +271,7 @@ class Side(StrEnum):
 
     @classmethod  # NOTE: partition fails for str.partition overwrite...
     def sort(cls, docs: Docs, /) -> SortedDocs:
+        # TODO: this as property of SortedDocs, absorbing the method, ensuring it is sorted, like it is named...
         port: PortDocs = []
         plug: PlugDocs = []
         fail: Docs = []

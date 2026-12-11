@@ -16,10 +16,11 @@ __all__: list[str] = [
     "Reflector",
     "EasyAccess",
     "Operator",
-    "Detector",
     "Projector",
+    "Detector",
     "Collector",
     "Redactor",
+    "schema1",
 ]
 
 
@@ -27,7 +28,7 @@ from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
 from functools import cached_property, partial
 from inspect import cleandoc
-from typing import TYPE_CHECKING, Any, Literal, Self
+from typing import TYPE_CHECKING, Any, Generic, Literal, Protocol, Self
 
 from .._presets import LinkPresets as _LPs
 from ..empty import VOID, MayBe
@@ -41,10 +42,10 @@ from ._raise import LinkRaiser
 class EasyNote:
     """Stable Base for all Easy Member"""
 
-    config: _def.LinkConfig
+    tap: _def.LinkSupport
 
     def emit(self, *args, **kwargs):
-        self.config.emit(*args, sender=self, **kwargs)
+        self.tap.emit(*args, sender=self, **kwargs)
 
     def __str__(self):
         return f"{type(self).__name__}"
@@ -101,11 +102,11 @@ class Reflector[Core: Callable](EasyCatch):
 
     _registry: dict[str, type[Self]] = {}
 
-    def __init__(self, config: _def.LinkConfig):
+    def __init__(self, tap: _def.LinkSupport):
         if missing := _LPs.REFLECT - (registry := self._registry.keys()):
             raise RuntimeError(f"Missing Operators! [{missing}]({registry=})")
 
-        self.config: _def.LinkConfig = config
+        self.tap: _def.LinkSupport = tap
         self._instances: dict[str, Self] = {}
 
     def __init_subclass__(cls, id: str, **kwargs):
@@ -119,7 +120,7 @@ class Reflector[Core: Callable](EasyCatch):
 
     def _get_operator(self, key: str, /) -> Any:  # LATER: __getitem__?
         if key not in self._instances:  # LATER: __setitem__?
-            self._instances[key] = self._registry[key](self.config)
+            self._instances[key] = self._registry[key](self.tap)
         return self._instances[key]  # LATER: _registry dict->ClsRegistry?
 
     @property
@@ -146,12 +147,11 @@ if TYPE_CHECKING:
 class EasyAccess(Reflector, id="get"):
     """Dot Access on all Dunders"""
 
-    Dunders: type[_def.DunderStore] = DunderSet
     _methods: _def.DunderStore
 
-    def __init__(self, config: _def.LinkConfig, **kwargs: Any):
-        super().__init__(config, **kwargs)  # LATER: dunder reload?
-        self._methods: _def.DunderStore = self.Dunders(config.dunders)
+    def __init__(self, tap: _def.LinkSupport, **kwargs: Any):
+        super().__init__(tap, **kwargs)
+        self._methods: _def.DunderStore = DunderSet(tap.dunders)
 
     def invoke(self, target: Any, *args: Any, method: str) -> Any:
         """Uniform hook for dunder shortcut calls"""
@@ -184,7 +184,7 @@ class Operator[Core: Callable](EasyAccess, Reflector, id="base"):
         return self.post(result, attr)
 
     @property
-    def strategy(self):  # NEXT: what type fits? parametrizable?
+    def strategy(self):  # TODO: what type fits? parametrizable?
         match self.mode:
             case "soft":
                 return self.polite
@@ -308,7 +308,7 @@ class Collector(Reflector[_def.Collecting], id="collect"):
     def stream(self, cls: type) -> Iterator[type]:
         """Yield filtered MRO bases of Cls"""
         for base in cls.__mro__:
-            if not self.config.ignores(base):
+            if base not in (object, Protocol, Generic):
                 yield base
 
     def walk_mro(
@@ -345,10 +345,10 @@ class Redactor(Reflector, id="redact"):
 
     def __core__(self, docs: Docs, /) -> str:
         sorted_docs: _def.SortedDocs = _def.Side.sort(docs)
-        self.config.show_result(sorted_docs)
-        lines: list[str] = self.config.merge(*sorted_docs.port_and_plug())
+        self.tap.show_result(sorted_docs)
+        lines: list[str] = self.tap.merge(*sorted_docs.port_and_plug())
         # LATER: show_merge_result(...)
-        self.config.printer.panel(f"Statistic: Total Lines: {len(lines)}")
+        self.tap.printer.panel(f"Statistic: Total Lines: {len(lines)}")
         return "\n".join(lines)
 
 
