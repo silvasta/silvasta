@@ -1,6 +1,6 @@
 [project]
 name = "silvasta"
-version = "0.4.0b2"
+version = "0.4.0b3"
 description = "Generalized Function and Tools combined as Project Setup Boost"
 readme = "README.md"
 authors = [{ name = "silvan", email = "silvasta3@gmail.com" }]
@@ -63,32 +63,39 @@ dev = ["pre-commit>=4.6.0", "pytest>=9.0.3", "ruff>=0.15.12", "ty>=0.0.44"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 
+
+#  LINE: -- ty -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
 [tool.ty.src]
 include = [
   "src",
   "examples",
   "tests",    # toggle
 ]
-exclude = [
-  # Match rules: ignore ____* in outer branch, ignore ___* in core branch
-  "**/____*",
-  "**/___*",
+
+exclude = [ # Match Rules:
+  "**/____*", # ignore warnings in outer branch, forbid in core branch
+  "**/___*",  # allow in core branch, forbid in main branch
   # Explicit paths (temporary)
-  "src/sstcore/util/write",
-  "examples/_linking.py",   # shows the portlink hits and detected fails
-  # "src/sstcore/util/print",
   "src/sstcore/util/print/_old_layout_todos.py",
+  "src/sstcore/util/write",
+  "examples/_linking.py",
 ]
+
+
+#  LINE: -- ruff -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 [tool.ruff]
 line-length = 80
-# exclude = ["tests"]
-extend-exclude = [
-  # Match rules: ignore ____* in outer branch
-  "**/____*",
+exclude = ["tests"]
+
+extend-exclude = [ #Match Rules:
+  "**/____*", # ignore warnings in outer branch, forbid in core branch
+  # "**/___*", # allow in core branch, forbid in main branch
   # Explicit paths (temporary)
   # "src/sstcore/util/write",
 ]
+
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
@@ -103,27 +110,27 @@ select = [
   "N",  # pep8-naming
   "UP", # pyupgrade
 ]
-
 ignore = [
   "N999", # Disable invalid module name checks
   "E501", # Line length
+
   # --- The "Don't Force Me to Write Comments" Rules ---
   # Code  # coun # importance # description
-  "D104", #   6  #  5  # Missing docstring in public package
-  "D100", #  33  #  4  # Missing docstring in public module
-  "D101", #  63  #  5  # Missing docstring in public class
-  "D107", #  21  #  3  # Missing docstring in __init__
-  "D103", #  43  #  3  # Missing docstring in public function
-  "D102", # 125  #  2  # Missing docstring in public method
-  "D106", #   0  #  1  # Missing docstring in public nested class
-  "D105", #  38  #  1  # Missing docstring in magic method
+  # "D104", #  0  #  5  # Missing docstring in public package
+  # "D100", #  0  #  5  # Missing docstring in public module
+  # "D101", #   54  #  4  # Missing docstring in public class
+  # "D107", #  0  #  3  # Missing docstring in __init__
+  # "D103", #  0  #  3  # Missing docstring in public function
+  # "D102", #  168  #  2  # Missing docstring in public method
+  # "D106", #  0  #  1  # Missing docstring in public nested class
+  # "D105", #   17  #  1  # Missing docstring in magic method
 
   # --- The "First Line is a Title" Rule ---
   "D400", # First line must end with a period
   "D415", # First line must end with a period, question mark, or exclamation point
 
   # --- The "Multi-line is a Header with Body" Rule ---
-  "D212", # Multi-line docstring summary should start at the first line
+  "D212",
   # """
   # TITLE
   #
@@ -135,3 +142,6 @@ ignore = [
   "D203", # One-blank-line-before-class (Conflicts with D211)
   "D202", # No blank lines allowed after function docstring
 ]
+
+[tool.ruff.lint.per-file-ignores]
+"**/__init__.py" = ["F403"]

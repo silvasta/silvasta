@@ -1,7 +1,13 @@
+"""
+Test how Views perform on BaseModel
+
+...
+"""
+
 from pydantic import BaseModel
 
 from sstcore.forge.view import Cli, Log, Repr, Str, view
-from sstcore.port.event.dto import LogDTO, PanelDTO
+from sstcore.port.event._dto import LogDTO, PanelDTO
 from sstcore.port.represent import (
     CliSerializable,
     LogSerializable,

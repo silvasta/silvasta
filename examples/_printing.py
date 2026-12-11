@@ -82,10 +82,7 @@ def show_all_rich_colors():
         printer.panel(target, frame=color)
 
 
-# def show_tree_graph():
-# NEXT:yy
-# NEXT:yy
-# NEXT:yy
+# TODO: def show_tree_graph():
 #     printer.title("Print the SimpleTree", title="SimpleTree")
 #     printer.tree_graph(example_trees)
 #     printer.tree_graph(example_trees.big_tree())
@@ -102,7 +99,7 @@ def show_headers(text="Selected Models"):
     printer.warn(text)
 
 
-# def show_colors():
+# TODO: def show_colors():
 #     colors: list[Callable[[Any], None]] = [
 #         printer.blue,
 #         printer.red,

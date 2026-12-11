@@ -16,6 +16,7 @@ from .console.tools import cli_tools
 
 
 def main() -> None:
+    """Launch the CLI MiniTools - ready to support development work"""
     cli_tools()
 
 

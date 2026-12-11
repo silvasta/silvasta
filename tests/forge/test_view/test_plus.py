@@ -1,3 +1,9 @@
+"""
+Test additional view.plus(..) stacking
+
+...
+"""
+
 from sstcore.forge.view import Cli, Str, ViewInjector
 
 
