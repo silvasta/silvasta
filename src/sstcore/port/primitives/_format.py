@@ -809,7 +809,7 @@ def _find_sep_string(target: object, default: str = ", ", /) -> str:
 
 
 class FormatMixin(FormatBase):
-    """Shared __format__ Mixin: subclasses implements joins() or format_body()"""
+    """Shared __format__ Mixin: subclasses implemente joins() or format_body()"""
 
     __slots__ = ()
 

@@ -9,10 +9,10 @@ from collections.abc import Generator
 from contextlib import AbstractContextManager, contextmanager
 from typing import Any
 
-from ...brick import reflect
 from ...brick.color.box._colors import Colors
 from ...brick.field import LazyField
 from ...port.config import ProjectInformation
+from ...port.event import EventDTO
 from ...port.link import portlink
 from ...port.printer import PrintBase, PrintMode
 from ..path import ProjectInfo
@@ -50,12 +50,14 @@ class PrinterBase(PrinterConfiguration):
     """Provide Base with Rich Console and Theme setup"""
 
     info: LazyField[ProjectInformation] = LazyField(
-        loader=lambda _: ProjectInfo.collect("sstcore")
+        # TASK: check defaults if not found
+        loader=lambda _: ProjectInfo.collect(
+            "sstcore", "silvasta", strict=False
+        )
     )
 
-    @property
-    def project_info(self) -> str:
-        return reflect.rich(self.info)
+    def show_info(self) -> EventDTO:
+        return self(self.info)
 
     def __init__(self, **kwargs):
         """Extract and destroy final kwargs"""

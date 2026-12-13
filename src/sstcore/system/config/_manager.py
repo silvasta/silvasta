@@ -64,7 +64,9 @@ class ConfigManager[
     def bootstrap(cls, **data: Unpack[ConfigInput]) -> Self:
         spec: ConfigSpec[D, N] = ConfigSpec(**data)
 
-        info: ProjectInformation = ProjectInfo.collect(spec.project_name)
+        info: ProjectInformation = ProjectInfo.collect(
+            spec.project_name  # LATER: distribution_name?
+        )
         homes: _sstport.Homes = SstHomes.from_setup(
             spec.home_setup, spec.project_root, info.name
         )

@@ -159,7 +159,7 @@ class ConfigSetupInput[D: _config.Defaults, N: _config.Names](
 
     settings_cls: type[_config.Settings[D, N]]
     paths_cls: type[_config.Paths[D, N]]
-    project_name: str | None
+    project_name: str
     project_root: _Path | None
 
 
@@ -198,7 +198,7 @@ class CliSystemSpec(_ParamSpec, kw_only=False):
     home: _config.HomeSetup = _config.HomeSetup.PROJECT
 
     @property
-    def config_input(self) -> ConfigInput:
+    def config_input(self) -> ConfigInput:  # REMOVE:
         """Map CLI arguments to ConfigInput"""
         return {
             "setting_file": self.settings,
@@ -248,7 +248,7 @@ class ConfigSpec[D: _config.Defaults, N: _config.Names](
     settings_cls: type[_config.Settings[D, N]] | None = None
     paths_cls: type[_config.Paths[D, N]] | None = None
     setting_file: _Path | None = None
-    project_name: str | None = None
+    project_name: str = ""  # LATER: distribution_name?
     project_root: _Path | None = None
     home_setup: _config.HomeSetup = _config.HomeSetup.GLOBAL
 

@@ -132,6 +132,7 @@ class HeaderPrintFunctor(PrintFunctor[PanelDTO]):
 @portlink(functorial.MountableFunctor)
 @portlink(_ES.Dip)
 class DipPrintFunctor(PrintFunctor[PanelDTO]):
+    # AI: this for title
     def __call__(
         self,
         head: str,

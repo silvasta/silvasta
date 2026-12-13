@@ -174,6 +174,7 @@ LANGUAGE_MAP: dict[str, tuple[str, str]] = {
     ".sh": ("bash", "#"),
     ".bash": ("bash", "#"),
     ".cpp": ("cpp", "//"),
+    ".hpp": ("cpp", "//"),
     ".c": ("c", "//"),
     ".go": ("go", "//"),
     ".html": ("html", "<!--"),

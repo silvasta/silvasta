@@ -12,6 +12,7 @@ __all__: list[str] = [
 from typing import Any
 from typing import Unpack as _U  # noqa:N814
 
+from ...brick import reflect
 from ...brick.field._functor import FunctorField, SinkField
 from ...forge.view.factory import DtoFactory, dto_factory
 from ...forge.view.render import DtoRenderHub
@@ -47,25 +48,25 @@ class PrinterLayouts(PrinterBase):
     def title(self, title: str, /, *content, **tkw: _U[_EP.Header]) -> PanelDTO:
         merged: dict[str, Any] = dict(tkw)
         key: str = "header_topic" if content else "topic"
-        merged.setdefault(key, self.project_info)
+        merged.setdefault(key, reflect.rich(self.info))
         return self.header(title, *content, **merged)
 
     def success(
         self, title: str, /, *content: _ET.CliSpec, **tkw: _U[_EP.Status]
     ) -> PanelDTO:
-        return self.header(title, *content, color=Color.GREEN, **tkw)
+        return self.title(title, *content, color=Color.GREEN, **tkw)
 
     def warn(
         self, title: str, /, *content: _ET.CliSpec, **tkw: _U[_EP.Status]
     ) -> PanelDTO:
-        return self.header(title, *content, color=Color.YELLOW, **tkw)
+        return self.title(title, *content, color=Color.YELLOW, **tkw)
 
     def danger(
         self, title: str, /, *content: _ET.CliSpec, **tkw: _U[_EP.Status]
     ) -> PanelDTO:
-        return self.header(title, *content, color=Color.RED, **tkw)
+        return self.title(title, *content, color=Color.RED, **tkw)
 
     def special(
         self, title: str, /, *content: _ET.CliSpec, **tkw: _U[_EP.Status]
     ) -> PanelDTO:
-        return self.header(title, *content, color=Color.PURPLE, **tkw)
+        return self.title(title, *content, color=Color.PURPLE, **tkw)

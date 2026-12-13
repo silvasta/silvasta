@@ -46,7 +46,7 @@ class Boxes(EnumOption):
         path=ModulePath.parse("sstcore.util.print._boxes:load_box_table"),
     )
 
-    CORNER = auto()
+    CORNER = auto()  # AI: this default box is needed!
     ROUND = auto()
     UP = auto()
     DOWN = auto()
