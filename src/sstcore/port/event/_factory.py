@@ -33,6 +33,51 @@ from ._param import EventParams as _EP  # noqa:N814
 from ._param import EventTypes as _ET  # noqa:N814
 
 
+class EventBaseFactory(Protocol):
+    """Define the Producers that Deliver the DTOs"""
+
+    @property
+    def panel(self) -> EventSigs.Panel: ...
+    @property
+    def md(self) -> EventSigs.Markdown: ...
+    @property
+    def line(self) -> EventSigs.Line: ...
+    @property
+    def table(self) -> EventSigs.Table: ...
+
+
+class EventViewFactory(EventBaseFactory, Protocol):
+    """Define the Producers that Deliver the DTOs"""
+
+    @property
+    def box(self) -> EventSigs.Box: ...
+    @property
+    def header(self) -> EventSigs.Header: ...
+    @property
+    def dip(self) -> EventSigs.Dip: ...
+
+
+class EventDtoFactory(EventBaseFactory, Protocol):
+    """Combine Producer for all DTO"""
+
+    @property
+    def log(self) -> EventSigs.Log: ...
+    @property
+    def cli(self) -> EventSigs.Cli: ...
+
+
+class EventFactory(EventDtoFactory, EventViewFactory, Protocol):
+    """Combine All"""
+
+
+class EventRenderer(Protocol):
+    """Contract for DtoRenderHub"""
+
+    def __call__(
+        self, target: EventDTO, /
+    ) -> _RichView | _RichConsolable | str: ...
+
+
 class EventSigs(metaclass=LockedClsMeta):
     """Define Callable Protocols for DtoFactory, Producers and Printer"""
 
@@ -132,48 +177,3 @@ class EventSigs(metaclass=LockedClsMeta):
         def red(self) -> EventSigs._Dip: ...
         @property
         def purple(self) -> EventSigs._Dip: ...
-
-
-class EventBaseFactory(Protocol):
-    """Define the Producers that Deliver the DTOs"""
-
-    @property
-    def panel(self) -> EventSigs.Panel: ...
-    @property
-    def md(self) -> EventSigs.Markdown: ...
-    @property
-    def line(self) -> EventSigs.Line: ...
-    @property
-    def table(self) -> EventSigs.Table: ...
-
-
-class EventViewFactory(EventBaseFactory, Protocol):
-    """Define the Producers that Deliver the DTOs"""
-
-    @property
-    def box(self) -> EventSigs.Box: ...
-    @property
-    def header(self) -> EventSigs.Header: ...
-    @property
-    def dip(self) -> EventSigs.Dip: ...
-
-
-class EventDtoFactory(EventBaseFactory, Protocol):
-    """Combine Producer for all DTO"""
-
-    @property
-    def log(self) -> EventSigs.Log: ...
-    @property
-    def cli(self) -> EventSigs.Cli: ...
-
-
-class EventFactory(EventDtoFactory, EventViewFactory, Protocol):
-    """Combine All"""
-
-
-class EventRenderer(Protocol):
-    """Contract for DtoRenderHub"""
-
-    def __call__(
-        self, target: EventDTO, /
-    ) -> _RichView | _RichConsolable | str: ...

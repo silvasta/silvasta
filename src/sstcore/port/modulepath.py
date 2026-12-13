@@ -23,7 +23,10 @@ from typing import Any as _Any
 from typing import Self as _Self
 from typing import Unpack as _U  # noqa:N814
 
-from . import _modulepath as _base
+from typing_extensions import TypedDict
+
+from . import _zero as _z
+from ._types import _LockedClsMeta
 
 type DotStr = DotPath | str
 
@@ -47,7 +50,7 @@ class ModulePath(_ModulePathBase):
         return tuple.__new__(cls, (DotPath.rel(module), DotPath.abs(qualname)))
 
     @staticmethod
-    def accepts(target: str, /, **tkw: _U[_base.RelQual]) -> bool:
+    def accepts(target: str, /, **tkw: _U[_Definitions.RelQual]) -> bool:
         """Is the Syntax valid for ModulePaths?"""
         _module, _qual = DotPath.double_dot(
             target, allow_relative=tkw.get("allow_relative", True)
@@ -139,7 +142,7 @@ class ModulePath(_ModulePathBase):
 
         return self.evolve(module=self.module / extension)
 
-    def evolve(self, **tkw: _U[_base.ModQual]) -> _Self:
+    def evolve(self, **tkw: _U[_Definitions.ModQual]) -> _Self:
         """Update Module or Qualname on new ModulePath"""
         return type(self)(
             tkw.get("module", self.module), tkw.get("qualname", self.qualname)
@@ -153,7 +156,7 @@ class ModulePath(_ModulePathBase):
             self
             if self.is_absolute
             else self.evolve(
-                module=_base.resolve_relative(
+                module=_z.resolve_relative(
                     self.module, *self.norm(anchors), check_exists=check_exists
                 )
             )
@@ -161,7 +164,9 @@ class ModulePath(_ModulePathBase):
 
     def detect_project(self, *, raise_error=False) -> str:
         """Inspect root package name and compare with absolute module path"""
-        detected: str = _base.caller_package(depth=2).partition(".")[0]
+        detected: str = _z.caller_package(
+            depth=2, excludes=_Definitions.INTERNAL_MODULES
+        ).partition(".")[0]
         if self.is_absolute and detected != (assigned := self.project):
             if raise_error:
                 raise RuntimeError(f"Project Mismatch: {detected=},{assigned=}")
@@ -169,7 +174,7 @@ class ModulePath(_ModulePathBase):
 
     def module_exists(self, package: str | None = None) -> bool:
         """Check if module spec exists without executing leaf module"""
-        return _base.module_exists(self.module, package=package)
+        return _z.module_exists(self.module, package=package)
 
     def importable(self, package: str | None = None) -> bool:
         """Verify that the module and all qualname attributes can be imported"""
@@ -243,28 +248,59 @@ class ModulePath(_ModulePathBase):
         """Extract ModulePath from Object to Identify"""
         if _inspect.ismodule(target):
             return cls(target.__name__, "")
-        # AI: this looks like the already working version of Channels.key (without lower)
-        # - the question is, why using a ModulePath there?
-        _obj = target if _base.is_definition(target) else type(target)
-        return cls(_base.modulename(_obj), _base.qualname(_obj))
+        _obj = target if _z.is_definition(target) else type(target)
+        return cls(_z.modulename(_obj), _z.qualname(_obj))
 
     @classmethod
     def cwd(cls, *, depth: int = 1) -> _Self:
         """Extract current Module/Package of caller as ModulePath"""
-        return cls(_base.caller_package(depth + 1))
+        return cls(_z.caller_package(depth + 1))
 
     @classmethod  # LATER: check by flag if it is importable?
-    def parse(cls, target: str, /, **tkw: _U[_base.Rel]) -> _Self:
+    def parse(cls, target: str, /, **tkw: _U[_Definitions.Rel]) -> _Self:
         """Parse 'pkg.mod:Cls.attr' or 'pkg.mod' into canonical ModulePath"""
         return cls(*DotPath.double_dot(target, **tkw))
+
+
+class _Definitions(metaclass=_LockedClsMeta):
+    """Collect Internal Presets, Types, Kwargs..."""
+
+    INTERNAL_MODULES: frozenset[str] = frozenset(
+        {
+            __name__,  # CHECK: was defined in ._zero before
+            "sstcore.port.modulepath",
+            "sstcore.util.path._module",
+            "sstcore.util.path._modulecast",
+        }
+    )
+
+    #  LINE: -- Fragments -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+    class _ModQual(TypedDict, total=False):
+        module: str
+        qualname: str
+
+    class _Rel(TypedDict, total=False):
+        allow_relative: bool
+
+    #  LINE: -- TypedKwargs -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+    class ModQual(_ModQual, closed=True): ...
+
+    class Rel(_Rel, closed=True): ...
+
+    class RelQual(_Rel, total=False, closed=True):
+        require_qual: bool
 
 
 class DotPath(str):
     """Validate dotted Python identifier path (like pkg.mod or .sub.mod)"""
 
+    # AI_QUESTION: what about this as template but with like a suffix for a0,b0,...?
+
     __slots__ = ()
 
-    def __new__(cls, target: str, /, **tkw: _U[_base.Rel]) -> _Self:
+    def __new__(cls, target: str, /, **tkw: _U[_Definitions.Rel]) -> _Self:
         """Confirm input and create ...valid.dot.path (leading dots on flag)"""
 
         if target and not cls.accepts(target, **tkw):
@@ -286,7 +322,7 @@ class DotPath(str):
     def accepts(target: str, /, *, allow_relative=False) -> bool:
         """Is the Target a legal dotted Python identifier Path?"""
         if path := target.lstrip(".") if allow_relative else target:
-            return all(_base.string_ok(part) for part in path.split("."))
+            return all(_z.string_ok(part) for part in path.split("."))
         return False
 
     @property
@@ -332,7 +368,7 @@ class DotPath(str):
 
     @classmethod
     def double_dot(
-        cls, target: str, /, **tkw: _U[_base.Rel]
+        cls, target: str, /, **tkw: _U[_Definitions.Rel]
     ) -> tuple[_Self, _Self]:
         """Split to [module:qualname] or [module:""] or for invalid: ["":""]"""
         _module, _separator, _qualname = target.strip().partition(":")

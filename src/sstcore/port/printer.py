@@ -49,7 +49,7 @@ class PrintBase(_typing.Protocol):
         """Hold ColorBox instance"""
 
     @property
-    def project_info(self) -> str:
+    def show_info(self):  # NEXT: check
         """Style the top right title of printer.title Panel"""
 
     @_typing.overload

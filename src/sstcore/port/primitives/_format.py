@@ -261,7 +261,7 @@ def explain_body(unit: Any, spec: FormatSpec, /) -> str:
         if multiline:
             indented: str = "\n".join(_indent_lines(unit.detail))
             return f"{title}\n{indented}"
-        sep: str = spec.join_sep(default=_find_sep_string(unit, " — "))
+        sep: str = spec.join_sep(_find_sep_string(unit, " — "))
         return f"{title}{sep}{detail}"
     return title
 

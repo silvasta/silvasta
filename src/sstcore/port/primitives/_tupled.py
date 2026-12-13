@@ -14,6 +14,7 @@ __all__: list[str] = [
     "TupleBase",
     "is_tuplebase_cls",
     "is_tuplebased",
+    "is_namedtuple",
     # tuple methods
     "merge_into_mapping",
     "merge_into_sequence",
@@ -23,11 +24,13 @@ __all__: list[str] = [
 import builtins as _b
 import collections.abc as _cabc
 import inspect as _inspect
+import json
 import typing as _typing
 from collections.abc import Callable
 from functools import cache
 from inspect import _ParameterKind
-from types import NotImplementedType
+from pathlib import Path
+from types import NotImplementedType, UnionType
 from typing import Any, NamedTuple, Protocol, Self, overload
 
 from .. import empty as _empty
@@ -128,8 +131,28 @@ def is_tuplebased(target: object, /) -> _typing.TypeIs[TupleBase]:
 
 
 def is_tuplebase_cls(target: object, /) -> _typing.TypeIs[type[TupleBase]]:
-    _origin = _typing.get_origin(target) or target
-    return isinstance(_origin, type) and issubclass(_origin, TupleBase)
+    cls: object = _typing.get_origin(target) or target
+    return isinstance(cls, type) and issubclass(cls, TupleBase)
+
+
+def is_namedtuple(target: object, /) -> _typing.TypeIs[NamedTuple]:
+    return is_namedtuple_cls(type(target))
+
+
+def is_namedtuple_cls(target: object, /) -> _typing.TypeIs[type[NamedTuple]]:
+    cls: object = _typing.get_origin(target) or target
+    return (
+        isinstance(cls, type)
+        and issubclass(cls, tuple)
+        and isinstance(fields := getattr(cls, "_fields", None), tuple)
+        and all(isinstance(f, str) for f in fields)
+        and callable(getattr(cls, "_asdict", None))
+    )
+
+
+def iter_tuplefields(target: NamedTuple, /) -> _cabc.Iterator[tuple[str, Any]]:
+    """Bypass custom __iter__ overrides to yield (field_name, value) pairs"""
+    return zip(target._fields, tuple.__iter__(target), strict=True)
 
 
 #  LINE: -- TupleBase -- -- - -- -- - -- -- - -- -- - -- -- - -- --
@@ -139,12 +162,19 @@ class TupleBase(_format.FormatMixin):
     """Inject Behaviour into NamedTuples"""
 
     __iter__: Any
+    _fields: tuple[Any, ...]
     icon = UnitField[str]("◈")
     sep = UnitField[str](", ")
 
     def joins(self) -> _cabc.Iterator[Any]:
         """Stream the visual representation joins (independent of __iter__)."""
         yield from self
+
+    def fields(self) -> _cabc.Iterator[tuple[str, Any]]:
+        """Bypass custom __iter__ and yield all valid Member fields"""
+        if not is_namedtuple(self):
+            raise TypeError(f"Mix {type(self).__name__} into NamedTuple first!")
+        return iter_tuplefields(self)
 
     def __reduce__(
         self,
@@ -179,7 +209,6 @@ class TupleBase(_format.FormatMixin):
         if len(args) == 1 and not kwargs and isinstance(args[0], cls):
             return args[0]
 
-        print(f"{_tuple_schema(cls)=}")
         _fields, _defaults, _annotations = _tuple_schema(cls)
 
         if (n_a := len(args)) > (n_f := len(_fields)):
@@ -195,6 +224,96 @@ class TupleBase(_format.FormatMixin):
             raise TypeError(f"{_fn(cls)} failed! {_missing=} [{_tasks}]")
 
         return cls(*resolved)
+
+    @classmethod
+    def write(cls, path: Path, *items: Self, indent: int | None = 2) -> None:
+        """Serialize Variadic Sequence of instances to a JSON file"""
+        data: str = json.dumps(obj=_named_tuple_to_json(items), indent=indent)
+        path.write_text(data, encoding="utf-8")
+
+    @classmethod
+    def read(cls, path: Path, /) -> list[Self]:
+        """Deserialize a list of instances from a JSON file."""
+        raw: object = json.loads(s=path.read_text(encoding="utf-8"))
+        return _named_tuple_from_json(cls, raw)
+
+
+def _named_tuple_to_json(items: _cabc.Iterable[TupleBase | tuple]) -> list[Any]:
+    """Recursively convert NamedTuples into dicts without triggering custom __iter__."""
+
+    def _to_json(target: object, /) -> Any:
+        if is_namedtuple(target):
+            _fields = iter_tuplefields(target)
+            return {field: _to_json(value) for field, value in _fields}
+
+        if isinstance(target, dict):
+            return {key: _to_json(value) for key, value in target.items()}
+
+        if isinstance(target, (list, tuple)):
+            return [_to_json(value) for value in target]
+
+        return target
+
+    return [_to_json(item) for item in items]
+
+
+def _named_tuple_from_json[T: TupleBase](_cls: type[T], raw: Any) -> list[T]:
+    """Reconstruct a TupleBase (and nested TupleBase fields) from a JSON object."""
+
+    def _coerce_json(annotation: object, value: object, /) -> Any:
+        """Reconstruct nested TupleBase, Optional[TupleBase], list, and tuple fields."""
+        if value is None or annotation is None:
+            return value
+
+        origin: object = _typing.get_origin(annotation)
+        target_cls: object = origin or annotation
+        if is_tuplebase_cls(target_cls) and isinstance(value, dict):
+            return _from_json(target_cls, value)
+
+        args: tuple[object, ...] = _typing.get_args(annotation)
+        if origin in (_typing.Union, UnionType):
+            for member in args:
+                member_cls: object = _typing.get_origin(member) or member
+                if is_tuplebase_cls(member_cls) and isinstance(value, dict):
+                    return _from_json(member_cls, value)
+            return value
+
+        if origin is list and isinstance(value, list) and args:
+            return [_coerce_json(args[0], item) for item in value]
+
+        if origin is tuple and isinstance(value, list):
+            if len(args) == 2 and args[1] is Ellipsis:
+                return tuple(_coerce_json(args[0], item) for item in value)
+            if args:
+                return tuple(
+                    _coerce_json(arg, item)
+                    for arg, item in zip(args, value, strict=False)
+                )
+            return tuple(value)
+
+        return value
+
+    def _from_json[B: TupleBase](cls: type[B], data: object, /) -> B:
+        if not isinstance(data, dict):
+            raise JsonTypeError(cls, data, expected="Object")
+        annotations: _T.StrDict = _tuple_schema(cls).annotations
+        fields: dict[str, Any] = {
+            key: _coerce_json(annotations.get(key), value)
+            for key, value in data.items()
+        }
+        return cls(**fields)
+
+    if not isinstance(raw, list):
+        raise JsonTypeError(_cls, raw, expected="Array")
+
+    return [_from_json(_cls, item) for item in raw]
+
+
+class JsonTypeError(TypeError):
+    def __init__(self, cls: type, fail: Any, /, expected: str = "object"):
+        tup: str = cls.__name__
+        other: str = type(fail).__name__
+        super().__init__(f"{tup} expected JSON {expected}, got {other}")
 
 
 def _fn(cls) -> str:

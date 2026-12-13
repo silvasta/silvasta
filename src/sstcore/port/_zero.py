@@ -1,14 +1,10 @@
 """
-Support Handling of Python package.module:Object Paths
+Support Handling of Python package.module:Object Paths and OTHERS
 
--
-
+- TODO
 """
 
 __all__: list[str] = [
-    "ModQual",
-    "Rel",
-    "RelQual",
     "string_ok",
     "is_dotted",
     "caller_package",
@@ -27,35 +23,9 @@ from keyword import iskeyword
 from types import FrameType
 from typing import Any
 
-from typing_extensions import TypedDict
+_EXCLUDES = frozenset((__name__,))
 
-_INTERNAL_MODULES: frozenset[str] = frozenset(
-    {
-        __name__,
-        "sstcore.port.modulepath",
-        "sstcore.util.path._module",
-        "sstcore.util.path._modulecast",
-    }
-)
-
-
-class _ModQual(TypedDict, total=False):
-    module: str
-    qualname: str
-
-
-class ModQual(_ModQual, closed=True): ...
-
-
-class _Rel(TypedDict, total=False):
-    allow_relative: bool
-
-
-class Rel(_Rel, closed=True): ...
-
-
-class RelQual(_Rel, total=False, closed=True):
-    require_qual: bool
+type Set = set | frozenset
 
 
 def string_ok(part: str) -> bool:
@@ -70,12 +40,12 @@ def is_dotted(target: str, /, *, allow_relative: bool = False) -> bool:
     return False
 
 
-def caller_package(depth: int = 1) -> str:
+def caller_package(depth: int = 1, excludes: Set = _EXCLUDES) -> str:
     """Walk stack frames past internal path modules to find caller's package"""
     frame: FrameType | None = sys._getframe(depth)
     while frame is not None:
         module: str | None = frame.f_globals.get("__name__", "")
-        if isinstance(module, str) and module not in _INTERNAL_MODULES:
+        if isinstance(module, str) and module not in excludes:
             pkg: str | None = frame.f_globals.get("__package__") or module
             if isinstance(pkg, str) and pkg and pkg != "__main__":
                 return pkg

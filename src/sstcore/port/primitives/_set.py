@@ -23,7 +23,7 @@ from functools import cache
 from inspect import ismodule
 from typing import Any, ClassVar, Self, TypeGuard
 
-from .. import _modulepath as _mp
+from .. import _zero as _z
 from .._types import DataClassOrType, _DataClass, _Stringable, _Stringables
 from ..empty import MayNot
 
@@ -239,9 +239,9 @@ class ScopeChannel(CliChannel):
             return cls.format(target)
         if ismodule(object=target):
             return cls.format(target.__name__)
-        _target = target if _mp.is_definition(target) else type(target)
+        _target = target if _z.is_definition(target) else type(target)
         _module_qualname = (
-            _mp.modulename(_target, default=""),
-            _mp.qualname(_target, default=""),
+            _z.modulename(_target, default=""),
+            _z.qualname(_target, default=""),
         )
         return cls.format(".".join(_module_qualname))

@@ -18,58 +18,163 @@ __all__: list[str] = [
     "pyproject_log_section",
 ]
 
+
+import importlib.metadata as _imd
+import re
 import tomllib
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
-from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Self
+from typing import ClassVar, NamedTuple, Self
 
 from loguru import logger
 
+from ...brick import reflect
 from ...brick.color.box import Colors
+from ...port.color import Color
 from ...port.config import ProjectInformation
+from ...port.empty import MayNot
 from ...port.link import portlink
 from ._search import get_project_root
 
-c = Colors()
+# LATER: somehow integrate: from ...port.modulepath import DotPath
+
+_c = Colors()
+
+
+class ProjectTheme(NamedTuple):
+    project: Color = Color.WHITE
+    numbers: Color = Color.AZURE
+    alpha: Color = Color.ORANGE
+    beta: Color = Color.TEAL
+    rc: Color = Color.SLATE
+    dev: Color = Color.SLATE
+    post: Color = Color.SLATE
+    default: Color = Color.AZURE
+
+    def get(self, key: str, default: MayNot[Color] = None, /) -> Color:
+        return {
+            "a": self.alpha,
+            "b": self.beta,
+            "rc": self.rc,
+            "dev": self.dev,
+            "post": self.post,
+        }.get(key, default or self.default)
+
+
+class DotVersion(str):
+    """Parse dotted Version String with optional suffix"""
+
+    __slots__ = ()
+
+    REGEX: re.Pattern[str] = re.compile(
+        pattern=r"^(?P<release>\d+(?:\.\d+)*)"
+        r"(?:\.?(?P<tag>a|alpha|b|beta|rc|dev|post)(?P<pre_num>\d*))?$"
+    )
+    _theme: ClassVar[ProjectTheme] = ProjectTheme()
+
+    def __new__(cls, target: str = "v0.0.0a1", /, **__) -> Self:
+        """Normalize and Validate"""
+        if not cls.accepts(cleaned := target.strip().lstrip("v")):
+            raise ValueError(f"Invalid version string: {target!r}")
+        return super().__new__(cls, object=cleaned)
+
+    def __init__(self, _target: str, /, *, theme: MayNot[ProjectTheme] = None):
+        if theme:
+            type(self)._theme = theme
+
+    def __rich__(self) -> str:
+        _release, _raw_tag, _pre_num = self.parts()
+        numbers: str = ".".join(
+            _c(num, self._theme.numbers) for num in _release.split(".")
+        )
+        return _c(f"v{numbers}{_raw_tag}{_pre_num}", self._theme.get(self.tag))
+
+    @staticmethod
+    def accepts(target: str, /) -> bool:
+        """Is the Target a legal project version identifier?"""
+        return bool(DotVersion.REGEX.match(target))
+
+    def parts(self) -> tuple[str, str, str]:
+        if match := self.REGEX.match(self):
+            _get = self._bind(match)
+            return _get("release"), _get("tag"), _get("pre_num")
+        return f"{self}", "", ""
+
+    @staticmethod
+    def _bind(match: re.Match) -> Callable[[str], str]:
+        return lambda key: match.group(key) or ""
+
+    @property
+    def release(self) -> str:
+        """Numeric dotted core: 0.0.0"""
+        return self.parts()[0]
+
+    @property
+    def tag(self) -> str:
+        """Normalize pre-release tag: a, b, rc, dev, post (or empty '')"""
+        raw_tag: str = self.parts()[1]
+        return {"alpha": "a", "beta": "b"}.get(raw_tag, raw_tag)
+
+    @property
+    def suffix(self) -> str:
+        """Full pre-release suffix: a1 (or empty '')"""
+        _, _raw_tag, _pre_num = self.parts()
+        return f"{_raw_tag}{_pre_num}"
 
 
 @portlink(ProjectInformation)
 @dataclass
 class ProjectInfo:
-    # LATER: add home_setup, maybe paths, store here for config and printer
-    # LATER: __mount__ field with color overhanding from printer
     """Check toml to provide Config and Printer with Info"""
 
-    name: str = "sstcore"  # NEXT: still valid?
-    version: str = "0.0.0"
+    # NEXT: add home_setup, maybe paths, store here for config and printer
+
+    name: str = "sstcore"
+    distribution: str = "silvasta"
+    version: DotVersion = DotVersion("0.0.0")
+
+    Theme: ClassVar[type[ProjectTheme]] = ProjectTheme
+    _theme: ClassVar[Theme] = Theme()
+
+    def __post_init__(self) -> None:
+        self.version = DotVersion(f"{self.version}", theme=self._theme)
 
     def __str__(self):
         return f"{self.name} v{self.version}"
 
-    def __rich__(self):
-        return f"{c.p(self.name)} v{c.o(self.version)}"
+    def __rich__(self) -> str:
+        name: str = _c(self.name, self._theme.project)
+        return f"{name} {reflect.rich(self.version)}"
 
     @classmethod
-    def collect(cls, name: str | None = None) -> Self:
+    def collect(
+        cls, name: str = "", distribution_name="", /, *, strict=True
+    ) -> Self:
+        """Create from given names or Extract from pyproject.toml"""
         try:
             name: str = name or pyproject_name()
-            info: Self = cls(name=name)
+            distribution_name: str = distribution_name or name
+            info: Self = cls(name, distribution_name)
         except Exception as error:
-            raise RuntimeError("Project Name Missing!") from error
-        return info._update_version()
+            if strict:
+                raise RuntimeError("Project Name Missing!") from error
+            info: Self = cls()
+        return info.update_version()
 
-    def _update_version(self) -> Self:
+    def update_version(self, log: bool = False) -> Self:
         try:
-            if project_version := version(distribution_name=self.name):
-                self.version: str = project_version
-        except PackageNotFoundError:
-            logger.warning(
-                f"Package '{self.name}' not installed in this environment. "
-                "Are you running in dev mode without 'uv tool install -e .'?"
-            )
+            if version := _imd.version(distribution_name=self.distribution):
+                self.version: DotVersion = DotVersion(version)
+        except _imd.PackageNotFoundError:
+            if log:
+                # NEXT: create HomeDirs
+                logger.warning(
+                    f"Package '{self.name}' not installed in this environment. "
+                    "Are you running in dev mode without 'uv tool install -e .'?"
+                )
         return self
 
 

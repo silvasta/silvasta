@@ -22,10 +22,11 @@ __all__: list[str] = [
 import collections.abc as _cabc
 import inspect as _inspect
 import typing as _typing
-from collections.abc import Callable
+from collections.abc import Callable, Hashable, MutableMapping
 from functools import cache
 from types import UnionType
-from typing import Any, Self, Union
+from typing import Any, Never, Self, Union
+from weakref import WeakKeyDictionary
 
 from .._types import Types as _T  # noqa:N814
 from ..empty import VOID, MayBe, MayNot
@@ -116,6 +117,7 @@ def stringed(val: object, /, *, verbose: bool = False) -> str:
 
 
 def _rich_colorize(target, color="bold cyan", /):
+    # LATER: move to more general
     return f"[{color}]{target}[/]" if color else target
 
 
@@ -154,6 +156,8 @@ class NameView:
 
 #  LINE: -- Field -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
+# TASK: transfer to brick.field
+
 
 @_typing.runtime_checkable
 class EvalFunc[Unit: Any = Any, Value: Any = Any](_typing.Protocol):
@@ -184,21 +188,41 @@ def looks_like_evalfunc(func: object, /) -> _typing.TypeIs[EvalFunc]:
     return True
 
 
-class UnitField[Value]:
+class _Field[Key: Hashable, Value: Any, Result: Any]:
     """Cache Data per Instance by unit.__dict__"""
 
-    def __init__(self, default: MayBe[Value], /):
+    @property
+    def default(self) -> Value:
+        if self._default is VOID:
+            raise RuntimeError(f"Assign Value or Default to Access: {self}")
+        return self._default
+
+    def __init__(self, default: MayBe[Value] = VOID, /):
         self._default: MayBe[Value] = default
-        self._name: str = "waiting..."
+        self._name: str = "__set_name__(...pending)"
         self._host: type = type(self)
 
-    def __call__[Fn: Callable](self, func: Fn) -> Self:
-        self._default: Fn = func  # TASK: how to wire this?
+    def _data(self, target: object, /) -> MutableMapping[Key, Value]:
+        """Subhook for Store"""
+        raise NotImplementedError(target)
+
+    def _key(self, target: Any, /) -> Key:
+        """Subhook for Id"""
+        return target
+
+    def _apply(self, value: Value, _: Any, /) -> Result:
+        """Subhook for Value -> Result transform"""
+        return value
+
+    def __call__(self, func: Value) -> Self:
+        """Decorate Target Method with Params: @Field(...)"""
+        self._default: Value = func
         return self
 
-    def __contains__(self, target: object):
-        """Heavily Wired! Change with care..."""
-        return self._name in vars(target)
+    def __set_name__(self, host: type, name: str) -> None:
+        """Define the Name, Assigner:{initial owner} and Hoster:{last owner}"""
+        self._name: str = name
+        self._host: type = host
 
     def __str__(self):
         """Represent (HostCls::)Cls.field_name"""
@@ -206,10 +230,37 @@ class UnitField[Value]:
         scope: str = f"::{caller.__name__}" if caller is not self._host else ""
         return f"{self._host.__name__}{scope}.{self._name}"
 
-    def __set_name__(self, host: type, name: str) -> None:
-        """Define the Name, Assigner:{initial owner} and Hoster:{last owner}"""
-        self._name: str = name
-        self._host: type = host
+    def __setitem__(self, target: Any, value: Value) -> None:
+        if value is VOID:
+            raise RuntimeError(f"Assign Value or Default to Access: {self}")
+        self._data(target)[self._key(target)] = value
+
+    def __getitem__(self, target: Any) -> Value:
+        if target not in self:
+            self[target] = self.default
+        return self._data(target)[self._key(target)]
+
+    def __contains__(self, target: object) -> bool:
+        """Heavily Wired! Change with care..."""
+        return self._key(target) in self._data(target)
+
+    @_typing.overload
+    def __get__(self, unit: None, caller: type) -> Self: ...
+    @_typing.overload
+    def __get__(self, unit: object, caller: type) -> Result: ...
+    def __get__(self, unit: MayNot, _caller: type) -> Self | Result:
+        """Extract per Unit from Cache or try set Default"""
+        return self if unit is None else self._apply(self[unit], unit)
+
+
+class UnitField[Value, Result = Value](_Field[str, Value, Result]):
+    """Use Unit.__dict__ as Cache"""
+
+    def _key(self, _: Any, /) -> str:
+        return self._name
+
+    def _data(self, unit: object) -> MutableMapping[str, Value]:
+        return vars(unit)
 
     def __set__(self, unit: object, value: Value) -> None:
         """Update the per Instance Cache with the Value"""
@@ -217,47 +268,37 @@ class UnitField[Value]:
             raise TypeError(f"Missing {self}.__dict__: Unit Cache Impossible!")
         self[unit] = value
 
-    def __setitem__(self, unit: object, value: Any):
-        if value is VOID:
-            raise RuntimeError(f"Assign Value or Default to Access: {self}")
-        vars(unit)[self._name] = value
 
-    def __getitem__(self, unit: object):
-        if unit not in self:
-            self[unit] = self._default
-        return vars(unit)[self._name]
+class EvalField[Unit, Result](UnitField[EvalFunc[Unit, Result], Result]):
+    """Apply Unit into Callable Value"""
 
-    @_typing.overload
-    def __get__(self, unit: None, caller: type) -> Self: ...
-    @_typing.overload
-    def __get__(self, unit: object, caller: type) -> Value: ...
-    def __get__(self, unit: MayNot, _caller: type) -> Self | Value:
-        """Extract per Unit from Cache or try set Default"""
-        return self if unit is None else self[unit]
+    def _apply(self, value: EvalFunc[Unit, Result], unit: Unit, /) -> Result:
+        return value(unit)
 
-    def __delete__(self, unit: object) -> None:
-        """Remove the Value of Unit from the Cache"""
-        vars(unit).pop(self._name, None)
+    def __setitem__(self, target: object, value: Any) -> None:
+        if looks_like_evalfunc(value):  # raises otherwise
+            super().__setitem__(target, value)
 
 
-class EvalField[Unit, Value](UnitField[Value]):
-    """UnitField that evaluates callable values against the host."""
+class ClsField[Value](_Field[type, Value, Value]):
+    """Use WeakRef Dics as Cache and CallerCls as Key"""
 
-    def __init__(
-        self,
-        default: EvalFunc[Unit, Value],  # IDEA: Callable[...] here sent down?
-        /,
-    ):
-        target: Any = default  # satisfy type checker
-        if not looks_like_evalfunc(target):  # NOTE: always True or Raise
-            raise TypeError(f"{self}: Invalid Func: {default=}")
-        super().__init__(target)
+    def __init__(self, default: MayBe[Value] = VOID, /):
+        super().__init__(default)
+        self._cache: WeakKeyDictionary[type, Value] = WeakKeyDictionary()
 
-    def __set__(self, unit: object, value: Any) -> None:
-        if not looks_like_evalfunc(value):  # NOTE: always True or Raise
-            raise TypeError(f"{self}: Invalid Func: {value=}")
-        super().__set__(unit, value)
+    def _data(self, _=None, /) -> MutableMapping[type, Value]:
+        return self._cache
 
-    def __getitem__(self, unit: object) -> Value:
-        func: EvalFunc = super().__getitem__(unit)
-        return func(unit)
+    def _key(self, target: object, /) -> type:
+        return target if isinstance(target, type) else type(target)
+
+    def __set__(self, unit: object, _: object) -> Never:
+        field = f"{type(unit).__name__}.{self._name}"
+        raise AttributeError(f"Class-scoped! assign via {field}[cls] = ...")
+
+    def __getitem__(self, target: object) -> Value:
+        for base in self._key(target).__mro__:
+            if base in self._data():
+                return self._data()[base]
+        return self.default
