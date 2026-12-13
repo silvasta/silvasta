@@ -68,7 +68,7 @@ class _Variadics[
 class _ExplainBase[T: Any = Any](_typing.NamedTuple):
     origin: T
     title: str
-    detail: str = ""
+    detail: Any = ""
 
 
 #  LINE: -- Bases with Default Methods -- -- - -- -- - -- -- - -- -- - -- -- - -- --

@@ -13,7 +13,8 @@ from typing import Any, ClassVar, Self
 
 from . import _format
 from ._format import EXPLAIN_GATE, FormatGate, FormatSpec
-from ._tupled import TupleBase, UnitField, _ExplainBase
+from ._tupled import TupleBase, _ExplainBase
+from ._zero import UnitField
 
 
 class ExplainedTuple[T: Any = Any](_ExplainBase[T], TupleBase):
@@ -22,16 +23,23 @@ class ExplainedTuple[T: Any = Any](_ExplainBase[T], TupleBase):
     format_gate: ClassVar[FormatGate] = EXPLAIN_GATE
     icon = UnitField[str]("ⓘ")
     sep = UnitField[str](" — ")
+    # render = ClsField[Callable[[Any], Any] | None](None)
 
     def __call__(self, *, brief: bool = False) -> str:
         """Render human-readable explanation (brief title or multiline full)"""
         return self.__format__("t" if brief or not self.detail else "vn")
 
     def __rich__(self) -> Any:
+        # if self.render is not None:
+        #     return self.render(self)
+
+        # def render(self) -> Any:
         from rich.console import Group
         from rich.panel import Panel
 
-        return Group(Panel(str(self.origin)), Panel(self()))
+        _header = Panel(f"{self:t}")
+        _body = Panel(f"{self:vn}")
+        return Group(_header, _body)
 
     def format_body(self, spec: FormatSpec, /) -> str:
         return _format.explain_body(self, spec)

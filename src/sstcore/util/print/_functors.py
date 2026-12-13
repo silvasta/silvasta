@@ -27,8 +27,6 @@ from ...port.event import EventTypes as _ET  # noqa: N814
 from ...port.link import portlink
 from ._boxes import Boxes
 
-# AI: when one level can be dropped like the module here, definitely not bad, but the workflow must be ensured
-
 
 @portlink(functorial.MountableFunctor)
 class PrintFunctor[DTO: EventDTO = EventDTO](SafeFunctor[..., DTO]):
@@ -132,6 +130,7 @@ class HeaderPrintFunctor(PrintFunctor[PanelDTO]):
 @portlink(functorial.MountableFunctor)
 @portlink(_ES.Dip)
 class DipPrintFunctor(PrintFunctor[PanelDTO]):
+    # AI: this for title
     def __call__(
         self,
         head: str,
