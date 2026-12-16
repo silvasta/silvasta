@@ -6,15 +6,39 @@ GetNames - provide names for testing
 
 import itertools
 from collections.abc import Iterator, Sequence
-from typing import Literal, Self
+from typing import ClassVar, Literal, Self
 
 
 class GetNames:
-    defaults: list[str] = [
+    """Iterate over Names - Infinite Cyclic or one Finite repetition"""
+
+    DEFAULTS: ClassVar[list[str]] = [
         "Alice",
-        "Peter",
+        "Bobby",
         "Chris",
         "Diana",
+        "Erica",
+        "Fritz",
+        "Garry",
+        "Helen",
+        "Irene",
+        "James",
+        "Karen",
+        "Leony",
+        "Maria",
+        "Nancy",
+        "Osman",
+        "Peter",
+        "Quark",
+        "Roger",
+        "Silva",
+        "Tiana",
+        "Ultra",
+        "Vance",
+        "Wayne",
+        "Xerox",
+        "Yandi",
+        "Zhora",
     ]
     type Modes = Literal["cyclic", "finite"]
 
@@ -24,7 +48,7 @@ class GetNames:
         mode: GetNames.Modes = "finite",
         fallback: str | None = None,
     ):
-        self.names: list[str] = list(names) if names else self.defaults
+        self.names: list[str] = list(names) if names else self.DEFAULTS
         self.mode: self.Modes = mode
         self.fallback: str | None = fallback
         self._count: int = 0
