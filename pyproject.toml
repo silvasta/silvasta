@@ -1,6 +1,6 @@
 [project]
 name = "silvasta"
-version = "0.4.0b3" # AI_TASK: I need to fix this version, maybe everything >= 0.4.0b3 but < 0.4.1
+version = "0.5.0b1"
 description = "Generalized Function and Tools combined as Project Setup Boost"
 readme = "README.md"
 authors = [{ name = "silvan", email = "silvasta3@gmail.com" }]
@@ -29,16 +29,24 @@ classifiers = [
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
-  "diskcache>=5.6.3",
+  "diskcache>=5.6.4",
   "fire>=0.7.1",
-  "loguru>=0.7.3",
-  "msgspec>=0.22.0",
-  "pydantic-settings>=2.16.1",
-  "pydantic>=2.14.1",
+  "loguru>=0.8.0",
+  "msgspec>=0.23.0",
+  "pydantic-settings>=2.16.4",
+  "pydantic>=2.14.4",
   "rich>=15.0.0",
-  "send2trash>=2.1.0",
+  "send2trash>=2.2.0",
   "textual>=8.2.8",
-  "typer>=0.27.3",
+  "typer>=0.29.3",
+]
+
+[dependency-groups]
+dev = [
+  "pre-commit>=4.7.0",
+  "pytest>=9.2.0",
+  "ruff>=0.17.7",
+  "ty>=1.4.0",         #
 ]
 
 [project.scripts]
@@ -49,15 +57,12 @@ silvasta = "sstcore.__main__:main" # invoked on uvx
 Repository = "https://github.com/silvasta/silvasta"
 
 [tool.uv.build-backend]
-module-name = "sstcore"
+module-name = "sstcore" # CHECK:
 
 [build-system]
 requires = ["uv_build>=0.12.0,<0.13.0"]
 build-backend = "uv_build"
 
-
-[dependency-groups]
-dev = ["pre-commit>=4.6.0", "pytest>=9.0.3", "ruff>=0.15.12", "ty>=0.0.44"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -79,7 +84,7 @@ exclude = [ # Match Rules:
   # Explicit paths (temporary)
   "src/sstcore/util/print/_old_layout_todos.py",
   "src/sstcore/util/write",
-  "examples/_linking.py",
+  # "examples/_linking.py",CHECK:
 ]
 
 
@@ -87,12 +92,11 @@ exclude = [ # Match Rules:
 
 [tool.ruff]
 line-length = 80
-exclude = ["tests"]
+# exclude = ["tests"]
 
 extend-exclude = [ #Match Rules:
   "**/____*", # ignore warnings in outer branch, forbid in core branch
   # "**/___*", # allow in core branch, forbid in main branch
-  # Explicit paths (temporary)
   # "src/sstcore/util/write",
 ]
 
@@ -144,4 +148,4 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"**/__init__.py" = ["F403"]
+"**/__init__.py" = ["F403"] # allow import * to forward __all__
