@@ -32,7 +32,8 @@ from ....port.inspecting import (
 from ....port.link import portlink
 from ....port.primitives import UnitField
 from ....port.primitives._tupled import _SigVar
-from ... import reflect
+from ... import reflect  # AI: using  reflect.Binding makes like no sense...
+from ...reflect import Binding
 from . import _algebra, _rules
 
 EMPTY: type[_empty] = _empty
@@ -306,16 +307,18 @@ class SigSpec:
         return replace(self, **tkw)
 
     @classmethod
-    def detect(cls, target: Callable, /, **tkw: Unpack[DetectSigInput]) -> Self:
+    def detect(
+        cls, target: Binding.Call, /, **tkw: Unpack[DetectSigInput]
+    ) -> Self:
         binding: reflect.sig.Binding = reflect.sig.Binding.detect(target)
-        raw: Callable[..., Any] = binding.raw(target)
+        raw: Callable[..., Any] = binding.func(target)
         unwrapped: Callable[..., Any] = _inspect.unwrap(raw)
         sig: Signature = _inspect.signature(raw)
         hints: _T.StrDict = reflect.typehint.find(
             unwrapped, include_extras=tkw.get("include_extras", False)
         )
         spec: Self = cls(
-            *Buckets.fill(sig, hints),  # AI_TASK: check if this works well
+            *Buckets.fill(sig, hints),
             result=reflect.sig.normalize(reflect.sig.returns(hints, sig)),
             is_async=reflect.sig.is_async(unwrapped),
             is_generator=reflect.sig.is_generator(unwrapped),

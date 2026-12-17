@@ -28,9 +28,10 @@ __all__: list[str] = [
     "is_protocol",
     "is_typing_generic",
     "is_variadic",
-    "Visibility",
     #
+    "Visibility",
     "AttrFilter",
+    "Binding",
 ]
 
 # LATER: add dict::__dict__ again
@@ -52,3 +53,4 @@ from ._check import (
 from ._core import clsname, funcname, objname
 from ._filter import AttrFilter
 from ._invoke import cli, log, rich
+from ._sig import Binding

@@ -22,6 +22,12 @@ from ... import reflect
 
 type _SigVariables = tuple[SigVariable, ...]
 
+POS: _ParameterKind = _ParameterKind.POSITIONAL_ONLY
+POK: _ParameterKind = _ParameterKind.POSITIONAL_OR_KEYWORD
+ARG: _ParameterKind = _ParameterKind.VAR_KEYWORD
+KWO: _ParameterKind = _ParameterKind.KEYWORD_ONLY
+KWS: _ParameterKind = _ParameterKind.VAR_KEYWORD
+
 
 def subtract[S: SigSpecting](left: S, right: S) -> S:
     """Compute structural capability difference (left - right)."""
@@ -42,9 +48,9 @@ def subtract[S: SigSpecting](left: S, right: S) -> S:
         if not has_pos and not has_key:
             diff_both.append(arg)
         elif not has_pos and has_key:
-            diff_pos.append(arg.evolve(kind=_ParameterKind.POSITIONAL_ONLY))
+            diff_pos.append(arg.evolve(kind=POS))
         elif has_pos and not has_key:
-            diff_key.append(arg.evolve(kind=_ParameterKind.KEYWORD_ONLY))
+            diff_key.append(arg.evolve(kind=KWO))
 
     for arg in left.key:
         if arg.name not in right.keyword_map:
@@ -89,9 +95,9 @@ def intersect[S: SigSpecting](left: S, right: S) -> S:
         if has_pos and has_key:
             and_both.append(arg)
         elif has_pos and not has_key:
-            and_pos.append(arg.evolve(kind=_ParameterKind.POSITIONAL_ONLY))
+            and_pos.append(arg.evolve(kind=POS))
         elif not has_pos and has_key:
-            and_key.append(arg.evolve(kind=_ParameterKind.KEYWORD_ONLY))
+            and_key.append(arg.evolve(kind=KWO))
 
     for arg in left.key:
         if arg.name in right.keyword_map:
@@ -147,34 +153,22 @@ def _union[S: SigSpecting](left: S, right: S) -> S:
     for i in range(max(len(left_pos), len(right_pos))):
         if i < len(left_pos):
             arg = left_pos[i]
-            if (
-                arg.kind is _ParameterKind.POSITIONAL_ONLY
-                and arg.name in right_kw
-            ):
-                arg = arg.evolve(kind=_ParameterKind.POSITIONAL_OR_KEYWORD)
+            if arg.kind is POS and arg.name in right_kw:
+                arg = arg.evolve(kind=POK)
         else:
             arg = right_pos[i]
-            if (
-                arg.kind is _ParameterKind.POSITIONAL_ONLY
-                and arg.name in left_kw
-            ):
-                arg = arg.evolve(kind=_ParameterKind.POSITIONAL_OR_KEYWORD)
+            if arg.kind is POS and arg.name in left_kw:
+                arg = arg.evolve(kind=POK)
         slots.append(arg)
 
     # 2. Split at the first POS_OR_KW (Python allows only one `/` boundary)
     slash_idx = next(
-        (
-            i
-            for i, arg in enumerate(slots)
-            if arg.kind is _ParameterKind.POSITIONAL_OR_KEYWORD
-        ),
+        (i for i, arg in enumerate(slots) if arg.kind is POK),
         len(slots),
     )
     uni_pos: list[SigVariable] = slots[:slash_idx]
     uni_both: list[SigVariable] = [
-        arg
-        if arg.kind is _ParameterKind.POSITIONAL_OR_KEYWORD
-        else arg.evolve(kind=_ParameterKind.POSITIONAL_OR_KEYWORD)
+        arg if arg.kind is POK else arg.evolve(kind=POK)
         for arg in slots[slash_idx:]
     ]
 
@@ -185,11 +179,7 @@ def _union[S: SigSpecting](left: S, right: S) -> S:
         if arg.name in taken:
             continue
         taken.add(arg.name)
-        uni_key.append(
-            arg
-            if arg.kind is _ParameterKind.KEYWORD_ONLY
-            else arg.evolve(kind=_ParameterKind.KEYWORD_ONLY)
-        )
+        uni_key.append(arg if arg.kind is KWO else arg.evolve(kind=KWO))
 
     # 4. Join return types symmetrically (dual of intersect)
     uni_result: Any

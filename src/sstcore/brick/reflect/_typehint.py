@@ -10,6 +10,7 @@ __all__: list[str] = [
     "unwrap_alias",
 ]
 
+import functools as _functools
 import inspect as _inspect
 import typing as _t
 from collections.abc import Callable as _Callable
@@ -51,6 +52,79 @@ def iter(target: _CT.Castable, /) -> _t.Iterator[tuple[str, _t.Any]]:
             yield from iter(_unpacked_typed_dict)
         else:
             yield name, hint
+
+
+def _iter_td(td: type) -> _t.Iterator[tuple[str, Any, bool]]:
+    # CHECK: how to resolve? no duplications here!
+    """Yield (field_name, annotation, is_required) from a TypedDict."""
+    required: frozenset[str] = getattr(td, "__required_keys__", frozenset())
+    for name, hint in _t.get_type_hints(td, include_extras=True).items():
+        if _t.get_origin(hint) is _t.Unpack:
+            yield from _iter_td(_t.get_args(hint)[0])
+        else:
+            yield name, hint, name in required
+
+
+def is_tkw(param: _inspect.Parameter, hint: _t.Any, /) -> bool:
+    """Is the Parameter a TypedKwarg?"""
+    return (
+        param.kind is Parameter.VAR_KEYWORD and _t.get_origin(hint) is _t.Unpack
+    )
+
+
+def unpack_signature(func: _Callable) -> _Callable:
+    """Return a wrapper with `**kwargs: Unpack[TypedDict]` expanded in `__signature__`."""
+    sig: _inspect.Signature = _inspect.signature(func)
+    hints: _T.StrDict = _t.get_type_hints(func, include_extras=True)
+
+    new_params: list[Parameter] = []
+    optional: set[str] = set()
+    changed = False
+
+    for param in sig.parameters.values():
+        if is_tkw(param, annot := hints.get(param.name, param.annotation)):
+            changed = True
+            for name, hint, is_required in _iter_td(_t.get_args(annot)[0]):
+                if is_required:
+                    default = Parameter.empty
+                else:
+                    default = None
+                    optional.add(name)
+                new_params.append(_kw_param(name, default, hint))
+        else:
+            new_params.append(param)
+
+    return func if not changed else _wrap(func, sig, optional, new_params)
+
+
+def _kw_param(name: str, default: Any, annotation: Any, /) -> Parameter:
+    return Parameter(
+        name,
+        kind=Parameter.KEYWORD_ONLY,
+        default=default,
+        annotation=annotation,
+    )
+
+
+def _wrap(
+    func: _Callable,
+    sig: _inspect.Signature,
+    optional: set[str],
+    params: list[Parameter],
+) -> _Callable:
+    @_functools.wraps(wrapped=func)
+    def wrapper(*args, **kwargs) -> Any:
+        """Drop optional TKW keys at default None unless explicitly needed"""
+        cleaned: _T.StrDict = {
+            k: v for k, v in kwargs.items() if not (k in optional and v is None)
+        }
+        return func(*args, **cleaned)
+
+    wrapper.__signature__ = Signature(  # ty: ignore
+        parameters=params,
+        return_annotation=sig.return_annotation,
+    )
+    return wrapper
 
 
 def unpack_union(target: object, /) -> tuple[_t.Any, ...]:

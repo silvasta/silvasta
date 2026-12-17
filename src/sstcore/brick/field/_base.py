@@ -95,11 +95,16 @@ class BaseField(NamedField):
         return unit.__dict__[self.private_name]
 
     def _set_val(self, unit: object, value: Any) -> None:
-        # TODO: frozen? or this as escape of frozen?
-        unit.__dict__[self.private_name] = value
+        if isinstance(unit, type):  # TODO: split somehow else
+            type.__setattr__(unit, self.private_name, value)
+        else:
+            unit.__dict__[self.private_name] = value
 
     def _del_val(self, unit: object) -> None:
-        del unit.__dict__[self.private_name]
+        if isinstance(unit, type):  # TODO: split somehow else
+            type.__delattr__(unit, self.private_name)
+        else:
+            del unit.__dict__[self.private_name]
 
     def _has_val(self, unit: object) -> bool:
         return self.private_name in unit.__dict__

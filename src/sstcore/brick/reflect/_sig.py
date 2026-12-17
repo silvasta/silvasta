@@ -14,18 +14,19 @@ __all__: list[str] = [
     "is_generator",
 ]
 
+# NOTE: _private imports due to export as entire module
 import enum as _e
 import inspect as _inspect
 import typing as _t
-from collections.abc import Callable
 from collections.abc import Callable as _Callable
 from types import UnionType as _UnionType
 from typing import Any as _Any
 
 from ...port._types import Types as _T  # noqa:N814  # noqa:N814
+from ...port.color import Color as Color
 from ...port.empty import VOID as _VOID
 from ...port.empty import MayNot as _MayNot
-from ...port.solid import EnumZero
+from ...port.solid import EnumError, EnumZero
 from . import _typehint
 
 
@@ -39,43 +40,6 @@ def is_generator(call: _Callable, /, *, unwrap=False):
     return _inspect.isgeneratorfunction(
         _unwrapped := _inspect.unwrap(call) if unwrap else call
     ) or _inspect.isasyncgenfunction(_unwrapped)
-
-
-def _resolve_routine(call: _Callable, /, *, unwrap: bool = False) -> _Callable:
-    target: _Callable = (
-        call.__call__
-        if callable(call)
-        and not isinstance(call, type)
-        and not _inspect.isroutine(call)
-        else call
-    )
-    return _inspect.unwrap(target) if unwrap else target
-
-
-class Binding(EnumZero):
-    # TASK: announce in Port!
-    FUNC = _e.auto()
-    METHOD = _e.auto()
-    CLASS = _e.auto()
-    STATIC = _e.auto()
-
-    @classmethod
-    def detect(cls, target: Callable, /) -> Binding:
-        match target:
-            case staticmethod():
-                return cls.STATIC
-            case classmethod():
-                return cls.CLASS
-            case _ if getattr(target, "__self__", None) is not None:
-                return cls.METHOD
-            case _:
-                return cls.FUNC
-
-    def raw(self, target: Callable, /) -> Callable:
-        return target.__func__ if self in {self.CLASS, self.STATIC} else target  # ty:ignore
-
-    def should_bind(self, bind_to_self, /) -> bool:
-        return (bind_to_self and self is not self.STATIC) or self is self.METHOD
 
 
 def find(func: _Callable, /) -> _MayNot[_inspect.Signature]:
@@ -136,3 +100,104 @@ def normalize(annotation: _Any, /) -> _Any:
         if _VOID in args:
             return _VOID
     return annotation
+
+
+class Binding(EnumZero):
+    FUNC = _e.auto()
+    METHOD = _e.auto()
+    PROP = _e.auto()
+    CLASS = _e.auto()
+    STATIC = _e.auto()
+
+    # TODO: Map to Memeber
+    type Call = _Callable | staticmethod | classmethod | property
+
+    @property
+    def color(self) -> Color:
+        return {  # MOVE: to EnumField, latest when Binding -> Port
+            Binding.FUNC: Color.ORANGE,
+            Binding.METHOD: Color.AZURE,
+            Binding.PROP: Color.YELLOW,
+            Binding.CLASS: Color.FOREST,
+            Binding.STATIC: Color.BLUE,
+        }[self]
+
+    def should_bind(self, bind_to_self, /) -> bool:
+        # CHECK: used in SigSpec but: how to resolve?
+        return (bind_to_self and self is not self.STATIC) or self is self.METHOD
+
+    def func(self, target: Call, /) -> _Callable:
+        """Unwrap descriptor to its underlying raw function"""
+        # LATER: return type per Binding, property.,..
+        # - overload that removes ty:ignore below
+        match self:
+            case self.CLASS | self.STATIC:
+                return target.__func__  # ty:ignore
+            case self.PROP:
+                if target.fget is None:  # ty:ignore
+                    raise ValueError(f"Property {target!r} has no getter")
+                return target.fget  # ty:ignore
+            case _:
+                return target  # ty:ignore
+
+    def bind(self, target: Call, owner: object, /) -> _Callable:
+        """Bind Target to Owner (instance or class) via descriptor protocol"""
+        match self:
+            case Binding.FUNC:
+                return self.func(target)
+            case self.CLASS:
+                cls: type = owner if isinstance(owner, type) else type(owner)
+                return self.func(target).__get__(cls, type(cls))  # ty:ignore FIX:
+            case self.METHOD:
+                if getattr(target, "__self__", None) is not None:
+                    return target  # ty:ignore  # already bound
+                return target.__get__(owner, type(owner))  # ty:ignore
+            case Binding.PROP:
+                return self.func.fget.__get__(owner, type(owner))  # ty:ignore
+        raise EnumError(self, "Failed Dispatch in Match")
+
+    def binds(self, owner: object, /) -> bool:
+        # AI: this looks as well like repetition
+        """Is the target a reasonable bind parameter?"""
+        match self:
+            case self.STATIC | self.FUNC:
+                return False
+            case self.CLASS:
+                return True  # binds cleanly to both a class and its instance
+            case self.PROP | self.METHOD:
+                return not isinstance(owner, type)
+        raise EnumError(self, "Failed Dispatch in Match")
+
+    @classmethod
+    def unwrap(cls, target: object, /) -> object:
+        """Find the corresponding Binding for target and find Func"""
+        binding: _MayNot[Binding] = cls.match(target)
+        return binding.func(target) if callable(binding) else target
+
+    @classmethod
+    def detect(cls, target: Call, /) -> Binding:
+        """Ensure already existing Binding is provided for Callable"""
+        if (binding := cls.match(target)) is not None:
+            return binding
+        if callable(target) and not isinstance(target, type):
+            return cls.FUNC
+        raise EnumError(cls, "Failed Binding Detection")
+
+    @classmethod
+    def match(
+        cls, target: object, /, *, in_class: bool = False
+    ) -> _MayNot[Binding]:
+        """Match the Callables to their corresponding Bindings"""
+        match target:
+            case staticmethod():
+                return cls.STATIC
+            case classmethod():
+                return cls.CLASS
+            case property():
+                return cls.PROP
+            case _ if getattr(target, "__self__", None) is not None:
+                return cls.METHOD
+            case _ if callable(target) and not isinstance(target, type):
+                return cls.METHOD if in_class else cls.FUNC
+            case _:
+                return None

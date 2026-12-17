@@ -92,7 +92,7 @@ class CallableField[**In, Out](
     ReadField[Callable[In, Out]],
     DeleteField,
 ):
-    class Input(BaseField.Input, total=False):  # ty:ignore # FIX:
+    class Input(BaseField.Input, total=False):
         bind_to_self: bool
 
     def __init__(

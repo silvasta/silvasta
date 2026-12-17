@@ -90,6 +90,7 @@ class AttrFilter(metaclass=CachedDataclassMeta):
     def evolve(
         self,
         *,
+        # NEXT: **tkw
         public: bool | None = None,
         private: bool | None = None,
         dunder: bool | None = None,
