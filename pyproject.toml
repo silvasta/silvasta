@@ -79,12 +79,12 @@ include = [
 ]
 
 exclude = [ # Match Rules:
-  "**/____*", # ignore warnings in outer branch, forbid in core branch
-  "**/___*",  # allow in core branch, forbid in main branch
+  "**/____*",             # ignore warnings in outer branch, forbid in core branch
+  "**/___*",              # allow in core branch, forbid in main branch
+  "examples/_linking.py", # Shows portlink triggering ty
   # Explicit paths (temporary)
   "src/sstcore/util/print/_old_layout_todos.py",
   "src/sstcore/util/write",
-  # "examples/_linking.py",CHECK:
 ]
 
 
