@@ -146,7 +146,7 @@ class HybridFunctorial[In, Out, **P](_t.Protocol):
     # def bind(self) -> Bind[In, Out, P]:
     #     """Bind the Target with additional Parameters"""
 
-    def _reject(self, fail: _t.Any, *args, **kwargs) -> _t.NoReturn:
+    def _reject(self, fail: _t.Any, /, *args, **kwargs) -> _t.NoReturn:
         """Handle Target that failed in Dispatch"""
 
     @_t.overload

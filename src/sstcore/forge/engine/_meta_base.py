@@ -4,14 +4,13 @@ Construct the MetaBase
 -
 """
 
-from typing import Any
-
 __all__: list[str] = [
     "SstMeta",
     "SstMetaData",
 ]
 
 
+from ...port._types import Types as _T  # noqa:N814
 from ...port.color import Color, ColorId
 from ...port.link import portlink
 from ...port.shape import Meta, MetaData
@@ -37,8 +36,8 @@ class SstMeta(type):
     def __new__(
         mcls,
         name: str,
-        bases: tuple[type, ...],
-        namespace: dict[str, Any],
+        bases: _T.Bases,
+        namespace: _T.StrDict,
         data: SstMetaData,
     ):
         """Process and Attach Data, Reject any Kwargs! (Single DTO Required)"""

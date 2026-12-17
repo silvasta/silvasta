@@ -130,8 +130,9 @@ class HeaderPrintFunctor(PrintFunctor[PanelDTO]):
 @portlink(functorial.MountableFunctor)
 @portlink(_ES.Dip)
 class DipPrintFunctor(PrintFunctor[PanelDTO]):
-    # AI: this for title
     def __call__(
+        # NEXT: make this auto generated from title!
+        # - title(arg,...,**kwargs) -> dip(arg,*ARGS,**kwargs)
         self,
         head: str,
         text: str,
@@ -152,26 +153,26 @@ class DipPrintFunctor(PrintFunctor[PanelDTO]):
         return self.host(dto)
 
     def azure(
-        self, head: str, text: str, *content, **tkw: _U[_EP.Status]
+        self, head: str, text: str, /, *content, **tkw: _U[_EP.Status]
     ) -> PanelDTO:
         return self(head, text, *content, color=Color.AZURE, **tkw)
 
     def green(
-        self, head: str, text: str, *content, **tkw: _U[_EP.Status]
+        self, head: str, text: str, /, *content, **tkw: _U[_EP.Status]
     ) -> PanelDTO:
         return self(head, text, *content, color=Color.GREEN, **tkw)
 
     def yellow(
-        self, head: str, text: str, *content, **tkw: _U[_EP.Status]
+        self, head: str, text: str, /, *content, **tkw: _U[_EP.Status]
     ) -> PanelDTO:
         return self(head, text, *content, color=Color.YELLOW, **tkw)
 
     def red(
-        self, head: str, text: str, *content, **tkw: _U[_EP.Status]
+        self, head: str, text: str, /, *content, **tkw: _U[_EP.Status]
     ) -> PanelDTO:
         return self(head, text, *content, color=Color.RED, **tkw)
 
     def purple(
-        self, head: str, text: str, *content, **tkw: _U[_EP.Status]
+        self, head: str, text: str, /, *content, **tkw: _U[_EP.Status]
     ) -> PanelDTO:
         return self(head, text, *content, color=Color.PURPLE, **tkw)

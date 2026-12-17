@@ -26,7 +26,7 @@ from ....port.config import Config
 from ....system.boot import ConfigLoader
 from ....util.log import fetch_log_result
 from ....util.print import Boxes, printer
-from ._print_option import PrintOption, SelectMode
+from .___print_option import PrintOption, SelectMode
 
 # TASK: system and bus!
 

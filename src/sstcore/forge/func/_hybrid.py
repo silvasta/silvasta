@@ -54,8 +54,8 @@ class HybridFunctor[In, Out, **P](
         """Case 3: Bind additional input to case 2"""
         return lambda fn: self._wrap(fn, *args, **kwargs)
 
-    def _reject(self, failed: Any, *args, **kwargs) -> NoReturn:
-        raise TypeError("Invalid Hybrid Usage", failed, args, kwargs)
+    def _reject(self, fail: Any, /, *args, **kwargs) -> NoReturn:
+        raise TypeError("Invalid Hybrid Usage", fail, args, kwargs)
 
     @overload
     def __call__(

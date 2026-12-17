@@ -153,9 +153,7 @@ class SelectorEntry[T: Stringable](_SelectorEntryData[T]):
     @ClsField[LabelFormatter[T]]
     def formatter(item: T) -> str:  # noqa:N805 - no self binding
         return (
-            item
-            if isinstance(item, str)
-            else reflect.objname(item, default=f"{item}")
+            item if isinstance(item, str) else reflect.objname(item, f"{item}")
         )
 
     @classmethod
@@ -170,10 +168,9 @@ class SelectorEntry[T: Stringable](_SelectorEntryData[T]):
     def collect(
         cls, items: SelectorItems[T], **tkw: _U[_FormatterInput]
     ) -> list[Self]:
-        # AI: for now this formatter change is fine, this will rarely change, if so then probably with a new class
         if not isinstance(items, (str, bytes)):
             if formatter := tkw.get("formatter"):
-                # CHECK: before usage in multiple selector calls
+                # CHECK: if desired before usage in multiple selector calls: overwrites for entire class
                 cls.formatter[cls] = formatter
             match items:
                 case Mapping():
