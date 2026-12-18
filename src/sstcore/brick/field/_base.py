@@ -52,22 +52,27 @@ class NamedField:
         return f"{reflect.clsname(self)}.{name}"
 
 
-class FieldInputs(metaclass=LockedClsMeta):
+class FieldParams(metaclass=LockedClsMeta):
     """Collect and Define the Inputs for the Fields"""
 
     class Base(TypedDict, total=False):
         default: Any
         frozen: bool
 
+    class Input(Base, total=False, closed=True):
+        """Final Kwargs (rest is ignored, derive from FieldParams.Base)"""
+
+    class Call(Base, total=False, closed=True):
+        """Input for CallableField"""
+
+        bind_to_self: bool
+
 
 @portlink(attach.Descriptor)
 class BaseField(NamedField):
     """Provide Utils for all Fields"""  # TODO: improve
 
-    class Input(FieldInputs.Base, total=False, closed=True):
-        """Final Kwargs (rest is ignored, derive from FieldInputs.Base)"""
-
-    def __init__(self, **tkw: _U[Input]) -> None:
+    def __init__(self, **tkw: _U[FieldParams.Input]):
         """Close the chain: super()"""
         self.default: Any = tkw.get("default", VOID)
         self.frozen: bool = tkw.get("frozen", False)

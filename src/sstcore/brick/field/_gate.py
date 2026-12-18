@@ -8,6 +8,8 @@ from ._base import DeleteField, ReadField, WriteField
 
 type GateFactory[G: MapGate[Any, Any]] = Callable[[Any], G]
 
+# AI: this was created very recently
+
 
 @portlink(attach.ReadDescriptor)
 class GateField[G: MapGate[Any, Any]](

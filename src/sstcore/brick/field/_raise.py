@@ -32,6 +32,8 @@ from ...port.empty import VOID, MayBe
 from ...port.raising import Raiser
 from ..reflect import clsname
 
+# AI: probably harder to control than GateRaiser (or any other MetaRaiser)
+
 
 class FieldError(raising.SstError):
     """Custom Exception for Field Operations"""

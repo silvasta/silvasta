@@ -5,6 +5,8 @@ from typing import Any
 from ...port.empty import VOID, MayBe
 from ._base import DeleteField, ReadField, WriteField
 
+# AI: this was created very recently
+
 type StampFn[S] = Callable[[Any], S]
 
 # WARN: Any==owner not always required/desired
@@ -86,9 +88,11 @@ class SpecField[SpecT](WriteField[SpecT], ReadField[SpecT]):
         self.write(unit, spec)
         return spec
 
-    # LATER : create some fancy dispatch with overloads, until then:
-    # - each constructor has its own method, failsafe and foolproof
-    # - this helps as well later with the dispatch, just merge the signatures
+    def ensure(self, unit: object, spec: SpecT | None, **params) -> SpecT:
+        if not isinstance(spec, self.spec_cls):
+            spec: SpecT = self.spec_cls(**params)
+        self.write(unit, spec)  # CHECK: wired well with Meta?
+        return spec
 
     def install(self, unit: object, spec: SpecT, /) -> SpecT:
         """Construct the Field with an already assembled Field"""

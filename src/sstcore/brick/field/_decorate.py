@@ -19,9 +19,16 @@ from ...port import attach
 from ...port.empty import VOID, MayNot
 from ...port.link import portlink
 from .. import reflect
-from ._base import BaseField, DeleteField, ReadField, ReadOnlyField
+from ._base import (
+    BaseField,
+    DeleteField,
+    ReadField,
+    ReadOnlyField,
+)
+from ._base import FieldParams as _FP  # noqa:N814
 from ._extend import ValidField
 
+# MOVE: FieldParams
 type SelfBound[**In, Out] = Callable[Concatenate[Any, In], Out]
 type MayBind[**In, Out] = SelfBound[In, Out] | Callable[In, Out]
 
@@ -92,11 +99,8 @@ class CallableField[**In, Out](
     ReadField[Callable[In, Out]],
     DeleteField,
 ):
-    class Input(BaseField.Input, total=False):
-        bind_to_self: bool
-
     def __init__(
-        self, func: MayNot[MayBind[In, Out]] = None, /, **tkw: _U[Input]
+        self, func: MayNot[MayBind[In, Out]] = None, /, **tkw: _U[_FP.Call]
     ) -> None:
         self.bind_to_self: bool = tkw.pop("bind_to_self", True)
         super().__init__(func, **tkw)

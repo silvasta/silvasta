@@ -105,10 +105,6 @@ class EnumZero(BaseEnum, zero=True):
 class PolicyEnum(EnumZero, walk=True):
     """Task and Rule Toggle"""
 
-    def __bool__(self):  # CHECK: maybe for option? or for policy?
-        """Default Policy mapped to Index 0"""
-        return self.value == 0
-
 
 class ExplainedIntFlag(IntFlagView):
     """Format, Views and EnumField with ExplainedTuples per Member"""
