@@ -26,6 +26,7 @@ from typing import Any
 
 from ...port import attach
 from ...port.attach import FieldLoader
+from ...port.empty import MayBe
 from ...port.link import portlink
 from ..reflect import funcname
 from ._base import ReadField, WriteField
@@ -114,7 +115,7 @@ class Forward[T](ReadField[T]):
         self.method_name: str | None = method
         super().__init__(*args, **kwargs)
 
-    def __set_name__(self, owner: type, name: str) -> None:
+    def __set_name__(self, owner: MayBe[type], name: str) -> None:
         super().__set_name__(owner, name)
         if self.method_name is None:
             self.method_name = name

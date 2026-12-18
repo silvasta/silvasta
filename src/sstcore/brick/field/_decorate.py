@@ -12,25 +12,17 @@ __all__: list[str] = [
 
 from collections.abc import Callable
 from types import MethodType
-from typing import Any, Concatenate, Self
+from typing import Any, Self
 from typing import Unpack as _U  # noqa:N814
 
 from ...port import attach
 from ...port.empty import VOID, MayNot
 from ...port.link import portlink
 from .. import reflect
-from ._base import (
-    BaseField,
-    DeleteField,
-    ReadField,
-    ReadOnlyField,
-)
-from ._base import FieldParams as _FP  # noqa:N814
+from ._base import BaseField, DeleteField, ReadField, ReadOnlyField
 from ._extend import ValidField
 
-# MOVE: FieldParams
-type SelfBound[**In, Out] = Callable[Concatenate[Any, In], Out]
-type MayBind[**In, Out] = SelfBound[In, Out] | Callable[In, Out]
+_FI = attach.FieldInputs
 
 
 @portlink(attach.DecoDescriptor)
@@ -44,24 +36,26 @@ class FieldDecorator[**In, Out](BaseField):
       - the other is to modify the callable itself
     """
 
-    def __init__(self, func: MayNot[MayBind[In, Out]] = None, *args, **kwargs):
+    def __init__(
+        self, func: MayNot[_FI.MayBind[In, Out]] = None, *args, **kwargs
+    ):
         super().__init__(*args, **kwargs)
         if func is None:
-            self.target_func: MayNot[MayBind[In, Out]] = None
+            self.target_func: MayNot[_FI.MayBind[In, Out]] = None
         else:
             self.bind_target_func(func)
 
-    def __call__(self, func: SelfBound[In, Out]) -> Self:
+    def __call__(self, func: _FI.SelfBound[In, Out]) -> Self:
         """Invoke when used as hybrid decorator with args, like: @Field(args)"""
         self.bind_target_func(func)
         return self
 
-    def bind_target_func(self, func: MayBind[In, Out]) -> None:
+    def bind_target_func(self, func: _FI.MayBind[In, Out]) -> None:
         """Assign Function or Method to Field"""
         if not callable(func):
             raise self.raiser.Function(self, value=func)
 
-        self.target_func: MayBind[In, Out] = func
+        self.target_func: _FI.MayBind[In, Out] = func
         default_doc = f"Function bound by: {reflect.clsname(self)}"
         self.__doc__: str = reflect.attr.doc(func, default=default_doc)
 
@@ -77,7 +71,7 @@ class DecoratedField[RawT, OutT = RawT](
 ):
     """Apply Modification or Validation on Target Method"""
 
-    target_func: MayNot[SelfBound[[], RawT]]
+    target_func: MayNot[_FI.SelfBound[[], RawT]]
 
     def _invoke(self, unit: object) -> RawT:
         if self.target_func is None:
@@ -86,7 +80,7 @@ class DecoratedField[RawT, OutT = RawT](
 
     def transform(self, _unit: object, raw: RawT, /) -> OutT:
         """Subhhok to validate, cast, or ensure the result"""
-        return raw  # ty:ignore
+        return raw  # ty:ignore - safely casting the subhhok
 
     def read(self, unit: object) -> OutT:
         return self.transform(unit, self._invoke(unit))
@@ -100,7 +94,7 @@ class CallableField[**In, Out](
     DeleteField,
 ):
     def __init__(
-        self, func: MayNot[MayBind[In, Out]] = None, /, **tkw: _U[_FP.Call]
+        self, func: MayNot[_FI.MayBind[In, Out]] = None, /, **tkw: _U[_FI.Call]
     ) -> None:
         self.bind_to_self: bool = tkw.pop("bind_to_self", True)
         super().__init__(func, **tkw)
@@ -115,8 +109,6 @@ class CallableField[**In, Out](
             return self._get_val(unit)
         if self.target_func is None:
             raise self.raiser.Function(self, unit, "Missing Target Func")
-        return (
-            MethodType(self.target_func, unit)  # ty:ignore
-            if self.bind_to_self
-            else self.target_func
-        )
+        if self.bind_to_self:
+            return MethodType(self.target_func, unit)
+        return self.target_func  # ty:ignore[invalid-explicit-return]  # bind_to_self=False guarantees unbound Callable[In, Out]

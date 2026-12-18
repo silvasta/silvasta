@@ -14,6 +14,8 @@ Adapt the SstCoreError to the Fields and implement Raiser
                                                  DependencyLevel[0]
 """
 
+from src.sstcore.port.empty import MayNot
+
 __all__: list[str] = [
     "FieldError",
     "FieldErrorInput",
@@ -27,7 +29,7 @@ from enum import auto
 from typing import Any, Protocol, Unpack
 
 from ...port import raising
-from ...port.attach import Descriptor
+from ...port.attach import NamedDescriptor
 from ...port.empty import VOID, MayBe
 from ...port.raising import Raiser
 from ..reflect import clsname
@@ -41,13 +43,13 @@ class FieldError(raising.SstError):
     def __init__(
         self,
         message: str,
-        field: Descriptor | None = None,
+        field: NamedDescriptor | None = None,
         *args,
         panic: MayBe[FieldRaiser] = VOID,
         **kwargs: Unpack[FieldErrorInput],
     ):
         self.message: str = message
-        self.field: Descriptor | None = field
+        self.field: NamedDescriptor | None = field
         self.kwargs: FieldErrorInput = kwargs
         self.panic: MayBe[FieldRaiser] = panic
         super().__init__(message, *args)
@@ -65,7 +67,7 @@ class FieldErrorSpec[UnitT](raising.ErrorSpec):
 
     __pos_fields__ = ("field", "unit")
 
-    field: Descriptor | None = None
+    field: NamedDescriptor | None = None
     unit: UnitT | VOID = VOID
     owner: type | None = None
     value: Any | VOID = VOID
@@ -90,10 +92,10 @@ class FieldErrorSpec[UnitT](raising.ErrorSpec):
 class FieldRaiseCall(Protocol):
     def __call__(
         self,
-        field: Descriptor | None = None,
-        unit: Any | VOID = VOID,
+        field: MayNot[NamedDescriptor] = None,
+        unit: MayBe = VOID,
         /,
-        *args: Any,
+        *args,
         **kwargs: Unpack[FieldErrorInput],
     ) -> FieldError: ...
 
@@ -155,7 +157,7 @@ class FieldRaiser(Raiser, zero=True):
         assert isinstance(data, FieldErrorSpec), (
             f"Expected Fieldraising.ErrorSpec, got {type(data)}"
         )
-        field: Descriptor | None = data.field
+        field: NamedDescriptor | None = data.field
         value: Any | VOID = data.value
 
         match self:

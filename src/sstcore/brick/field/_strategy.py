@@ -16,6 +16,7 @@ __all__: list[str] = [
 
 from collections.abc import Callable
 from typing import Any, Concatenate, Literal, Self, overload
+from typing import Unpack as _U  # noqa:N814
 
 from ...port import attach
 from ...port.empty import MayNot
@@ -23,7 +24,10 @@ from ...port.inspecting import LspViolation
 from ...port.link import portlink
 from .. import reflect
 from ..call.lsp import SigSpec
-from ._decorate import CallableField, MayBind, SelfBound
+from . import _store
+from ._decorate import CallableField
+
+_FI = attach.FieldInputs
 
 
 @portlink(attach.CallingDescriptor)
@@ -40,7 +44,7 @@ class StrategyField[**In, Out](CallableField[In, Out]):
     @overload
     def __init__(
         self,
-        func: SelfBound[In, Out],
+        func: _FI.SelfBound[In, Out],
         *args,
         bind_to_self: Literal[True] = True,
         tolerance: LspViolation = LspViolation.ZERO,
@@ -69,7 +73,7 @@ class StrategyField[**In, Out](CallableField[In, Out]):
     ) -> None: ...
     def __init__(
         self,
-        func: MayBind[In, Out] | None = None,
+        func: _FI.MayBind[In, Out] | None = None,
         *args,
         bind_to_self: bool = True,
         tolerance: LspViolation = LspViolation.ZERO,
@@ -85,19 +89,27 @@ class StrategyField[**In, Out](CallableField[In, Out]):
 
     def clone(
         self,
-        func: MayNot[Callable[..., Any]] = None,
-        *,
-        bind_to_self: MayNot[bool] = None,
-        tolerance: MayNot[LspViolation] = None,
+        func: MayNot[_FI.MayBind[In, Out]] = None,
+        **tkw: _U[_FI.Strategy],
     ) -> Self:
-        return type(self)(  # ty:ignore
-            func=self.target_func if func is None else func,
-            bind_to_self=self._evaluate_bind(bind_to_self),
-            tolerance=self.tolerance if tolerance is None else tolerance,
-            abstract=self.abstract if func is None else False,
-            default=self.default,
-            frozen=self.frozen,
+        store: _FI.FieldStoreAny = (
+            type(self._store)
+            if isinstance(self._store, _store.WeakStore)
+            else self._store
         )
+        abstract_fallback: bool = self.abstract if func is None else False
+        cloned: Self = type(self)(
+            func=None,
+            bind_to_self=self._evaluate_bind(to_self=tkw.get("bind_to_self")),
+            tolerance=tkw.get("tolerance", self.tolerance),
+            abstract=tkw.get("abstract", abstract_fallback),
+            default=tkw.get("default", self.default),
+            frozen=tkw.get("frozen", self.frozen),
+            store=tkw.get("store", store),
+        )
+        if (target := (self.target_func if func is None else func)) is not None:
+            cloned.bind_target_func(func=target)
+        return cloned
 
     def bound(self, unit: object) -> BoundStrategy[In, Out]:
         """Return an explicit BoundStrategy controller/inspector for `unit`."""
@@ -151,7 +163,7 @@ class StrategyField[**In, Out](CallableField[In, Out]):
 
     def validate(self, unit: object, value: Callable, /) -> Callable[In, Out]:
         """Callable check, then LSP check against the class-level baseline."""
-        value = super().validate(unit, value)
+        value: _FI.MayBind[In, Out] = super().validate(unit, value)
         self._guard_signature(unit, value)
         return value
 
@@ -200,6 +212,19 @@ class BoundStrategy[**In, Out]:
         self.unit: Any = unit
         self.__name__: str = reflect.funcname(self.func)
 
+    def __call__(self, *args: In.args, **kwargs: In.kwargs) -> Out:
+        return self.field.read(self.unit)(*args, **kwargs)
+
+    def switch(self, new_func: Callable[..., Any]) -> Self:
+        """Swap instance function while ensuring LSP-consistency."""
+        self.field.switch(new_func, self.unit)
+        return self
+
+    def reset(self) -> Self:
+        """Restore the instance strategy back to the class-level baseline."""
+        self.field.remove(self.unit)
+        return self
+
     @property
     def is_overridden(self) -> bool:
         """Does the instance hold a custom strategy override?"""
@@ -247,16 +272,3 @@ class BoundStrategy[**In, Out]:
         if self.field.signature is None:
             return LspViolation.ZERO
         return self.field.signature >> self.signature
-
-    def __call__(self, *args: In.args, **kwargs: In.kwargs) -> Out:
-        return self.field.read(self.unit)(*args, **kwargs)
-
-    def switch(self, new_func: Callable[..., Any]) -> Self:
-        """Swap instance function while ensuring LSP-consistency."""
-        self.field.switch(new_func, self.unit)
-        return self
-
-    def reset(self) -> Self:
-        """Restore the instance strategy back to the class-level baseline."""
-        self.field.remove(self.unit)
-        return self

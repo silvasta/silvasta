@@ -1,100 +1,130 @@
-from collections.abc import Callable
-from dataclasses import dataclass
-from typing import Any
+"""
+Define Fields that Govern Derived State and Isolated Specs
 
-from ...port.empty import VOID, MayBe
+- SyncField: stamp-invalidated cached evolution from a base value
+- SpecField: lazily mounted, isolated Spec/DTO per host (or class on a metaclass)
+"""
+
+__all__: list[str] = [
+    "SpecField",
+    "SyncField",
+]
+
+
+from dataclasses import dataclass
+from typing import Unpack as _U  # noqa: N814
+
+from ...port import attach
+from ...port.empty import VOID, MayBe, MayNot
+from ...port.link import portlink
 from ._base import DeleteField, ReadField, WriteField
 
-# AI: this was created very recently
-
-type StampFn[S] = Callable[[Any], S]
-
-# WARN: Any==owner not always required/desired
-type EvolveFn[T, S] = Callable[[Any, T, S], T]
+_FI = attach.FieldInputs
 
 
 @dataclass(slots=True)
-class _SyncState[T, S]:  # TEST:
-    base: T
-    stamp: MayBe[S] = VOID
-    value: MayBe[T] = VOID
+class _SyncState[ValueT, StampT]:
+    base: ValueT
+    stamp: MayBe[StampT] = VOID
+    value: MayBe[ValueT] = VOID
+    written: bool = False
+
+    def __bool__(self) -> bool:
+        return not (self.stamp is VOID or self.value is VOID)
+
+    @property
+    def loaded_value(self) -> ValueT:
+        if self.value is VOID:
+            raise RuntimeError(f"Access on unloaded value... {self!r}")
+        return self.value
+
+    def update(self, value: ValueT, stamp: StampT, /) -> ValueT:
+        self.value: ValueT = value
+        self.stamp: StampT = stamp
+        return value
 
 
-# AI_TASK: resolve the shortcut T,S to something short but meaningful
-
-
-class SyncField[T, S](WriteField[T], ReadField[T], DeleteField):
-    """
-    Cache a derived/evolved value and rebuild on demand when its stamp changes.
-
-    - Read (`unit.x`): compare `stamp(unit)` against last stamp; evolve only
-      on drift.
-    - Write (`unit.x = new_base`): replace the base value and mark stale.
-    - Delete (`del unit.x`): drop cached state and revert to `default`.
-    """  # TODO: shorten
+@portlink(attach.Descriptor)
+class SyncField[ValueT, StampT](
+    WriteField[ValueT], ReadField[ValueT], DeleteField
+):
+    """Cache evolved value and recompute only when stamp(unit) drifts"""
 
     def __init__(
         self,
         *,
-        base: T,
-        stamp: StampFn[S],
-        evolve: EvolveFn[T, S],
-        **kwargs: Any,
-    ) -> None:
-        self.stamp: StampFn[S] = stamp
-        self.evolve: EvolveFn[T, S] = evolve
-        super().__init__(default=base, **kwargs)
+        stamp: _FI.StampFn[StampT],
+        evolve: _FI.EvolveFn[ValueT, StampT],
+        base: MayBe[ValueT] = VOID,
+        **tkw: _U[_FI.Base],
+    ):
+        self.stamp: _FI.StampFn[StampT] = stamp
+        self.evolve: _FI.EvolveFn[ValueT, StampT] = evolve
+        tkw.setdefault("default", base)
+        super().__init__(**tkw)
 
-    def read(self, unit: object) -> T:
-        cur_stamp: S = self.stamp(unit)
-        state: _SyncState[T, S]
-
-        if not self._has_val(unit):
-            state: _SyncState[T, S] = _SyncState(base=self.default)
-            self._set_val(unit, state)
+    def read(self, unit: object) -> ValueT:
+        if self._has_val(unit):
+            state: _SyncState[ValueT, StampT] = self._get_val(unit)
         else:
-            state: _SyncState[T, S] = self._get_val(unit)
+            if self.default is VOID:
+                # TODO: is this same as ReadField? why not super()??
+                raise self.raiser.ReadMissing(self, unit)
+            state: _SyncState[ValueT, StampT] = _SyncState(base=self.default)
+            self._set_val(unit, state)
 
-        if state.stamp == cur_stamp and state.value is not VOID:
-            return state.value
+        current_stamp: StampT = self.stamp(unit)
+        if bool(state) and state.stamp == current_stamp:
+            return state.loaded_value
 
-        state.value = self.evolve(unit, state.base, cur_stamp)
-        state.stamp = cur_stamp
-        return state.value
+        value: ValueT = self.evolve(unit, state.base, current_stamp)
+        return state.update(value, current_stamp)
 
-    def write(self, unit: object, value: T) -> None:
-        if self.frozen and self._has_val(unit):
+    def write(self, unit: object, value: ValueT) -> None:
+        if self.frozen and self._has_val(unit) and self._get_val(unit).written:
             raise self.raiser.ReadOnly(self, unit)
-        self._set_val(unit, _SyncState(base=value))
+        self._set_val(unit, _SyncState(base=value, written=True))
 
 
-# LATER: sync with SstMeta
+@portlink(attach.Descriptor)
 class SpecField[SpecT](WriteField[SpecT], ReadField[SpecT]):
-    """Mount one isolated Spec/Data DTO per class on a metaclass."""
+    """Mount one isolated Spec/DTO per host instance or metaclass-owned class."""
 
-    def __init__(self, spec_cls: type[SpecT], /) -> None:
+    def __init__(self, spec_cls: type[SpecT], /, **tkw: _U[_FI.Base]):
         self.spec_cls: type[SpecT] = spec_cls
-        super().__init__(frozen=True)
+        tkw.setdefault("frozen", True)
+        super().__init__(**tkw)
 
     def read(self, unit: object) -> SpecT:
         if not self._has_val(unit):
-            self._set_val(unit, spec := self.spec_cls())
+            spec: SpecT = self.spec_cls()
+            self._set_val(unit, spec)
             return spec
         return self._get_val(unit)
 
-    def build(self, unit: object, /, **params) -> SpecT:
-        """Construct the Field with Params for a new Spec"""
-        spec: SpecT = self.spec_cls(**params)
-        self.write(unit, spec)
-        return spec
+    def build(self, unit: object, /, **params: object) -> SpecT:
+        """Construct and install a fresh Spec from keyword params"""
+        return self.install(unit, self.spec_cls(**params))
 
-    def ensure(self, unit: object, spec: SpecT | None, **params) -> SpecT:
-        if not isinstance(spec, self.spec_cls):
+    def ensure(
+        self, unit: object, spec: MayNot[SpecT] = None, /, **params: object
+    ) -> SpecT:
+        """Install the given Spec or build from params if None"""
+        if spec is None:
             spec: SpecT = self.spec_cls(**params)
-        self.write(unit, spec)  # CHECK: wired well with Meta?
-        return spec
+        elif not isinstance(spec, self.spec_cls):
+            raise TypeError(  # TODO: Raiser
+                f"{self} expected {self.spec_cls.__name__}, "
+                f"got {type(spec).__name__}"
+            )
+        return self.install(unit, spec)
 
     def install(self, unit: object, spec: SpecT, /) -> SpecT:
-        """Construct the Field with an already assembled Field"""
+        """Install an already-assembled Spec instance"""
+        if not isinstance(spec, self.spec_cls):
+            raise TypeError(  # TODO: Raiser
+                f"{self} expected {self.spec_cls.__name__}, "
+                f"got {type(spec).__name__}"
+            )
         self.write(unit, spec)
         return spec

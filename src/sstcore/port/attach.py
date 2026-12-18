@@ -6,6 +6,10 @@ Define the Shape of the Field Descriptors
 """
 
 __all__: list[str] = [
+    "StoreMode",
+    "FieldStoring",
+    "NamedDescriptor",
+    #
     "Descriptor",
     "ReadDescriptor",
     "WriteDescriptor",
@@ -18,27 +22,49 @@ __all__: list[str] = [
     "FieldLoader",
     "PolicyDescriptor",
     "MatchingDescriptor",
+    #
     "CallingDescriptor",
     "MorphingDescriptor",
     #
-    "EventDescriptor",
-    "ConfigDescriptor",
+    "FieldInputs",
 ]
 
 
+import enum as _enum
 import typing as _t
 from collections.abc import Callable as _Callable
-from enum import Enum as _Enum
+from typing import Any
 
-from .event._emit import Emit as _Emit
+from typing_extensions import TypedDict as _TypedDict
+
+from ._types import _LockedClsMeta
 from .solid import PolicyEnum as _PolicyEnum
 
 
-class Descriptor(_t.Protocol):
+class StoreMode(_enum.StrEnum):
+    """Dispatch FieldStores"""
+
+    DICT = _enum.auto()
+    SLOT = _enum.auto()
+    META = _enum.auto()
+    WEAK = _enum.auto()
+
+
+class FieldStoring(_t.Protocol):
+    """Define the Unified Access for different Stores"""
+
+    def get(self, unit: object, name: str, /) -> Any: ...
+    def set(self, unit: object, name: str, value: Any, /) -> None: ...
+    def delete(self, unit: object, name: str, /) -> None: ...
+    def has(self, unit: object, name: str, /) -> bool: ...
+
+
+class NamedDescriptor(_t.Protocol):
     """Define the Base Contract for any Field"""
 
     public_name: str
     private_name: str
+    # IDEA: frozen/default?
 
     def __set_name__(self, owner: type, name: str) -> None:
         """Define the public/private name to store the field attribute"""
@@ -47,7 +73,7 @@ class Descriptor(_t.Protocol):
 #  LINE: -- Level 1 -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class ReadDescriptor[T](Descriptor, _t.Protocol):
+class ReadDescriptor[T](NamedDescriptor, _t.Protocol):
     """Define the Base Getter Non-Data Descriptor"""
 
     @_t.overload
@@ -61,7 +87,7 @@ class ReadDescriptor[T](Descriptor, _t.Protocol):
         """Subhook - define the rules for attribute access"""
 
 
-class WriteDescriptor[T](Descriptor, _t.Protocol):
+class WriteDescriptor[T](NamedDescriptor, _t.Protocol):
     """Define the Base Setter Data Descriptor"""
 
     def __set__(self, unit: _t.Any, value: T) -> None:
@@ -71,7 +97,11 @@ class WriteDescriptor[T](Descriptor, _t.Protocol):
         """Subhook - define the rules for attribute change"""
 
 
-class DeleteDescriptor(Descriptor, _t.Protocol):
+class Descriptor[T](ReadDescriptor[T], WriteDescriptor[T], _t.Protocol):
+    """The fully equipped Standard Descriptor"""
+
+
+class DeleteDescriptor(NamedDescriptor, _t.Protocol):
     """Define the Base Eraser Data Descriptor"""
 
     def __delete__(self, unit: _t.Any) -> None:
@@ -81,7 +111,7 @@ class DeleteDescriptor(Descriptor, _t.Protocol):
         """Subhook - define the rules for attribute deletion"""
 
 
-class DecoDescriptor[**In, Out](Descriptor, _t.Protocol):
+class DecoDescriptor[**In, Out](NamedDescriptor, _t.Protocol):
     """Define the Descriptor that Decorates"""
 
     def __init__(
@@ -109,11 +139,11 @@ class ValidDescriptor[T](WriteDescriptor[T], _t.Protocol):
 class TypedDescriptor[T](ValidDescriptor[T], _t.Protocol):
     """Confirm the Type while attaching"""
 
-    def __init__(self, types: type[T] | tuple[type, ...]) -> T:
+    def __init__(self, types: type[T] | tuple[type, ...]):
         """Accept the allowed Type"""
 
 
-class LazyDescriptor[T](Descriptor, _t.Protocol):
+class LazyDescriptor[T](ReadDescriptor, _t.Protocol):
     """Prepare Attribute for load on first call"""
 
     def __init__(self, loader: FieldLoader) -> None:
@@ -122,7 +152,7 @@ class LazyDescriptor[T](Descriptor, _t.Protocol):
     loader: FieldLoader
 
 
-class FieldLoader[T](_Callable, _t.Protocol):  # TODO: resolve by Loader
+class FieldLoader[T](_t.Protocol):  # TODO: resolve by Loader
     """Prepare the Attribute"""
 
     def __call__(self, _: _t.Any, /) -> T:
@@ -135,7 +165,9 @@ class PolicyDescriptor[EnumT: _PolicyEnum](
     """Govern the Enum including match and dispatch"""
 
 
-class MatchingDescriptor[EnumT: _PolicyEnum](PolicyDescriptor, _t.Protocol):
+class MatchingDescriptor[EnumT: _PolicyEnum](
+    PolicyDescriptor[EnumT], _t.Protocol
+):
     """Govern the Enum including match and dispatch"""
 
     def match(self, state: EnumT, unit: object):  # LATER: specify
@@ -146,7 +178,7 @@ class MatchingDescriptor[EnumT: _PolicyEnum](PolicyDescriptor, _t.Protocol):
 
 
 class CallingDescriptor[**In, Out](
-    DecoDescriptor,
+    DecoDescriptor[In, Out],
     ValidDescriptor[_Callable[In, Out]],
     ReadDescriptor[_Callable[In, Out]],
     DeleteDescriptor,
@@ -165,42 +197,77 @@ class MorphingDescriptor[**In, Out](CallingDescriptor[In, Out], _t.Protocol):
         """Install new Method with possible LSP Violation"""
 
 
-#  LINE: -- Future Steps -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+#  LINE: -- Input,Param,Types -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class EventDescriptor[T](_t.Protocol):
-    """Listen to all Channels and Message to EventBus"""
+class FieldInputs(metaclass=_LockedClsMeta):
+    """Collect Types and Define progressive TypedKwargs for the Fields"""
 
-    emit: _Emit
+    type StoreLiteral = _t.Literal["dict", "slot", "meta", "weak"]
+    type FieldStoreAny = FieldStoring | type[FieldStoring]
+    type StoreSpec = StoreMode | StoreLiteral | FieldStoreAny
 
-    def __init__(self, func: _Emit) -> None:
-        """Accept the Emitting Function"""
+    # Callable helper aliases
+    type SelfBound[**In, Out] = _Callable[_t.Concatenate[Any, In], Out]
+    type MayBind[**In, Out] = SelfBound[In, Out] | _Callable[In, Out]
+    type GateFactory[G] = _Callable[..., G]
+    type BoundGateFactory[G] = _Callable[_t.Concatenate[Any, ...], G]
+    type StampFn[StampT] = _Callable[[Any], StampT]
+    type EvolveFn[ValueT, StampT] = _Callable[[Any, ValueT, StampT], ValueT]
 
+    #  LINE: -- Atomic Fragments (always open) -- -- - -- -- - -- --
 
-class ConfigDescriptor[DataT](_t.Protocol):
-    """Modify Configuration and change Behaviour"""
+    class _Store(_TypedDict, total=False):
+        store: FieldInputs.StoreSpec
 
-    def update(self, **config: DataT) -> _t.Any:
-        """Accept the Configuration"""
+    class _Default(_TypedDict, total=False):
+        default: Any
 
-    config: DataT  # NOTE: check _ExampleConfig in brick.field
+    class _Frozen(_TypedDict, total=False):
+        frozen: bool
 
+    class _Bind(_TypedDict, total=False):
+        bind_to_self: bool
 
-#  LINE: -- Transition -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+    class _Tolerance(_TypedDict, total=False):
+        tolerance: Any  # tighten to LspViolation once imported in port
+        abstract: bool
 
+    class _Match(_TypedDict, total=False):
+        enum_match: _Callable[..., Any] | None
+        active: bool
 
-class Transition[T](_t.Protocol):  # LATER: move to state transition
-    def __call__(self, unit: object, current: T, next: T, **kwargs) -> _t.Any:
-        """Calculate Actions depending on the State Pair"""
+    class _Gate(_TypedDict, total=False):
+        bind_unit: bool
+        allow_replace: bool
 
+    #  LINE: -- Progressive Levels (open for subclass growth) -- --
 
-class TransitionDescriptor[T: _Enum](TypedDescriptor[T], _t.Protocol):
-    def __init__(self, *args, transition: Transition, **kwargs) -> None: ...
-    def state_graph_evaluation(
-        self, unit: object, current: T, next: T
-    ) -> _t.Any:
-        """Implement rigid state-machine rules here"""
+    class Base(_Default, _Frozen, _Store, total=False):
+        """Shared kwargs accepted by BaseField and all subclasses."""
 
+    class Reset(_Frozen, _Store, total=False):
+        """Kwargs for ResetField (default is explicit)."""
 
-class StateDescriptor[T: _Enum](TransitionDescriptor[T]):
-    """Govern the Lifecycle of the State"""
+    class Typed(Base, total=False):
+        """Kwargs for TypedField (types is explicit)."""
+
+    class Call(Base, _Bind, total=False):
+        """Kwargs for CallableField."""
+
+    class Strategy(Call, _Tolerance, total=False):
+        """Kwargs for StrategyField / MorphingField."""
+
+    class Policy(Base, total=False):
+        """Kwargs for PolicyFieldEngine."""
+
+    class MatchPolicy(Policy, _Match, total=False):
+        """Kwargs for MatchPolicyField."""
+
+    class Gate(_Store, _Gate, total=False):
+        """Kwargs for GateField (plus arbitrary gate_kwargs)."""
+
+    #  LINE: -- Closed Entrypoints (optional strict terminal views) --
+
+    class StrictBase(Base, total=False, closed=True):
+        """Closed BaseField kwargs for terminal checks."""

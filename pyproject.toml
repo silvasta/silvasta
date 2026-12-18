@@ -125,7 +125,7 @@ ignore = [
   # "D101", #   54  #  4  # Missing docstring in public class
   # "D107", #  0  #  3  # Missing docstring in __init__
   # "D103", #  0  #  3  # Missing docstring in public function
-  # "D102", #  168  #  2  # Missing docstring in public method
+  "D102", #  168  #  2  # Missing docstring in public method
   "D106", #  0  #  1  # Missing docstring in public nested class
   # "D105", #   17  #  1  # Missing docstring in magic method
 
