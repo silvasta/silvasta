@@ -19,13 +19,16 @@ __all__: list[str] = [
     "DeleteField",
 ]
 
-from typing import Any, Never, Self, TypedDict, overload
+from enum import StrEnum, auto
+from typing import Any, Literal, Never, Self, overload
 from typing import Unpack as _U  # noqa:N814
+
+from typing_extensions import TypedDict
 
 from ...port import attach
 from ...port.empty import VOID, MayNot
 from ...port.link import portlink
-from ...port.primitives import Kwargs
+from ...port.primitives import Kwargs, LockedClsMeta
 from .. import reflect
 from ._raise import FieldRaiser
 
@@ -49,6 +52,93 @@ class NamedField:
         return f"{reflect.clsname(self)}.{name}"
 
 
+class FieldInputs(metaclass=LockedClsMeta):
+    """Collect and Define the Inputs for the Fields"""
+
+    class Base(TypedDict, total=False):
+        default: Any
+        frozen: bool
+
+
+@portlink(attach.Descriptor)
+class BaseField(NamedField):
+    """Provide Utils for all Fields"""  # TODO: improve
+
+    class Input(FieldInputs.Base, total=False, closed=True):
+        """Final Kwargs (rest is ignored, derive from FieldInputs.Base)"""
+
+    def __init__(self, **tkw: _U[Input]) -> None:
+        """Close the chain: super()"""
+        self.default: Any = tkw.get("default", VOID)
+        self.frozen: bool = tkw.get("frozen", False)
+        super().__init__()
+
+    def _get_val(self, unit: object, /) -> Any:
+        return unit.__dict__[self.private_name]
+
+    # AI_QUESTION: so far already 3 modes here, others in sstcore.port and more will come,
+    # - how to make the _set|get|has|del_val easily changeable?
+    # one mixin per mode works very well here, but the combinatorial explosion should be avoided
+    # - best case is like using a flag in a subclass: class Field(WriteField,ReadField mode="...")
+    # - as well quite good could be just a flag in __init__, and all this functions here do:
+    #   match self.mode: case "..":...
+    # - the mode could be an Enum that has all 4 methods and depening on self it executes the right one, see example below
+
+    def _set_val(self, unit: object, value: Any, /) -> None:
+        if isinstance(unit, type):  # TODO: split somehow else
+            # AI: this was recently added for Class Fields
+            type.__setattr__(unit, self.private_name, value)
+        else:
+            unit.__dict__[self.private_name] = value
+
+    def _del_val(self, unit: object, /) -> None:
+        if isinstance(unit, type):  # TODO: split somehow else
+            type.__delattr__(unit, self.private_name)
+        else:
+            del unit.__dict__[self.private_name]
+
+    def _has_val(self, unit: object, /) -> bool:
+        return self.private_name in unit.__dict__
+
+
+def _access_mode_as_func_input():
+    class FieldAccessMode(StrEnum):
+        DICT = auto()
+        SETTR = auto()
+        SLOT = auto()
+
+        def get[T](self, unit: object, name: str, /) -> T:
+            # NOTE: T probably useless, not possible on Enum (with reasobale effore)
+            # - otherwise, BaseField._get_val retuns Any, so the ReadField will handle it probably
+            match self:
+                case self.DICT:
+                    return unit.__dict__[name]
+                case self.SETTR:
+                    return unit.__dict__[name]  # CHECK: really?
+                case self.SLOT:
+                    return object.__getattribute__(unit, name)
+
+    def _test_enum(_arg: FieldAccessMode, /): ...
+
+    _test_enum(FieldAccessMode.DICT)
+    _test_enum("dict")  # ty:ignore FIX: should be that short...
+
+    # NOTE: even with StrEnum a simple short typed input looks bad...
+    type Modes = Literal[
+        "dict",
+        "slot",
+        "settr",
+    ]
+
+    def _test_literal(value: FieldAccessMode | Modes, /):
+        _confirmed_mode: FieldAccessMode = FieldAccessMode(value)
+
+    _test_literal("dict")
+    _test_literal("dikt")  # ty:ignore # NOTE: perfect!
+    # NOTE: just keep Enum/Literal in sync and this might work best!
+
+
+# AI: this was an idea that recently was collected when thinking about __slots__ (so far unused,but definitely not useless)
 class _SlotBaseField(NamedField):
     # TASK: wire this
     # - use mode:Literal["dict","slots"]
@@ -77,51 +167,20 @@ class _SlotBaseField(NamedField):
             return False
 
 
-@portlink(attach.Descriptor)
-class BaseField(NamedField):
-    """Provide Utils for all Fields"""
-
-    class Input(TypedDict, total=False):
-        default: Any
-        frozen: bool
-
-    def __init__(self, **tkw: _U[Input]) -> None:
-        """Close the chain: super()"""
-        self.default: Any = tkw.get("default", VOID)
-        self.frozen: bool = tkw.get("frozen", False)
-        super().__init__()  # LATER: ParamSpec, missing kwargs
-
-    def _get_val(self, unit: object) -> Any:
-        return unit.__dict__[self.private_name]
-
-    def _set_val(self, unit: object, value: Any) -> None:
-        if isinstance(unit, type):  # TODO: split somehow else
-            type.__setattr__(unit, self.private_name, value)
-        else:
-            unit.__dict__[self.private_name] = value
-
-    def _del_val(self, unit: object) -> None:
-        if isinstance(unit, type):  # TODO: split somehow else
-            type.__delattr__(unit, self.private_name)
-        else:
-            del unit.__dict__[self.private_name]
-
-    def _has_val(self, unit: object) -> bool:
-        return self.private_name in unit.__dict__
-
-
 @portlink(attach.WriteDescriptor)
 class WriteField[FieldT](BaseField):
+    # TODO: __doc__
     def __set__(self, unit: object, value: FieldT) -> None:
         self.write(unit, value)
 
-    def write(self, unit: object, value: FieldT) -> None:
+    def write(self, unit: object, value: FieldT, /) -> None:
         if self.frozen and self._has_val(unit):
             raise self.raiser.ReadOnly(self, unit)
         self._set_val(unit, value)
 
 
 class ReadOnlyField(BaseField):  # IDEA: block read and delete field?
+    # TODO: __doc__
     def __set__(self, unit: object, value: Never) -> Never:
         raise self.raiser.ReadOnly(self, unit, value=value)
 
@@ -131,6 +190,7 @@ class ReadOnlyField(BaseField):  # IDEA: block read and delete field?
 
 @portlink(attach.ReadDescriptor)
 class ReadField[FieldT](BaseField):
+    # TODO: __doc__
     @overload
     def __get__(self, unit: None, owner: type | None) -> Self: ...
     @overload
@@ -153,6 +213,7 @@ class ReadField[FieldT](BaseField):
 
 @portlink(attach.DeleteDescriptor)
 class DeleteField(BaseField):
+    # TODO: __doc__
     def __delete__(self, unit: object) -> None:
         self.remove(unit)
 
