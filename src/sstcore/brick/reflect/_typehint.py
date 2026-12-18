@@ -54,6 +54,26 @@ def iter(target: _CT.Castable, /) -> _t.Iterator[tuple[str, _t.Any]]:
             yield name, hint
 
 
+def formatkw(tkw: type) -> str:
+    """Format TypedDict class with names and types"""
+    params: str = ",".join(
+        f"{name}:{getattr(annot, '__name__', type(annot).__name__)}"
+        for name, annot in iter(tkw)
+    )
+    return f"{tkw.__name__}[ |{params}]"
+
+
+def confirm[T](tkw: type[T], strict=True, /, **kwargs) -> T:
+    """Insert TypedDict class and check if kwargs fulfill them"""
+    # print("typed kwargs: ", *iter(tkw))
+    # print("input kwargs: ", kwargs)
+    tkw_keys: set[str] = {name for name, _value in iter(tkw)}
+    if fail := set(kwargs.keys() - tkw_keys):
+        if strict:
+            raise LookupError(f"{formatkw(tkw)} No match: {fail=} for {kwargs}")
+    return kwargs  # ty:ignore
+
+
 def _iter_td(td: type) -> _t.Iterator[tuple[str, Any, bool]]:
     # CHECK: how to resolve? no duplications here!
     """Yield (field_name, annotation, is_required) from a TypedDict."""

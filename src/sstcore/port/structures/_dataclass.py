@@ -30,11 +30,11 @@ __all__: list[str] = [
 
 
 import dataclasses as _dc
-import inspect
+import inspect as _i
 import typing as _t
 from collections.abc import Mapping
 from dataclasses import MISSING
-from typing import TYPE_CHECKING, Any, ClassVar, Self, TypeIs
+from typing import Any, ClassVar, Self
 
 from .._types import _DataClass as DataClass
 from ..annotate import FilterParams as _FP  # noqa:N814
@@ -42,26 +42,23 @@ from ..empty import VOID, MayBe, MayNot
 from ..primitives import FieldSet, HashedTuple
 from ._gate import CacheGate
 
-type Cache = CacheGate[CacheKey, DataClass]
+type Cache = CacheGate[CacheKey, DataClass]  # TODO: some LockedCls
 type CacheKey = tuple[HashedTuple, ...]
+type FieldResolver = _t.Callable[[str, Any], Any]
+type CoercedIter = _t.Iterator[tuple[str, Any]]
 
 
 class CachedDataclassMeta(type):
-    """
-    Intercept DataClass Init to Coerce and provide Flyweight Cache
+    """Intercept DataClass Init to Coerce and provide Flyweight Cache"""
 
-    - Bypass regular instantiation on Cache Hits
-
-    """
-
-    if TYPE_CHECKING:
+    if _t.TYPE_CHECKING:
         __dataclass_fields__: ClassVar[dict[str, _dc.Field[Any]]]
 
     def __init__(cls, name: str, bases: tuple, namespace: dict[str, Any]):
         """Setup Cache and lazy load Signature to avoid import-time overhead"""
         super().__init__(name, bases, namespace)
 
-        cls._sig: MayNot[inspect.Signature] = None
+        cls._sig: MayNot[_i.Signature] = None
         cls._cache_max: MayNot[int] = namespace.get(
             "__cache_max__", getattr(cls, "__cache_max__", None)
         )
@@ -76,20 +73,24 @@ class CachedDataclassMeta(type):
         - Provide fetched unique Instance, create and cache if needed
 
         """
-        bound: inspect.BoundArguments = cls.__signature__.bind(*args, **kwargs)
-        provided_args: set[str] = set(bound.arguments.keys())
-        bound.apply_defaults()
 
-        _field_resolver = create_field_resolver(cls, provided_args)
-
+        bound: _i.BoundArguments = cls.__signature__.bind(*args, **kwargs)
+        resolver: FieldResolver = create_field_resolver(cls, bound)
         cache_key: CacheKey = tuple(
-            # NOTE: maybe write earlier: bound.arguments[name]=_field_resolver(...)
-            HashedTuple(name, _field_resolver(name, value))
+            HashedTuple(name, resolver(name, value))
             for name, value in bound.arguments.items()
         )
-
         return cls.cache.fetch(
             cache_key,
+            factory=lambda: super(CachedDataclassMeta, cls).__call__(
+                *bound.args, **bound.kwargs
+            ),
+        )
+
+    def __call__1(cls, *args, **kwargs):
+        bound: _i.BoundArguments = cls.__signature__.bind(*args, **kwargs)
+        return cls.cache.fetch(
+            key=tuple(HashedTuple(n, v) for n, v in resolve_fields(cls, bound)),
             factory=lambda: super(CachedDataclassMeta, cls).__call__(
                 *bound.args, **bound.kwargs
             ),
@@ -110,17 +111,57 @@ class CachedDataclassMeta(type):
         return cls._cache
 
     @property
-    def __signature__(cls) -> inspect.Signature:
+    def __signature__(cls) -> _i.Signature:
         """Expose DataClass.__init__ signature instead of Meta.__call__"""
         if cls._sig is None:
-            sig: inspect.Signature = inspect.signature(cls.__init__)
-            cls._sig: inspect.Signature = sig.replace(
+            sig: _i.Signature = _i.signature(cls.__init__)
+            cls._sig: _i.Signature = sig.replace(
                 parameters=tuple(sig.parameters.values())[1:]
             )
         return cls._sig
 
 
-def create_field_resolver(cls: _FP.Coercing, args: set[str]):
+def create_field_resolver(
+    cls: _FP.Coercing, bound: _i.BoundArguments
+) -> FieldResolver:
+    """Pre-load dataclass fields to resolve missing defaults"""
+
+    fields: dict[str, Any] = getattr(cls, "__dataclass_fields__", {})
+    provided_args: set[str] = set(bound.arguments.keys())
+    bound.apply_defaults()
+
+    def resolve(name: str, value: Any) -> Any:
+        field: MayBe = fields.get(name, VOID)
+        if name not in provided_args and field is not VOID:
+            if field.default_factory is not MISSING:
+                value: Any = field.default_factory()
+            if field.default is not MISSING:
+                value: Any = field.default
+        bound.arguments[name] = (coerced := cls.coerce(name, value))
+        return coerced
+
+    return resolve
+
+
+def resolve_fields(cls: _FP.Coercing, bound: _i.BoundArguments) -> CoercedIter:
+    """Pre-load dataclass fields to resolve missing defaults"""
+
+    fields: dict[str, Any] = getattr(cls, "__dataclass_fields__", {})
+    provided_args: set[str] = set(bound.arguments.keys())
+    bound.apply_defaults()
+
+    for name, value in bound.arguments.items():
+        field: MayBe = fields.get(name, VOID)
+        if name not in provided_args and field is not VOID:
+            if field.default_factory is not MISSING:
+                value: Any = field.default_factory()
+            if field.default is not MISSING:
+                value: Any = field.default
+        bound.arguments[name] = (coerced := cls.coerce(name, value))
+        yield coerced
+
+
+def ___create_field_resolver(cls: _FP.Coercing, args: set[str]):
     """Pre-load dataclass fields to resolve missing defaults"""
 
     fields: dict[str, Any] = getattr(cls, "__dataclass_fields__", {})
@@ -143,7 +184,7 @@ def create_field_resolver(cls: _FP.Coercing, args: set[str]):
 class SpecBase:
     """Collect Utils for DataClasses and Specs"""
 
-    if TYPE_CHECKING:
+    if _t.TYPE_CHECKING:
         __dataclass_fields__: ClassVar[dict[str, _dc.Field[Any]]]
 
     def evolve(self, **changes: Any) -> Self:
@@ -160,7 +201,7 @@ class SpecBase:
         return FieldSet.absorb(cls, prefix=prefix)
 
     @classmethod
-    def is_unit(cls, target: object, /) -> TypeIs[Self]:
+    def is_unit(cls, target: object, /) -> _t.TypeIs[Self]:
         return isinstance(target, cls)
 
     @classmethod
