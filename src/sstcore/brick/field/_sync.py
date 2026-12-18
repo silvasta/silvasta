@@ -2,10 +2,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from ...port.empty import VOID, MayBe, MayNot
+from ...port.empty import VOID, MayBe
 from ._base import DeleteField, ReadField, WriteField
 
 type StampFn[S] = Callable[[Any], S]
+
+# WARN: Any==owner not always required/desired
 type EvolveFn[T, S] = Callable[[Any, T, S], T]
 
 
@@ -16,6 +18,9 @@ class _SyncState[T, S]:  # TEST:
     value: MayBe[T] = VOID
 
 
+# AI_TASK: resolve the shortcut T,S to something short but meaningful
+
+
 class SyncField[T, S](WriteField[T], ReadField[T], DeleteField):
     """
     Cache a derived/evolved value and rebuild on demand when its stamp changes.
@@ -24,7 +29,7 @@ class SyncField[T, S](WriteField[T], ReadField[T], DeleteField):
       on drift.
     - Write (`unit.x = new_base`): replace the base value and mark stale.
     - Delete (`del unit.x`): drop cached state and revert to `default`.
-    """  # TODO:
+    """  # TODO: shorten
 
     def __init__(
         self,
@@ -61,7 +66,7 @@ class SyncField[T, S](WriteField[T], ReadField[T], DeleteField):
         self._set_val(unit, _SyncState(base=value))
 
 
-# NEXT: sync with SstMeta
+# LATER: sync with SstMeta
 class SpecField[SpecT](WriteField[SpecT], ReadField[SpecT]):
     """Mount one isolated Spec/Data DTO per class on a metaclass."""
 
@@ -71,21 +76,21 @@ class SpecField[SpecT](WriteField[SpecT], ReadField[SpecT]):
 
     def read(self, unit: object) -> SpecT:
         if not self._has_val(unit):
-            spec: SpecT = self.spec_cls()
-            self._set_val(unit, spec)
+            self._set_val(unit, spec := self.spec_cls())
             return spec
         return self._get_val(unit)
 
-    def build(
-        self,
-        unit: object,
-        spec: MayNot[SpecT] = None,
-        /,
-        **kwargs,  # NEXT: ckw
-    ) -> SpecT:
-        """Accept either a pre-built DTO or kwargs to construct one."""
-        if spec is not None and kwargs:
-            raise TypeError(f"{self}: pass either a Spec DTO Or kwargs")
-        resolved: SpecT = spec if spec is not None else self.spec_cls(**kwargs)
-        self.write(unit, resolved)
-        return resolved
+    def build(self, unit: object, /, **params) -> SpecT:
+        """Construct the Field with Params for a new Spec"""
+        spec: SpecT = self.spec_cls(**params)
+        self.write(unit, spec)
+        return spec
+
+    # LATER : create some fancy dispatch with overloads, until then:
+    # - each constructor has its own method, failsafe and foolproof
+    # - this helps as well later with the dispatch, just merge the signatures
+
+    def install(self, unit: object, spec: SpecT, /) -> SpecT:
+        """Construct the Field with an already assembled Field"""
+        self.write(unit, spec)
+        return spec

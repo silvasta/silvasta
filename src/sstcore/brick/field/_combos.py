@@ -11,7 +11,9 @@ Prepare for direct Usage and as Base for further Specicications
                                                  DependencyLevel[2]
 """
 
-from typing import Any
+# TASK: slim down the docs:
+# - step1: move them (actually executable/useful) to: if __name__ == "__main__":...
+# - step2: create a new module sstcore/.../examples/show_fields.py
 
 __all__: list[str] = [
     "RequiredField",
@@ -20,6 +22,7 @@ __all__: list[str] = [
     "Forward",
 ]
 
+from typing import Any
 
 from ...port import attach
 from ...port.attach import FieldLoader
@@ -62,7 +65,7 @@ class LazyField[T](WriteField, ReadField[T]):
 
     def read(self, unit: object) -> T:
         if not self._has_val(unit):
-            self.write(unit, value=self.loader(unit))
+            self.write(unit, self.loader(unit))
         return super().read(unit)
 
 

@@ -20,7 +20,7 @@ class GateField[G: MapGate[Any, Any]](
     - Writing (`unit.gate = mapping`) replaces contents *through* the gate's
       locksmith/refine/__merging__ pipeline instead of swapping out the gate.
     - Deleting (`del unit.gate`) clears the gate's data.
-    """
+    """  # TODO: shorten
 
     def __init__(
         self,
