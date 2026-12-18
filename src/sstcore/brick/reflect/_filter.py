@@ -16,104 +16,20 @@ __all__: list[str] = [
 
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
-from typing import Self, TypeIs
+from typing import Self, TypeIs, reveal_type
 from typing import Unpack as _U  # noqa:N814
 
-from typing_extensions import TypedDict
-
 from ...port.annotate import AnnotationPresets as _AP  # noqa:N814
-from ...port.empty import VOID, May, MayNot
-from ...port.primitives import LockedClsMeta
+from ...port.annotate import FilterParams as _FP  # noqa:N814
+from ...port.empty import VOID, May
 from ...port.structures import CachedDataclassMeta
 from ._check import Visibility
 
 
-class FilterParams(metaclass=LockedClsMeta):
-    """Define the combinatorial TypedKwargs for the Filter"""
-
-    type Vis = Visibility | int
-
-    #  LINE: -- Framgents -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-    class _Flags(TypedDict, total=False):
-        public: bool
-        private: bool
-        dunder: bool
-
-    class _Include(TypedDict, total=False):
-        include: Iterable[str]
-
-    class _Exclude(TypedDict, total=False):
-        exclude: Iterable[str]
-
-    class _AddInclude(TypedDict, total=False):
-        add_include: Iterable[str]
-
-    class _AddExclude(TypedDict, total=False):
-        add_exclude: Iterable[str]
-
-    class _Invert(TypedDict, total=False):
-        invert: bool
-
-    #  LINE: -- Components -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-    class _Sets(_Include, _Exclude, total=False): ...
-
-    class _Delta(_AddInclude, _AddExclude, total=False): ...
-
-    class _Spec(_Sets, _Invert, total=False): ...
-
-    class _Preset(_AddInclude, _Exclude, _Invert, total=False): ...
-
-    #  LINE: -- Closed (or Final) -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-    class Evolve(_Flags, _Sets, _Delta, _Invert, total=False, closed=True): ...
-
-    class Basic(_Spec, total=False, closed=True): ...
-
-    class Protocol(_Preset, total=False, closed=True):
-        include_dunders: MayNot[Iterable[str]]
-
-    class Call(_Preset, total=False, closed=True): ...
-
-    class Resolve(_Delta, _Invert, total=False, closed=True): ...
-
-    class Empty(_Exclude, _Invert, total=False, closed=True): ...  # FIX:
-
-
-def _resolve_call(**tkw: _U[_FP.Call]):
-    call: _FP.Basic = {  # NOTE: resolves from Call->Basic
-        "include": frozenset(*_AP.CALLING, *tkw.get("add_include", ())),
-        "exclude": frozenset(tkw.get("exclude", ())),
-        "invert": tkw.get("invert", False),
-    }
-    return call
-
-
-def _resolve_basic(**tkw: _U[_FP.Basic]):
-    # INFO: use type hint for confirmation inside func body,
-    # - No typehint as receiver complains about Iterable in tkw
-    # - anyway __post_init__ will handle it
-    # IDEA: for later: check CachedDataclassMeta.__call__?
-    # - use _FP to parametrize this!
-    # - completely open for Constructor signatures
-    # - semi resolved for __post_init__
-    # - fully typed in class definition
-    basic: _FP.Basic = {
-        "include": frozenset(tkw.get("include", ())),
-        "exclude": frozenset(tkw.get("exclude", ())),
-        "invert": tkw.get("invert", False),
-    }
-    return basic
-
-
-_FP = FilterParams
-
-
 @dataclass(frozen=True, slots=True)
-class AttrFilter(
-    metaclass=CachedDataclassMeta  # AI: that would be nice:, sig=_FP.Evolve):
-):
+class AttrFilter(metaclass=CachedDataclassMeta):
+    # class AttrFilter(metaclass=CachedDataclassMeta[_FP.Evolve]):
+    # class AttrFilter(metaclass=CachedDataclassMeta[_FP.Evolve, "AttrFilter"]):
     """
     Immutable Flyweight-cached Attribute Acceptance Filter
 
@@ -127,6 +43,14 @@ class AttrFilter(
         3. mask    -> bool(self.mask & Visibility.classify(name))
 
     """
+
+    # AI: this here didn't work very well
+    # if TYPE_CHECKING:
+    #     __init__: _FP.Init[Self]
+
+    # LATER:
+    # TASK: figure out how to parametrize the AttrFilter(...)
+    # - coerce the values before __post_init__!
 
     public: bool = True
     private: bool = False
@@ -147,7 +71,7 @@ class AttrFilter(
         return self.public, self.private, self.dunder
 
     @classmethod
-    def member(cls, target: object) -> TypeIs[Self]:
+    def member(cls, target: object, /) -> TypeIs[Self]:
         """Is the Target an Instance of the Cls?"""
         return isinstance(target, cls)
 
@@ -233,17 +157,17 @@ class AttrFilter(
         )
 
     @classmethod
-    def protocol(cls, **tkw: _U[_FP.Protocol]) -> Self:
+    def protocol(cls, **tkw: _U[_FP.Proto]) -> Self:
         """Extract Protocol or Stubs, public + designated interface dunders"""
         dunders: Iterable[str] = {
             VOID: _AP.DUNDERS,
             None: (),
-        }.get(tkw.get(include := "include_dunders", VOID), include)
+        }.get(include := tkw.get("include_dunders", VOID), include)  # ty:ignore
         return cls(
             public=True,
             private=False,
             dunder=False,
-            include=frozenset(*dunders, *tkw.get("add_include", ())),
+            include=frozenset((*dunders, *tkw.get("add_include", ()))),
             exclude=frozenset(tkw.get("exclude", ())),
             invert=tkw.get("invert", False),
         )
@@ -251,19 +175,12 @@ class AttrFilter(
     @classmethod
     def forge(cls, **tkw: _U[_FP.Call]) -> Self:
         """Public attributes + standard calling/context/iterator dunders"""
-        return cls(**_resolve_call(**tkw))
+        return cls(**_resolve_call(dunders=_AP.CALL, **tkw))
 
     @classmethod
     def calling(cls, **tkw: _U[_FP.Call]) -> Self:
         """Public attributes + direct invocation dunders (__call__, __getitem__)"""
-        # AI_QUESTION: this below AnnotationPresets.CALLING, looks fine right?
-        # CALLING: set[str] = {
-        #     "__call__",
-        #     "__getitem__",
-        #     "__iter__",
-        #     "__enter__",
-        #     "__exit__", }
-        return cls(**_resolve_call(**tkw))
+        return cls(**_resolve_call(dunders=_AP.CALLING, **tkw))
 
     @classmethod
     def resolve(
@@ -276,8 +193,8 @@ class AttrFilter(
             else {
                 VOID: cls.default(),
                 None: cls.empty(),
-            }[filter].evolve(**tkw)
-        )
+            }[filter]
+        ).evolve(**tkw)
 
     @classmethod
     def default(cls, **tkw: _U[_FP.Basic]) -> Self:
@@ -291,6 +208,8 @@ class AttrFilter(
     @classmethod
     def empty(cls, **tkw: _U[_FP.Empty]) -> Self:
         """Include everything except an explicit blacklist"""
+        cls()
+        reveal_type(type(cls).__call__)
         return cls(
             public=True,
             private=True,
@@ -298,3 +217,24 @@ class AttrFilter(
             exclude=frozenset(tkw.get("exclude", ())),
             invert=tkw.get("invert", False),
         )
+
+
+AttrFilter()  # REMOVE: after tests
+
+
+def _resolve_call(dunders: Iterable[str], **tkw: _U[_FP.Call]):
+    call: _FP.Basic = {
+        "include": frozenset((*dunders, *tkw.get("add_include", ()))),
+        "exclude": frozenset(tkw.get("exclude", ())),
+        "invert": tkw.get("invert", False),
+    }
+    return call
+
+
+def _resolve_basic(**tkw: _U[_FP.Basic]):
+    basic: _FP.Basic = {
+        "include": frozenset(tkw.get("include", ())),
+        "exclude": frozenset(tkw.get("exclude", ())),
+        "invert": tkw.get("invert", False),
+    }
+    return basic

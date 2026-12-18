@@ -10,7 +10,6 @@ Group PreSets as Classes and Merge them to Modules
 __all__: list[str] = [
     "PresetMeta",  # NEXT: where to expose??
     "LinkPresets",
-    "AnnotationPresets",
 ]
 
 
@@ -52,46 +51,3 @@ class LinkPresets(metaclass=PresetMeta):
     # RENAME: config flags
     META_FLAGS = ("log", "report", "init", "rich", "printer", "merge")
     LINK_FLAGS = ("link", "port.link")
-
-
-class AnnotationPresets(metaclass=PresetMeta):
-    """
-    Collect all Presets for the Typed Annotations:
-
-    - Definition: port.annotate
-    - Production: brick.call|reflect
-    - Manufacture: forge.typed|any
-    """
-
-    DUNDERS: set[str] = {
-        "__init__",
-        "__new__",
-        "__dict__",
-        "__weakref__",
-        "__doc__",
-        "__module__",
-        "__annotations__",
-        "__subclasshook__",
-    }
-    CALLING: set[str] = {
-        "__call__",
-        "__getitem__",
-        "__iter__",
-        "__enter__",
-        "__exit__",
-    }
-    PROTO_DUNDERS: set[str] = {
-        "__call__",
-        "__getitem__",
-        "__iter__",
-        "__enter__",
-        "__exit__",
-        "__next__",
-        "__await__",
-        "__aiter__",
-        "__anext__",
-    }
-    PROTO_SUNDERS: set[str] = {
-        "_is_protocol",
-        "_is_runtime_protocol",
-    }

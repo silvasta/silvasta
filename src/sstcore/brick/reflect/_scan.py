@@ -36,7 +36,7 @@ def data(
     if is_basemodel(target):
         return pydantic(target, filter, exclude=exclude)
 
-    _active = AttrFilter.resolve(filter, exclude=exclude)
+    _active = AttrFilter.resolve(filter, add_exclude=exclude)
 
     return _scan_object(target, _active)
 
@@ -57,7 +57,7 @@ def pydantic(
     if not is_basemodel(target):
         raise TypeError(f"Invalid 'PydanticModel' {type(target)}::{target}")
 
-    active_filter: AttrFilter = AttrFilter.resolve(filter, exclude=exclude)
+    active_filter: AttrFilter = AttrFilter.resolve(filter, add_exclude=exclude)
     dump_exclude: set[str] = {
         name
         for name in type(target).model_fields.keys()

@@ -34,6 +34,10 @@ type Cache = CacheGate[CacheKey, DataClass]
 type CacheKey = tuple[HashedTuple, ...]
 
 
+# AI_TASK: figure out how this parameters here can be wired and explain
+# class CachedDataclassMeta[P, R = Any](type):
+# class CachedDataclassMeta[P: TypedDict, R = Any](type):
+# class CachedDataclassMeta[**P, R: DataClass = CachedDataclassMeta](type):
 class CachedDataclassMeta(type):
     """
     Intercept DataClass.__init__ to provide Flyweight Cache
@@ -83,7 +87,11 @@ class CachedDataclassMeta(type):
             )
         return cls._sig
 
-    def __call__(cls, *args, **kwargs):
+    # AI_FOCUS: here is the main point where something can be installed
+    # def __call__(cls, **kwargs: P) -> R:
+    # def __call__(cls, **kwargs: Unpack[P]) -> R:
+    # def __call__(cls, *args: P.args, **kwargs: P.kwargs) -> R:
+    def __call__(cls, *args, **kwargs):  # initial status
         """
         Bypass __init__ on cached hits and avoid dataclass FrozenInstanceError
 
@@ -96,10 +104,14 @@ class CachedDataclassMeta(type):
         provided_args: set[str] = set(bound.arguments.keys())
         bound.apply_defaults()
 
-        _resolve_field_value = create_field_resolver(cls, provided_args)
+        _field_resolver = create_field_resolver(cls, provided_args)  # NEXT:
+        # INFO: example how class body could look
+        # include: frozenset[str] = field(default=frozenset(), metadata={"coerce": frozenset})
+        # exclude: frozenset[str] = field(default=frozenset(), metadata={"coerce": frozenset})
+        # IDEA: use Annotated
 
         cache_key: CacheKey = tuple(
-            HashedTuple(name, _resolve_field_value(name, value))
+            HashedTuple(name, _field_resolver(name, value))
             for name, value in bound.arguments.items()
         )
 
@@ -111,7 +123,11 @@ class CachedDataclassMeta(type):
         )
 
 
-def create_field_resolver(cls: DataClass, provided_args: set[str]):
+def create_field_resolver(
+    cls: DataClass,
+    provided_args: set[str],
+    coercer: Any = None,  # NEXT:
+):
     """Pre-load dataclass fields to resolve missing defaults"""
 
     fields: dict[str, Any] = getattr(cls, "__dataclass_fields__", {})
@@ -124,6 +140,9 @@ def create_field_resolver(cls: DataClass, provided_args: set[str]):
             return field.default_factory()
         if field.default is not MISSING:
             return field.default
+
+        if coercer:  # NEXT:
+            value: Any = coercer(name, value)
 
         return value
 
