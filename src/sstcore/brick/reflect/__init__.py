@@ -13,7 +13,6 @@ __all__: list[str] = [
     "objname",
     # modules
     "attr",
-    "scan",
     "invoke",
     "typehint",
     "types",
@@ -30,7 +29,6 @@ __all__: list[str] = [
     "is_variadic",
     #
     "Visibility",
-    "AttrFilter",
     "Binding",
 ]
 
@@ -38,7 +36,6 @@ __all__: list[str] = [
 
 from . import _attr as attr
 from . import _invoke as invoke
-from . import _scan as scan
 from . import _sig as sig
 from . import _typehint as typehint
 from . import _types as types
@@ -51,6 +48,5 @@ from ._check import (
     is_variadic,
 )
 from ._core import clsname, funcname, objname
-from ._filter import AttrFilter
 from ._invoke import cli, log, rich
 from ._sig import Binding

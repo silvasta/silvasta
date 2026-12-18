@@ -22,7 +22,7 @@ class TableViewDTO(TableDTO, name="table"):
         return cls.create(content=tuple(tuple(row) for row in matrix), **tkw)
 
     @classmethod
-    def from_rows(cls, rows: _ET.Rows, **tkw: Unpack[_EP.Rows]) -> Self:
+    def from_rows(cls, rows: _ET.Rows, /, **tkw: Unpack[_EP.Rows]) -> Self:
         return cls.create(
             content=tuple(
                 tuple(v)

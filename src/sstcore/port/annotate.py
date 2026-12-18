@@ -15,13 +15,13 @@ __all__: list[str] = [
 
 
 from collections.abc import Iterable
-from typing import Protocol, Unpack
+from typing import Any, Protocol, Unpack
 
 from typing_extensions import TypedDict
 
-from ..brick.reflect import Visibility
+# from ..brick.reflect import Visibility# NOTE: don't works anymore, anyway moves to port as well
 from ._presets import PresetMeta
-from ._types import StubTypes
+from ._types import StubTypes, _DataClass
 from .empty import MayNot
 from .primitives import LockedClsMeta
 
@@ -29,7 +29,7 @@ from .primitives import LockedClsMeta
 class FilterParams(metaclass=LockedClsMeta):
     """Define the combinatorial TypedKwargs for the Filter"""
 
-    type Vis = Visibility | int
+    # type Vis = Visibility | int
 
     #  LINE: -- Framgents -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
@@ -63,24 +63,34 @@ class FilterParams(metaclass=LockedClsMeta):
 
     class _Preset(_AddInclude, _Exclude, _Invert, total=False): ...
 
+    class _Create(_Flags, _Sets, _Invert, total=False): ...
+
     #  LINE: -- Closed (or Final) -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
-    class Evolve(_Flags, _Sets, _Delta, _Invert, total=False, closed=True): ...
-
     class Basic(_Spec, total=False, closed=True): ...
+
+    class Empty(_Exclude, _Invert, total=False, closed=True): ...
+
+    class Resolve(_Delta, _Invert, total=False, closed=True): ...
+
+    class Call(_Preset, total=False, closed=True): ...
 
     class Proto(_Preset, total=False, closed=True):
         include_dunders: MayNot[Iterable[str]]
 
-    class Call(_Preset, total=False, closed=True): ...
+    class Create(_Create, total=False, closed=True):
+        """AttrFilter(...) / metaclass __call__"""
 
-    class Resolve(_Delta, _Invert, total=False, closed=True): ...
-
-    class Empty(_Exclude, _Invert, total=False, closed=True): ...  # FIX:
+    class Evolve(_Create, _Delta, total=False, closed=True):
+        """replace/evolve: Construct plus add_include/add_exclude"""
 
     class Init[T](Protocol):
-        def __call__(self, **tkw: Unpack[FilterParams.Evolve]) -> T:
+        def __call__(self, /, **tkw: Unpack[FilterParams.Create]) -> T:
             """Type the DataClassMeta.__call__ (or __init__/__new__)"""
+
+    class Coercing(_DataClass, Protocol):  # TODO: send field for inspect
+        def coerce(self, name: str, value: Any, /) -> Any:
+            """Transform the raw value into desired type"""
 
 
 class AnnotationPresets(metaclass=PresetMeta):
@@ -106,17 +116,17 @@ class AnnotationPresets(metaclass=PresetMeta):
         "__call__",
         "__getitem__",
     }
-    CALL: set[str] = {
+    CALL: set[str] = CALLING | {
         "__enter__",
         "__exit__",
         "__iter__",
-    } | CALLING
-    PROTO_DUNDERS: set[str] = {
+    }
+    PROTO_DUNDERS: set[str] = CALL | {
         "__next__",
         "__await__",
         "__aiter__",
         "__anext__",
-    } | CALLING
+    }
     PROTO_SUNDERS: set[str] = {
         "_is_protocol",
         "_is_runtime_protocol",

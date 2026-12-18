@@ -13,8 +13,8 @@ __all__: list[str] = [
 
 from typing import Any
 
-from ....brick.reflect import scan
 from ....port.event._dto import LogDTO
+from ...labor import scan
 
 
 class LogDataMixin:

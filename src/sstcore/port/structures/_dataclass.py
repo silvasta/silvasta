@@ -1,8 +1,19 @@
 """
 Define the Behaviour of DataClasses
 
-- CachedDataclassMeta: Flyweight Cache
 - ParamSpec: Root for Input Parsing
+
+- CachedDataclassMeta: Flyweight Cache
+
+    Warning: Limitations & Future Pipeline Pitfalls
+
+     1. Non-Deterministic Factories: Avoid random, UUID, or timestamp
+        factories. They execute during cache key generation and again on
+        instantiation, causing permanent misses and silent cache bloat.
+
+     2. Immutability (Shared State): Fetched instances are globally shared.
+        Mutating an instance post-creation corrupts the cached state for
+        all subsequent retrievals.
 
                      DependencyLevel.sstcore.port.structures[0.1.2]
 """
@@ -26,6 +37,7 @@ from dataclasses import MISSING
 from typing import TYPE_CHECKING, Any, ClassVar, Self, TypeIs
 
 from .._types import _DataClass as DataClass
+from ..annotate import FilterParams as _FP  # noqa:N814
 from ..empty import VOID, MayBe, MayNot
 from ..primitives import FieldSet, HashedTuple
 from ._gate import CacheGate
@@ -34,23 +46,11 @@ type Cache = CacheGate[CacheKey, DataClass]
 type CacheKey = tuple[HashedTuple, ...]
 
 
-# AI_TASK: figure out how this parameters here can be wired and explain
-# class CachedDataclassMeta[P, R = Any](type):
-# class CachedDataclassMeta[P: TypedDict, R = Any](type):
-# class CachedDataclassMeta[**P, R: DataClass = CachedDataclassMeta](type):
 class CachedDataclassMeta(type):
     """
-    Intercept DataClass.__init__ to provide Flyweight Cache
+    Intercept DataClass Init to Coerce and provide Flyweight Cache
 
     - Bypass regular instantiation on Cache Hits
-
-    Warning: Limitations & Future Pipeline Pitfalls
-     1. Non-Deterministic Factories: Avoid random, UUID, or timestamp
-        factories. They execute during cache key generation and again on
-        instantiation, causing permanent misses and silent cache bloat.
-     2. Immutability (Shared State): Fetched instances are globally shared.
-        Mutating an instance post-creation corrupts the cached state for
-        all subsequent retrievals.
 
     """
 
@@ -66,6 +66,37 @@ class CachedDataclassMeta(type):
             "__cache_max__", getattr(cls, "__cache_max__", None)
         )
         cls._cache: MayNot[Cache] = None
+
+    def __call__(cls, *args, **kwargs):
+        """
+        Bypass __init__ on cached hits and avoid dataclass FrozenInstanceError
+
+        - Map Arg/Kwargs using the DataClass Signature
+        - Build Hashable CacheKey by normalizing unhashable list/set/maps
+        - Provide fetched unique Instance, create and cache if needed
+
+        """
+        bound: inspect.BoundArguments = cls.__signature__.bind(*args, **kwargs)
+        provided_args: set[str] = set(bound.arguments.keys())
+        bound.apply_defaults()
+
+        _field_resolver = create_field_resolver(cls, provided_args)
+
+        cache_key: CacheKey = tuple(
+            HashedTuple(name, _field_resolver(name, value))
+            for name, value in bound.arguments.items()
+        )
+
+        return cls.cache.fetch(
+            cache_key,
+            factory=lambda: super(CachedDataclassMeta, cls).__call__(
+                *bound.args, **bound.kwargs
+            ),
+        )
+
+    def coerce(cls, _name: str, value: Any, /) -> Any:
+        """Subhook: overwrite to prepare value before creation"""
+        return value
 
     @property
     def cache(cls) -> CacheGate[CacheKey, DataClass]:
@@ -87,47 +118,8 @@ class CachedDataclassMeta(type):
             )
         return cls._sig
 
-    # AI_FOCUS: here is the main point where something can be installed
-    # def __call__(cls, **kwargs: P) -> R:
-    # def __call__(cls, **kwargs: Unpack[P]) -> R:
-    # def __call__(cls, *args: P.args, **kwargs: P.kwargs) -> R:
-    def __call__(cls, *args, **kwargs):  # initial status
-        """
-        Bypass __init__ on cached hits and avoid dataclass FrozenInstanceError
 
-        - Map Arg/Kwargs using the DataClass Signature
-        - Build Hashable CacheKey by normalizing unhashable list/set/maps
-        - Provide fetched unique Instance, create and cache if needed
-
-        """
-        bound: inspect.BoundArguments = cls.__signature__.bind(*args, **kwargs)
-        provided_args: set[str] = set(bound.arguments.keys())
-        bound.apply_defaults()
-
-        _field_resolver = create_field_resolver(cls, provided_args)  # NEXT:
-        # INFO: example how class body could look
-        # include: frozenset[str] = field(default=frozenset(), metadata={"coerce": frozenset})
-        # exclude: frozenset[str] = field(default=frozenset(), metadata={"coerce": frozenset})
-        # IDEA: use Annotated
-
-        cache_key: CacheKey = tuple(
-            HashedTuple(name, _field_resolver(name, value))
-            for name, value in bound.arguments.items()
-        )
-
-        return cls.cache.fetch(
-            cache_key,
-            factory=lambda: super(CachedDataclassMeta, cls).__call__(
-                *bound.args, **bound.kwargs
-            ),
-        )
-
-
-def create_field_resolver(
-    cls: DataClass,
-    provided_args: set[str],
-    coercer: Any = None,  # NEXT:
-):
+def create_field_resolver(cls: _FP.Coercing, provided_args: set[str]):
     """Pre-load dataclass fields to resolve missing defaults"""
 
     fields: dict[str, Any] = getattr(cls, "__dataclass_fields__", {})
@@ -141,10 +133,7 @@ def create_field_resolver(
         if field.default is not MISSING:
             return field.default
 
-        if coercer:  # NEXT:
-            value: Any = coercer(name, value)
-
-        return value
+        return cls.coerce(name, value)
 
     return resolve
 

@@ -21,7 +21,8 @@ from ....brick.call.lsp import SigSpec
 from ....brick.color.box import Colors
 from ....brick.field._sync import SyncField
 from ....brick.format import text
-from ....brick.reflect import AttrFilter, Binding, Visibility
+from ....brick.reflect import Binding, Visibility
+from ....forge.labor import AttrFilter
 from ....port._types import Types as _T  # noqa:N814
 from ....port.empty import VOID, MayBe
 from ....port.primitives import LockedClsMeta

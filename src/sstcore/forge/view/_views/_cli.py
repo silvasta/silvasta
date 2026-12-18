@@ -28,6 +28,7 @@ from ....brick.color.box import Colors
 from ....brick.format import norm
 from ....port.color import Color
 from ....port.event._dto import LineDTO, MarkdownDTO, PanelDTO, TableDTO
+from ...labor import scan
 from ..factory import TableViewDTO
 from ..factory import dto_factory as _factory
 
@@ -57,7 +58,7 @@ class TableMixin:
     """Create table from public attributes"""
 
     def __cli__(self) -> TableDTO:
-        return TableViewDTO.from_rows(reflect.scan.data(self))
+        return TableViewDTO.from_rows(scan.data(self))
 
 
 class PanelMixin:
@@ -66,7 +67,7 @@ class PanelMixin:
     @property
     def _panel_data(self):
         """Provide subhook for override custom panel data"""
-        return norm.dict_to_list(reflect.scan.data(self), sep=": ")
+        return norm.dict_to_list(scan.data(self), sep=": ")
 
     def __cli__(self) -> PanelDTO:
         return PanelDTO(

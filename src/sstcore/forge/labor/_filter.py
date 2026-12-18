@@ -5,10 +5,7 @@ Inspect arbitrary objects and safely pull out specific attributes
 - Execute functional stack together with Class Builder and Meta Constructors
 
                          DependencyLevel.sstcore.brick.reflect[1.1]
-"""
-
-
-# LATER: compare with port.link._operate or think about separate module here
+"""  # MOVE: latest when CachedDataclassMeta arrives in forge.engine
 
 __all__: list[str] = [
     "AttrFilter",
@@ -16,20 +13,27 @@ __all__: list[str] = [
 
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
-from typing import Self, TypeIs, reveal_type
+from typing import Any, Self, TypeIs, reveal_type
 from typing import Unpack as _U  # noqa:N814
 
+from ...brick.reflect import Visibility
 from ...port.annotate import AnnotationPresets as _AP  # noqa:N814
 from ...port.annotate import FilterParams as _FP  # noqa:N814
 from ...port.empty import VOID, May
 from ...port.structures import CachedDataclassMeta
-from ._check import Visibility
 
 
-@dataclass(frozen=True, slots=True)
-class AttrFilter(metaclass=CachedDataclassMeta):
-    # class AttrFilter(metaclass=CachedDataclassMeta[_FP.Evolve]):
-    # class AttrFilter(metaclass=CachedDataclassMeta[_FP.Evolve, "AttrFilter"]):
+class CachedDataclassFilter(CachedDataclassMeta, type):
+    def __call__(cls, **ckw: _U[_FP.Create]):
+        return super().__call__(**ckw)
+
+    def coerce(cls, name: str, value: Any, /) -> Any:
+        # TODO: not hardcoded, something like inspect and normalize
+        return frozenset(value) if name in ("include", "exclude") else value
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AttrFilter(metaclass=CachedDataclassFilter):
     """
     Immutable Flyweight-cached Attribute Acceptance Filter
 
@@ -44,14 +48,6 @@ class AttrFilter(metaclass=CachedDataclassMeta):
 
     """
 
-    # AI: this here didn't work very well
-    # if TYPE_CHECKING:
-    #     __init__: _FP.Init[Self]
-
-    # LATER:
-    # TASK: figure out how to parametrize the AttrFilter(...)
-    # - coerce the values before __post_init__!
-
     public: bool = True
     private: bool = False
     dunder: bool = False
@@ -62,18 +58,16 @@ class AttrFilter(metaclass=CachedDataclassMeta):
 
     def __post_init__(self) -> None:
         """Coerce incoming Iterables to frozenset and build Mask"""
-        object.__setattr__(self, "include", frozenset(self.include))
-        object.__setattr__(self, "exclude", frozenset(self.exclude))
         object.__setattr__(self, "mask", Visibility.combine(*self._flags))
-
-    @property
-    def _flags(self) -> tuple[bool, bool, bool]:
-        return self.public, self.private, self.dunder
 
     @classmethod
     def member(cls, target: object, /) -> TypeIs[Self]:
         """Is the Target an Instance of the Cls?"""
         return isinstance(target, cls)
+
+    @property
+    def _flags(self) -> tuple[bool, bool, bool]:
+        return self.public, self.private, self.dunder
 
     def __call__(self, name: str, /) -> bool:  # LATER: accept iter? or *names?
         """Predicate check: returns True if attribute should be kept."""
@@ -219,12 +213,12 @@ class AttrFilter(metaclass=CachedDataclassMeta):
         )
 
 
-AttrFilter()  # REMOVE: after tests
+reveal_type(AttrFilter())
 
 
 def _resolve_call(dunders: Iterable[str], **tkw: _U[_FP.Call]):
     call: _FP.Basic = {
-        "include": frozenset((*dunders, *tkw.get("add_include", ()))),
+        "include": (*dunders, *tkw.get("add_include", ())),  # TEST:
         "exclude": frozenset(tkw.get("exclude", ())),
         "invert": tkw.get("invert", False),
     }

@@ -15,7 +15,7 @@ __all__: list[str] = [
 
 from ....brick import reflect
 from ....brick.format import norm
-from ....brick.reflect import scan
+from ...labor import scan
 
 
 class ReprMixin:
