@@ -22,7 +22,7 @@ from collections.abc import Callable as _Callable
 from types import UnionType as _UnionType
 from typing import Any as _Any
 
-from ...port._types import Types as _T  # noqa:N814  # noqa:N814
+from ...port._types import Types as _T  # noqa:N814
 from ...port.color import Color as Color
 from ...port.empty import VOID as _VOID
 from ...port.empty import MayNot as _MayNot

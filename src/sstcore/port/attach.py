@@ -67,7 +67,7 @@ class WriteDescriptor[T](Descriptor, _t.Protocol):
     def __set__(self, unit: _t.Any, value: T) -> None:
         """Write the Field Attribute"""
 
-    def write(self, unit: object, value: T) -> None:
+    def write(self, unit: object, value: T, /) -> None:
         """Subhook - define the rules for attribute change"""
 
 
