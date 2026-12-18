@@ -24,6 +24,7 @@ from ...port.inspecting import LspViolation
 from ...port.link import portlink
 from .. import reflect
 from ..call.lsp import SigSpec
+from ..reflect._typehint import confirm as confirm_tkw
 from . import _store
 from ._decorate import CallableField
 
@@ -45,47 +46,35 @@ class StrategyField[**In, Out](CallableField[In, Out]):
     def __init__(
         self,
         func: _FI.SelfBound[In, Out],
-        *args,
+        /,
+        *,
         bind_to_self: Literal[True] = True,
-        tolerance: LspViolation = LspViolation.ZERO,
-        abstract: bool = False,
-        **kwargs,
+        **tkw: _U[_FI.StrategyNoBind],
     ) -> None: ...
     @overload
     def __init__(
         self,
         func: Callable[In, Out],
-        *args,
+        /,
+        *,
         bind_to_self: Literal[False],
-        tolerance: LspViolation = LspViolation.ZERO,
-        abstract: bool = False,
-        **kwargs,
+        **tkw: _U[_FI.StrategyNoBind],
     ) -> None: ...
     @overload
     def __init__(
-        self,
-        func: None = None,
-        *args,
-        bind_to_self: bool = True,
-        tolerance: LspViolation = LspViolation.ZERO,
-        abstract: bool = False,
-        **kwargs,
+        self, func: None = None, /, **tkw: _U[_FI.Strategy]
     ) -> None: ...
     def __init__(
         self,
-        func: _FI.MayBind[In, Out] | None = None,
-        *args,
-        bind_to_self: bool = True,
-        tolerance: LspViolation = LspViolation.ZERO,
-        abstract: bool = False,
-        **kwargs,
+        func: MayNot[_FI.MayBind[In, Out]] = None,
+        /,
+        **tkw: _U[_FI.Strategy],
     ):
-        """Overload for Method or Function"""
-
-        self.abstract: bool = abstract
-        self.tolerance: LspViolation = tolerance
+        """Overload for Method bound with Self/Cls or pure Function"""
+        self.abstract: bool = tkw.pop("abstract", False)
+        self.tolerance: LspViolation = tkw.pop("tolerance", LspViolation.ZERO)
         self.signature: MayNot[SigSpec] = None
-        super().__init__(func, *args, bind_to_self=bind_to_self, **kwargs)
+        super().__init__(func, **confirm_tkw(_FI.Call, **tkw))
 
     def clone(
         self,
@@ -99,7 +88,7 @@ class StrategyField[**In, Out](CallableField[In, Out]):
         )
         abstract_fallback: bool = self.abstract if func is None else False
         cloned: Self = type(self)(
-            func=None,
+            None,
             bind_to_self=self._evaluate_bind(to_self=tkw.get("bind_to_self")),
             tolerance=tkw.get("tolerance", self.tolerance),
             abstract=tkw.get("abstract", abstract_fallback),

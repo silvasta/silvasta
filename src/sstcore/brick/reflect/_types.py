@@ -41,6 +41,10 @@ def is_untyped(target: object, /) -> bool:
     return target is _t.Any or target is VOID or target is _EMPTY
 
 
+def is_metaclass(target: object, /) -> _t.TypeIs[type[type]]:
+    return isinstance(target, type) and issubclass(target, type)
+
+
 def is_subtype(sub: _t.Any, sup: _t.Any, /) -> bool:
     """Best-effort runtime subtype check supporting unions, None, and generics."""
 

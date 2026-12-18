@@ -4,7 +4,8 @@ Draw the Shape of the Data Primitives
                                   DependencyLevel.sstcore.port[0:1]
 """
 
-from . import _explained, _format, _hashed, _name, _params, _set
+from . import _explained, _field, _format, _hashed, _name, _params, _set
+from ._field import *
 from ._format import *
 from ._hashed import *
 from ._name import *
@@ -19,6 +20,7 @@ __all__: list[str] = [
     *_name.__all__,
     *_params.__all__,
     *_set.__all__,
+    *_field.__all__,
     "frozendict",
     # tuple
     "TupleBase",
@@ -26,11 +28,6 @@ __all__: list[str] = [
     "is_tuplebased",
     "is_notext_iter",
     "ExplainedTuple",
-    # fields
-    "UnitField",
-    "EvalField",
-    "EvalFunc",
-    "looks_like_evalfunc",
     # helper
     "unpack_types",
     "get_slots",
@@ -46,13 +43,9 @@ from ._explained import ExplainedTuple
 from ._frozen import frozendict
 from ._tupled import TupleBase, is_tuplebase_cls, is_tuplebased
 from ._zero import (
-    EvalField,
-    EvalFunc,
-    UnitField,
     get_slots,
     is_notext_iter,
     iter_slot_names,
-    looks_like_evalfunc,
     stringed,
     uniqued,
     unpack_types,

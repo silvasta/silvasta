@@ -10,9 +10,9 @@ __all__: list[str] = [
 
 from collections.abc import Mapping
 from typing import Any, Self
+from typing import Unpack as _U  # noqa:N814
 
 from ...port import attach
-from ...port.empty import MayNot
 from ...port.link import portlink
 from ...port.structures._gate import MapGate
 from ._base import DeleteField, ReadField, WriteField
@@ -26,45 +26,27 @@ class GateField[G: MapGate[Any, Any]](
 ):
     """Lazily attach an isolated MapGate, writes flow through absorb(), deletes clear()."""
 
-    def __init__(
-        self,
-        gate: _FI.GateFactory[G],
-        /,
-        *,
-        bind_unit: bool = False,
-        allow_replace: bool = False,
-        store: MayNot[_FI.StoreSpec] = None,
-        **gate_kwargs: Any,
-    ):
+    def __init__(self, gate: _FI.GateFactory[G], /, **tkw: _U[_FI.Gate]):
         self.gate_factory: _FI.GateFactory[G] = gate
-        self.bind_unit: bool = bind_unit
-        self.allow_replace: bool = allow_replace
-        self.gate_kwargs: dict[str, Any] = gate_kwargs
-        super().__init__(frozen=not allow_replace, store=store)
+        self.bind_unit: bool = tkw.pop("bind_unit", False)
+        self.allow_replace: bool = tkw.pop("allow_replace", False)
+
+        base_kw: _FI.Base = {"frozen": not self.allow_replace}
+        if (store := tkw.pop("store", None)) is not None:
+            base_kw["store"] = store
+
+        self.gate_kwargs: dict[str, Any] = dict(tkw)
+        super().__init__(**base_kw)
 
     @classmethod
     def bound(
-        cls,
-        gate: _FI.BoundGateFactory[G],
-        /,
-        *,
-        allow_replace: bool = False,
-        # AI: here it looks the same
-        store: MayNot[_FI.StoreSpec] = None,
-        **gate_kwargs,
+        cls, gate: _FI.BoundGateFactory[G], /, **tkw: _U[_FI.BoundGate]
     ) -> Self:
         """Instantiate the gate with the host `unit` as its first argument."""
-        return cls(
-            gate,
-            bind_unit=True,
-            allow_replace=allow_replace,
-            store=store,
-            **gate_kwargs,
-        )
+        return cls(gate, bind_unit=True, **tkw)
 
     def _assemble(self, unit: object) -> G:
         if self.bind_unit:
-            # AI: this might need a similar overload as StrategyField
             return self.gate_factory(unit, **self.gate_kwargs)
         return self.gate_factory(**self.gate_kwargs)
 

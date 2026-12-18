@@ -19,6 +19,7 @@ from ...port import attach
 from ...port.empty import VOID, MayNot
 from ...port.link import portlink
 from .. import reflect
+from ..reflect._typehint import confirm as confirm_tkw
 from ._base import BaseField, DeleteField, ReadField, ReadOnlyField
 from ._extend import ValidField
 
@@ -37,9 +38,9 @@ class FieldDecorator[**In, Out](BaseField):
     """
 
     def __init__(
-        self, func: MayNot[_FI.MayBind[In, Out]] = None, *args, **kwargs
+        self, func: MayNot[_FI.MayBind[In, Out]] = None, /, **tkw: _U[_FI.Base]
     ):
-        super().__init__(*args, **kwargs)
+        super().__init__(**tkw)
         if func is None:
             self.target_func: MayNot[_FI.MayBind[In, Out]] = None
         else:
@@ -97,7 +98,7 @@ class CallableField[**In, Out](
         self, func: MayNot[_FI.MayBind[In, Out]] = None, /, **tkw: _U[_FI.Call]
     ) -> None:
         self.bind_to_self: bool = tkw.pop("bind_to_self", True)
-        super().__init__(func, **tkw)
+        super().__init__(func, **confirm_tkw(_FI.Base, **tkw))
 
     def validate(self, unit: object, value: Callable, /) -> Callable[In, Out]:
         if not callable(value):

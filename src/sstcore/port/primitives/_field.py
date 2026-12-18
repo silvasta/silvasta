@@ -7,6 +7,7 @@ Utils
 __all__: list[str] = [
     "UnitField",
     "EvalField",
+    "ClsField",
     "EvalFunc",
     "looks_like_evalfunc",
 ]

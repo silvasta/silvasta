@@ -15,8 +15,7 @@ from pathlib import Path
 from typing import Self
 
 from ...port.empty import MayNot
-from ...port.primitives import FormatSpec
-from ...port.primitives._zero import EvalField
+from ...port.primitives import EvalField, FormatSpec
 from ...port.scanner import ScanData
 from ...util.path.guard import PathGuard
 

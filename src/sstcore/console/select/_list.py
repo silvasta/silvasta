@@ -27,7 +27,7 @@ from typing_extensions import TypedDict
 
 from ...brick import reflect
 from ...port.empty import MayNot
-from ...port.primitives._zero import ClsField, _rich_colorize
+from ...port.primitives import ClsField
 from ...port.represent import Stringable
 
 # TASK: check what can be generalized
@@ -62,6 +62,10 @@ class SelectableIcon:
     @classmethod
     def match(cls, selected: bool) -> str:
         return _rich_colorize(*(cls.YES if selected else cls.NO))
+
+
+def _rich_colorize(target, color="bold cyan", /):  # LATER: move to more general
+    return f"[{color}]{target}[/]" if color else target
 
 
 class SelectableItem(ListItem):

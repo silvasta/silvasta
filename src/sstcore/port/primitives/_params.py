@@ -24,6 +24,7 @@ from .._types import Types as _T  # noqa:N814
 from ..empty import VOID, MayNot
 from . import _tupled as _tup
 from . import _zero as _z
+from ._field import EvalField, UnitField
 from ._frozen import frozendict
 from ._tupled import NamedValue, SingleTuple, _Variadics
 
@@ -64,8 +65,8 @@ class _Feedable:
 class Var[T: Any = Any](NamedValue[T], _Feedable, _tup.TupleBase):
     """Variable with Name and Value"""
 
-    sep = _z.UnitField[str]("=")
-    keyformat = _z.EvalField(lambda v: f"{v}")
+    sep = UnitField[str]("=")
+    keyformat = EvalField(lambda v: f"{v}")
 
     def __new__(cls, name: object, value: T, /) -> Self:
         if not isinstance(name, str):

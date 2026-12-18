@@ -37,8 +37,8 @@ from .. import empty as _empty
 from .._types import Types as _T  # noqa:N814
 from ..empty import VOID
 from . import _format
+from ._field import UnitField
 from ._hashed import HashedTuple
-from ._zero import UnitField
 
 
 class _NamedValue[T: Any = Any](_typing.NamedTuple):

@@ -19,8 +19,8 @@ from typing import Unpack as _U  # noqa:N814
 
 from ....brick import reflect
 from ....brick.field import DecoratedField, ReadField, ValidField
-from ....brick.field._decorate import MayBind
 from ....port import attach
+from ....port.attach import FieldInputs as _FI  # noqa:N814
 from ....port.empty import MayNot
 from ....port.link import portlink
 from ....util.path._modulecast import ModuleArg, ModuleSpec
@@ -34,7 +34,10 @@ class PathGuardField(DecoratedField[PathArg, Path]):
     """Evaluate 0-Arg Method and normalize/validate via PathSpec"""
 
     def __init__(
-        self, func: MayNot[MayBind[..., Path]] = None, /, **spec: _U[_PT.Input]
+        self,
+        func: MayNot[_FI.MayBind[..., Path]] = None,
+        /,
+        **spec: _U[_PT.Input],
     ):
         self.spec: _PT.Input = spec
         super().__init__(func)
@@ -55,7 +58,7 @@ class FileField(PathGuardField):
 
     def __init__(
         self,
-        func: MayNot[MayBind[..., Path]] = None,
+        func: MayNot[_FI.MayBind[..., Path]] = None,
         /,
         *,
         raise_error: bool = True,

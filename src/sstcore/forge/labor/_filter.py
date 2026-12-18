@@ -204,7 +204,7 @@ class AttrFilter(metaclass=CachedDataclassFilter):
 
 
 if __name__ == "__main__":
-    # INFO: check this for AttrFilter(...) inspection
+    # INFO: check this for IDE AttrFilter(...) inspection
     # def _show_signature(ide_view: type[AttrFilter]):
     #     from typing import reveal_type
     #     reveal_type(ide_view())

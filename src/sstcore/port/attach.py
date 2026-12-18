@@ -29,7 +29,6 @@ __all__: list[str] = [
     "FieldInputs",
 ]
 
-
 import enum as _enum
 import typing as _t
 from collections.abc import Callable as _Callable
@@ -38,6 +37,7 @@ from typing import Any
 from typing_extensions import TypedDict as _TypedDict
 
 from ._types import _LockedClsMeta
+from .inspecting import LspViolation as _LspViolation
 from .solid import PolicyEnum as _PolicyEnum
 
 
@@ -215,7 +215,7 @@ class FieldInputs(metaclass=_LockedClsMeta):
     type StampFn[StampT] = _Callable[[Any], StampT]
     type EvolveFn[ValueT, StampT] = _Callable[[Any, ValueT, StampT], ValueT]
 
-    #  LINE: -- Atomic Fragments (always open) -- -- - -- -- - -- --
+    #  LINE: -- Atomic Fragments (open) -- -- - -- -- - -- --
 
     class _Store(_TypedDict, total=False):
         store: FieldInputs.StoreSpec
@@ -230,44 +230,61 @@ class FieldInputs(metaclass=_LockedClsMeta):
         bind_to_self: bool
 
     class _Tolerance(_TypedDict, total=False):
-        tolerance: Any  # tighten to LspViolation once imported in port
+        tolerance: _LspViolation
         abstract: bool
 
     class _Match(_TypedDict, total=False):
         enum_match: _Callable[..., Any] | None
         active: bool
 
-    class _Gate(_TypedDict, total=False):
-        bind_unit: bool
+    class _GateAllow(_TypedDict, total=False):
         allow_replace: bool
 
-    #  LINE: -- Progressive Levels (open for subclass growth) -- --
+    class _GateBind(_TypedDict, total=False):
+        bind_unit: bool
 
-    class Base(_Default, _Frozen, _Store, total=False):
-        """Shared kwargs accepted by BaseField and all subclasses."""
+    #  LINE: -- Composable Layers (open for inheritance) -- -- - -- --
 
-    class Reset(_Frozen, _Store, total=False):
+    class _Base(_Default, _Frozen, _Store, total=False): ...
+
+    class _Call(_Base, _Bind, total=False): ...
+
+    class _StrategyNoBind(_Base, _Tolerance, total=False): ...
+
+    class _Strategy(_StrategyNoBind, _Bind, total=False): ...
+
+    class _GateBase(_Store, _GateAllow, total=False): ...
+
+    #  LINE: -- Public Views (closed contracts) -- -- - -- -- - -- --
+
+    class Base(_Base, total=False, closed=True):
+        """Kwargs for BaseField and pass-through subclasses."""
+
+    class Reset(_Frozen, _Store, total=False, closed=True):
         """Kwargs for ResetField (default is explicit)."""
 
-    class Typed(Base, total=False):
+    class Typed(_Base, total=False, closed=True):
         """Kwargs for TypedField (types is explicit)."""
 
-    class Call(Base, _Bind, total=False):
+    class Call(_Call, total=False, closed=True):
         """Kwargs for CallableField."""
 
-    class Strategy(Call, _Tolerance, total=False):
-        """Kwargs for StrategyField / MorphingField."""
+    class StrategyNoBind(_StrategyNoBind, total=False, closed=True):
+        """Kwargs for StrategyField overloads where bind_to_self is explicit."""
 
-    class Policy(Base, total=False):
+    class Strategy(_Strategy, total=False, closed=True):
+        """Full kwargs for StrategyField / MorphingField."""
+
+    class Policy(_Base, total=False, closed=True):
         """Kwargs for PolicyFieldEngine."""
 
-    class MatchPolicy(Policy, _Match, total=False):
+    class MatchPolicy(_Base, _Match, total=False, closed=True):
         """Kwargs for MatchPolicyField."""
 
-    class Gate(_Store, _Gate, total=False):
+    #  LINE: -- Open-Forwarding Views (PEP 728 extra_items) -- -- - --
+
+    class BoundGate(_GateBase, total=False, extra_items=Any):
+        """Kwargs for GateField.bound (plus arbitrary gate_kwargs)."""
+
+    class Gate(_GateBase, _GateBind, total=False, extra_items=Any):
         """Kwargs for GateField (plus arbitrary gate_kwargs)."""
-
-    #  LINE: -- Closed Entrypoints (optional strict terminal views) --
-
-    class StrictBase(Base, total=False, closed=True):
-        """Closed BaseField kwargs for terminal checks."""

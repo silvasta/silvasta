@@ -68,7 +68,7 @@ class BaseField(NamedField):
         if store is not None:
             cls._store_spec: _FI.FieldStoreAny = _store.resolve(store)
 
-    def __init__(self, **tkw: _U[_FI.StrictBase]) -> None:
+    def __init__(self, **tkw: _U[_FI.Base]):
         self.default: Any = tkw.get("default", VOID)
         self.frozen: bool = tkw.get("frozen", False)
         raw_store: MayNot[_FI.StoreSpec] = tkw.get("store")
