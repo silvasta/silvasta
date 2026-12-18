@@ -8,12 +8,12 @@ __all__: list[str] = [
     "Inferno",
     "Ember",
     "FireTypes",
-    "TaskDTO",
+    "FireDTO",
     "FireSpec",
 ]
 
 from ._cls import Ember
-from ._data import FireSpec, FireTypes, TaskDTO
+from ._data import FireDTO, FireSpec, FireTypes
 from ._meta import Inferno
 
 if __name__ == "__main__":

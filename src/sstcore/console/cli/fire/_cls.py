@@ -14,8 +14,8 @@ from typing import Any, Unpack
 from ....brick import reflect
 from ....console.select import selector
 from ....util.print import printer
+from ._data import FireDTO
 from ._data import FireTypes as _FT  # noqa:N814
-from ._data import TaskDTO
 from ._meta import Inferno
 
 
@@ -74,9 +74,9 @@ class Ember(metaclass=Inferno):
         """How many Cls Task are runnable?"""
         return sum(1 for task in type(self) if task.is_runnable)
 
-    def __iter__(self) -> Iterator[TaskDTO]:
+    def __iter__(self) -> Iterator[FireDTO]:
         # CHECK: what about task.is_NOT_runnable??
-        """Provide all runnable TaskDTOs"""
+        """Provide all runnable FireDTOs"""
         for task in type(self):
             if task.is_runnable:
                 yield task

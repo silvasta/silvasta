@@ -10,54 +10,36 @@ __all__: list[str] = [
 
 import sys
 from collections.abc import Callable, Iterator
-from typing import Any, Never, Unpack
+from typing import Any, Unpack
 
 import fire
 
 from ....brick import reflect
+
+# TODO: export from brick.field (when proved useful)
 from ....brick.field._gate import GateField
 from ....brick.field._sync import SpecField
-from ....brick.reflect import Binding, Visibility
-from ....port.empty import VOID, MayBe
-from ....port.structures import MapGate
-from ._data import FireSpec, TaskDTO
+
+#
+from ....brick.reflect import Binding
+from ....port._types import Types as _T  # noqa:N814
+from ._data import FireDTO, FireGate, FireSpec
 from ._data import FireTypes as _FT  # noqa:N814
 
+IGNORE: str = "__fire_ignore__"  # REMOVE: if other aproach works
 
-class TaskGate(MapGate[str, TaskDTO]):
-    """Registry gate enforcing public visibility, spec filtering, and uniqueness."""
 
-    def __init__(self, owner: Inferno) -> None:
-        # AI: how to resolve the Inferno from here?
-        # - just use TaskGate[T:Inferno]?
-        # - why parametrize at all?
-        self.owner: Inferno = owner
-        super().__init__()
-
-    def locksmith(self, key: Any) -> str:
-        name: str = key if isinstance(key, str) else reflect.funcname(key)
-        if Visibility.classify(name) is not Visibility.PUBLIC:
-            raise ValueError(f"Task name must be public: {name!r}")
-        if not self.owner.spec.filter(name):
-            raise ValueError(
-                f"Task {name!r} excluded by {self.owner.__name__}.spec"
-            )
-        return name
-
-    def refine(self, value: Any) -> TaskDTO:
-        return value if isinstance(value, TaskDTO) else TaskDTO.create(value)
-
-    def __merging__(self, lock: str, data: MayBe[TaskDTO] = VOID, /) -> Never:
-        raise ValueError(f"Ex: {{{lock!r}: {data!r}}} on {self.owner.__name__}")
-
-    # IDEA: def items()->tuple[str,TaskDTO]:...
-    # IDEA: def __iter__()->Iterator[tuple[str,TaskDTO]]:...
+def _ignore(namespace: _T.NameSpace, /) -> set[str]:
+    """Temporary Helper: preferably withoug setattr flag..."""
+    return {
+        name for name, attr in namespace.items() if getattr(attr, IGNORE, False)
+    }
 
 
 class Inferno(type):
     """MetaCls: Install Setup for wrapping fire.Fire"""
 
-    tasks: GateField[TaskGate] = GateField.bound(TaskGate)
+    tasks: GateField[FireGate] = GateField.bound(FireGate)
     spec: SpecField[FireSpec] = SpecField(FireSpec)
 
     #  LINE: -- Main -- -- - -- -- - -- -- - -- -- - -- -- - -- --
@@ -67,42 +49,60 @@ class Inferno(type):
         name: str,
         bases: tuple[type, ...],
         namespace: dict[str, Any],
-        prune: bool = True,  # NEXT:
         spec: FireSpec | None = None,
-        **ckw: Unpack[_FT.ClsInput],
+        **ckw: Unpack[_FT.MetaInput],
     ) -> Inferno:
-        _ = ckw  # TODO:
-        # TASK: inspect signatures and Unpack typed kwargs
 
-        if prune:
-            namespace: dict[str, Any] = {
-                key: attr
-                # AI: how to iterate over the tasks?
-                # (the current execution here is broken, but it will be not the last time where it is needed)
-                for key, attr in mcls.tasks.items()  # ty:ignore FIX:
-                # AI: how to get the filter here?
-                # (the current execution here is broken, but it will be not the last time where it is needed)
-                if mcls.spec.filter(key)  # ty:ignore FIX:
-            }
+        resolved_spec: FireSpec = (
+            spec
+            if spec is not None
+            # AI: how to build Firespec.empty? either ignore or with Inferno.spec?
+            else FireSpec(**ckw)
+        )
+
+        # TODO: combine this steps somehow
+        ignored: set[str] = _ignore(namespace)
+        resolved_spec.exclude.update(ignored)
+        if ckw.get("prune", False):
+            namespace: _T.NameSpace = resolved_spec.prune(namespace)
+
         cls: Inferno = super().__new__(mcls, name, bases, namespace)
-        mcls.spec.build(cls, spec, **ckw)
+        mcls.spec.write(cls, resolved_spec)
+
+        for key, attr in namespace.items():
+            # AI_QUESTION: isn't it possible to filter only once?
+            if resolved_spec.filter(key) and Binding.match(attr):
+                cls.tasks[key] = attr
+
         return cls
+
+    # AI: the below helpers might be helpful and somehow applied, or just copy the useful part
+    def _add_dto(cls, dto: FireDTO):
+        cls.tasks[dto.name] = dto
+        if dto.name not in vars(cls):
+            attr: Any = (
+                staticmethod(dto.func)
+                if dto.binding is Binding.FUNC
+                else dto.func
+            )
+            setattr(cls, dto.name, attr)
+        return dto
 
     #  LINE: -- Dunders -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
-    def __getitem__(cls, key: str) -> TaskDTO:
+    def __getitem__(cls, key: str) -> FireDTO:
         return cls.tasks[key]
 
-    def __setitem__(cls, key: str, target: Binding.Call | TaskDTO) -> None:
+    def __setitem__(cls, key: str, target: Binding.Call | FireDTO) -> None:
         cls.tasks[key] = (
-            target if isinstance(target, TaskDTO) else TaskDTO.create(target)
+            target if isinstance(target, FireDTO) else FireDTO.create(target)
         )
 
     def __contains__(cls, target: object) -> bool:
         """Is the Target a registered Name, DTO or Function?"""
         if isinstance(target, str):
             return target in cls.tasks
-        if isinstance(target, TaskDTO):
+        if isinstance(target, FireDTO):
             return cls.tasks.get(target.name) == target
         if callable(target):
             return any(dto.func is target for dto in cls.tasks.values())
@@ -112,8 +112,8 @@ class Inferno(type):
         """How many Cls Task are available?"""
         return len(cls.tasks)
 
-    def __iter__(cls) -> Iterator[TaskDTO]:
-        """Provide all registered TaskDTOs"""
+    def __iter__(cls) -> Iterator[FireDTO]:
+        """Provide all registered FireDTOs"""
         return iter(cls.tasks.values())
 
     def __dir__(cls) -> list[str]:  # IMPORTANT:
@@ -159,8 +159,8 @@ class Inferno(type):
             if name in cls:
                 # Sync with Inferno.mount
                 raise ValueError(f"duplicate task name: {name!r}")
-            dto: TaskDTO = TaskDTO.create(task)
-            setattr(cls, name, staticmethod(task))  # ty:ignore FIX:
+            dto: FireDTO = FireDTO.create(task)
+            setattr(cls, name, staticmethod(task))  #
             cls[name] = dto
         return cls
 
@@ -170,43 +170,16 @@ class Inferno(type):
     # NEXT:
     @staticmethod
     def _ignore[F: Callable[..., Any]](func: F) -> F:
-        setattr(func, "__fire_ignore__", True)  # noqa:B010
+        setattr(func, IGNORE, True)  # noqa:B010
         return func
+
+    # AI: the staticmethod ignore looks simpler but brings its own issues with the injected pseudo-flag,
+    # - using the ignore to actually track something, writing to the global registry would be perfect
 
     # NEXT:
     @classmethod
     def _ignore[F: Callable[..., Any]](cls, func: F) -> F:
         """Keep a method public but exclude it from Ember"""
-        cls.spec.exclude.add(reflect.objname(func))  # ty:ignore FIX:
+        # AI: nice would be to have a list with all ignores in the end And a list with all accepts
+        cls.spec.exclude.add(reflect.objname(func))
         return func
-
-    #  LINE: -- Collected, to refactor/remove -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-    def _filter_vars(cls) -> None:
-        # FIX: vars(cls)?? not from Meta but from Cls
-        """Collect the subclass body into its own registry copy"""
-        cls.tasks: _FT.TaskData = {}
-
-        for name, member in vars(cls).items():
-            if cls.spec.filter(name) and Binding.match(member):
-                task: TaskDTO = TaskDTO.create(member)
-                cls[task.name] = task
-
-    def _check_unique(cls, dto: TaskDTO):
-        if Visibility.classify(dto.name) is not Visibility.PUBLIC:
-            raise ValueError(f"Task name must be public: {dto.name!r}")
-        if dto.name in cls.tasks:
-            raise ValueError(
-                f"Command {dto.name!r} already mounted on {cls.__name__}"
-            )
-
-    def _add_dto(cls, dto: TaskDTO):
-        cls.tasks[dto.name] = dto
-        if dto.name not in vars(cls):
-            attr: Any = (
-                staticmethod(dto.func)
-                if dto.binding is Binding.FUNC
-                else dto.func
-            )
-            setattr(cls, dto.name, attr)
-        return dto

@@ -6,13 +6,13 @@
 
 __all__: list[str] = [
     "FireTypes",
-    "TaskDTO",
+    "FireDTO",
     "FireSpec",
 ]
 
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from typing import Any, Literal, Self, Unpack
+from typing import Any, Literal, Never, Protocol, Self, Unpack
 
 from typing_extensions import TypedDict
 
@@ -21,30 +21,15 @@ from ....brick.call.lsp import SigSpec
 from ....brick.color.box import Colors
 from ....brick.field._sync import SyncField
 from ....brick.format import text
-from ....brick.reflect import AttrFilter, Binding
+from ....brick.reflect import AttrFilter, Binding, Visibility
+from ....port._types import Types as _T  # noqa:N814
+from ....port.empty import VOID, MayBe
 from ....port.primitives import LockedClsMeta
-
-
-class FireTypes(metaclass=LockedClsMeta):
-    """Collect and Define the Types for Paths"""
-
-    type TaskData = dict[str, TaskDTO]
-    type DefaultOnEmpty = Literal["all", "help", "pick", "safe"]
-
-    class Input(TypedDict):  # IDEA: unpack and forward to fire?
-        safe: bool
-
-    class ClsInput(TypedDict, total=False):
-        default: FireTypes.DefaultOnEmpty
-        safe: bool
-        filter: AttrFilter
-
-    class SpecInput(ClsInput, total=False):
-        exclude: Iterable[str]
+from ....port.structures import MapGate
 
 
 class FireSpec:
-    """Define the Single Data Point of the Pipeline"""
+    """Define the Single Data Point of the Inferno"""
 
     filter: SyncField[AttrFilter, frozenset[str]] = SyncField(
         base=AttrFilter.default(),
@@ -61,9 +46,18 @@ class FireSpec:
         if (filter := tkw.get("filter")) is not None:
             self.filter: AttrFilter = filter
 
+    def prune(self, namespace: _T.NameSpace, /) -> _T.NameSpace:
+        """Manipulate NameSpace: Remove Ignores"""
+        return {  # IDEA: just do it in-place?
+            key: attr
+            for key, attr in namespace.items()
+            # REMOVE: why "__"??!!! inclue in FILTER
+            if key.startswith("__") or self.filter(key)
+        }
+
 
 @dataclass(frozen=True, slots=True)
-class TaskDTO:
+class FireDTO:
     """Immutable Task Record: callable, identity, doc and binding info"""
 
     call: Binding.Call
@@ -118,3 +112,57 @@ class TaskDTO:
             doc=reflect.attr.doc(target),
             sig=SigSpec.detect(target, bind_to_self=bind),
         )
+
+
+class FireGate(MapGate[str, FireDTO]):
+    """Registry gate enforcing public visibility, spec filtering, and uniqueness."""
+
+    def __init__(self, owner: FireTypes.Host) -> None:
+        self.owner: FireTypes.Host = owner
+        super().__init__()
+
+    # IDEA: def items()->tuple[str,FireDTO]:...
+    # IDEA: def __iter__()->Iterator[tuple[str,FireDTO]]:...
+
+    def host(self) -> str:
+        return self.owner.__name__
+
+    def __merging__(self, lock: str, data: MayBe[FireDTO] = VOID, /) -> Never:
+        """Subhook overwrite: Handle access on existing Entry"""
+        raise ValueError(f"Ex: {{{lock!r}: {data!r}}} on {self.owner.__name__}")
+
+    def locksmith(self, key: Any) -> str:
+        """Subhook overwrite: Handle raw_key -> key"""
+        name: str = key if isinstance(key, str) else reflect.funcname(key)
+        if Visibility.classify(name) is not Visibility.PUBLIC:
+            raise ValueError(f"Task name must be public: {name!r}")
+        if not self.owner.spec.filter(name):
+            raise ValueError(f"Task {name!r} excluded by {self.host}.spec")
+        return name
+
+    def refine(self, value: Any) -> FireDTO:  # CHECK: when needed?
+        return value if isinstance(value, FireDTO) else FireDTO.create(value)
+
+
+class FireTypes(metaclass=LockedClsMeta):
+    """Collect and Define the Types for the Infero-Ember-fire.Fire wrapper"""
+
+    type DefaultOnEmpty = Literal["all", "help", "pick", "safe"]
+
+    # TASK: unpack and forward to fire?
+    class Input(TypedDict):  # for CLI
+        safe: bool
+
+    class _SpecAndMetaInput(Input):
+        default: FireTypes.DefaultOnEmpty
+        filter: AttrFilter
+
+    class MetaInput(_SpecAndMetaInput, total=False, closed=True):
+        prune: bool
+
+    class SpecInput(_SpecAndMetaInput, total=False):
+        exclude: Iterable[str]
+
+    class Host(Protocol):
+        __name__: str
+        spec: FireSpec
