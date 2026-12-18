@@ -45,14 +45,14 @@ class FireSpec:
         self.safe: bool = tkw.get("safe", False)
         self.exclude: set[str] = set(tkw.get("exclude", ()))
         if (filter := tkw.get("filter")) is not None:
-            self.filter = filter
+            self.filter: AttrFilter = filter
 
     def prune(self, namespace: _T.NameSpace, /) -> _T.NameSpace:
         """Manipulate NameSpace: Remove Ignores"""
         return {  # IDEA: just do it in-place?
             key: attr
             for key, attr in namespace.items()
-            # REMOVE: why "__"??!!! inclue in FILTER
+            # REMOVE: why "__"?? we just need a proper filter
             if key.startswith("__") or self.filter(key)
         }
 
@@ -65,7 +65,6 @@ class FireDTO:
     name: str
     doc: str
     sig: SigSpec
-    # IDEA: params:port.primitives.Params (with default values etc)
 
     def __post_init__(self):
         if not self.doc:
@@ -150,11 +149,11 @@ class FireTypes(metaclass=LockedClsMeta):
 
     type DefaultOnEmpty = Literal["all", "help", "pick", "safe"]
 
-    # TASK: unpack and forward to fire?
-    class Input(TypedDict):  # for CLI
+    # TASK: unpack and forward to fire (more will follow)
+    class CliInput(TypedDict):
         safe: bool
 
-    class _SpecAndMetaInput(Input):
+    class _SpecAndMetaInput(CliInput):
         default: FireTypes.DefaultOnEmpty
         filter: AttrFilter
 

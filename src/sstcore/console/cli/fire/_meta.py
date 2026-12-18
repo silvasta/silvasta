@@ -10,15 +10,12 @@ __all__: list[str] = [
 
 import sys
 from collections.abc import Callable, Iterator
-from typing import Any, Unpack
+from typing import Any, Unpack, overload
 
 import fire
 
 from ....brick import reflect
-
-# TODO: export from brick.field (when proved useful)
-from ....brick.field._gate import GateField
-from ....brick.field._sync import SpecField
+from ....brick.field import GateField, SpecField
 
 #
 from ....brick.reflect import Binding
@@ -26,14 +23,19 @@ from ....port._types import Types as _T  # noqa:N814
 from ._data import FireDTO, FireGate, FireSpec
 from ._data import FireTypes as _FT  # noqa:N814
 
-IGNORE: str = "__fire_ignore__"  # REMOVE: if other aproach works
+IGNORE: str = "__fire_ignore__"  # REMOVE: if other approach works
 
 
-def _ignore(namespace: _T.NameSpace, /) -> set[str]:
+def _ignore(namespace: _T.NameSpace, /) -> set[str]:  # REMOVE:
     """Temporary Helper: preferably withoug setattr flag..."""
     return {
         name for name, attr in namespace.items() if getattr(attr, IGNORE, False)
     }
+
+
+def todo(target, **tkw: Unpack[_FT.CliInput]) -> Iterator[tuple[str, Any]]:
+    # AI: missing is adding this somehow to the signatures
+    return reflect.typehint.iter(target)
 
 
 class Inferno(type):
@@ -43,6 +45,18 @@ class Inferno(type):
     spec: SpecField[FireSpec] = SpecField(FireSpec)
 
     #  LINE: -- Main -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+    @overload
+    def __call__(cls, **kwargs) -> Any: ...  # TODO: type kwargs
+    @overload
+    def __call__(cls, *tasks: Binding.Call) -> Inferno: ...
+    def __call__(cls, *tasks: Binding.Call, **kwargs) -> Any:
+        if tasks and kwargs:
+            raise TypeError("Pass either tasks to mount or kwargs for init")
+        if tasks:
+            mounted: Inferno = type(f"{cls.__name__}CLI", (cls,), {})
+            return mounted.prepare(*tasks)
+        else:
+            return super().__call__(**kwargs)
 
     def __new__(
         mcls,
@@ -70,8 +84,63 @@ class Inferno(type):
 
         return cls
 
-    # AI: the below helpers might be helpful and somehow applied, or just copy the useful part
+    #  LINE: -- Methods on cli -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+    def fire(cls) -> None:
+        """Launch the CLI; empty argv runs the DEFAULT action"""
+        args: list[str] = list(sys.argv[1:])
+        has_command: bool = any(not a.startswith("-") for a in args)
+
+        if not has_command:
+            app = cls()
+            match cls.spec.default:
+                case "pick":
+                    app.pick()
+                case "all":
+                    app.all()
+                case "safe":
+                    app._safe = True
+                    app.all()
+                case "help":
+                    sys.argv.append("--help")
+
+        # NEXT: probably remove, wrong place, wrong call
+        # - something that prepares the tasks like:
+        # cls = type("FireRuntime", (cls,), {})
+        fire.Fire(cls)
+
+    def prepare(cls, *tasks: Binding.Call) -> Inferno:
+        """Load injected Functions and Methods as staticmethods"""
+        for task in tasks:
+            name: str = reflect.funcname(task)
+            if not cls.spec.filter(name):  # CHECK: negation
+                raise ValueError(f"task name must be public: {name!r}")
+            if name in cls:
+                raise ValueError(f"duplicate task name: {name!r}")
+            dto: FireDTO = FireDTO.create(task)
+            setattr(cls, name, staticmethod(task))  # ty:ignore FIX:
+            cls[name] = dto
+        return cls
+
+    # NEXT:
+    @staticmethod
+    def _ignore[F: Callable[..., Any]](func: F) -> F:
+        setattr(func, IGNORE, True)  # noqa:B010
+        return func
+
+    # AI: the staticmethod ignore looks simpler but brings its own issues with the injected pseudo-flag,
+    # - using the ignore to actually track something, writing to the global registry would be perfect
+
+    # NEXT:
+    @classmethod
+    def ignore[F: Callable[..., Any]](cls, func: F) -> F:
+        """Keep a method public but exclude it from Ember"""
+        # AI: nice would be to have a list with all ignores in the end And a list with all accepts
+        cls.spec.exclude.add(reflect.objname(func))  # ty:ignore FIX:
+        return func
+
     def _add_dto(cls, dto: FireDTO):
+        # AI: this here is mostly to delete, maybe the idea with the staticmethod?
         cls.tasks[dto.name] = dto
         if dto.name not in vars(cls):
             attr: Any = (
@@ -119,61 +188,3 @@ class Inferno(type):
     def __repr__(cls):
         tasks: str = "\n".join(f"{' ' * 4}{task}" for task in cls)
         return f"{cls}[{f'\n{tasks}\n' or '...'}]"
-
-    #  LINE: -- Methods on cli -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-    def fire(cls) -> None:
-        """Launch the CLI; empty argv runs the DEFAULT action"""
-
-        args: list[str] = list(sys.argv[1:])
-        has_command: bool = any(not a.startswith("-") for a in args)
-
-        if not has_command:
-            app = cls()
-            match cls.spec.default:
-                case "pick":
-                    app.pick()
-                case "all":
-                    app.all()
-                case "safe":
-                    app._safe = True
-                    app.all()
-
-        # NEXT: probably remove, wrong place, wrong call
-        # - something that prepares the tasks like:
-        # cls = type("FireRuntime", (cls,), {})
-        fire.Fire(cls)
-
-    def prepare(cls, *tasks: Binding.Call) -> Inferno:
-        """Load injected Functions and Methods as staticmethods"""
-        for task in tasks:
-            name: str = reflect.funcname(task)
-            if not cls.spec.filter(name):  # CHECK: negation
-                raise ValueError(f"task name must be public: {name!r}")
-            if name in cls:
-                # Sync with Inferno.mount
-                raise ValueError(f"duplicate task name: {name!r}")
-            dto: FireDTO = FireDTO.create(task)
-            setattr(cls, name, staticmethod(task))  # ty:ignore FIX:
-            cls[name] = dto
-        return cls
-
-    def ignore[F: Callable[..., Any]](cls, func: F) -> F:
-        raise NotImplementedError(func)
-
-    # NEXT:
-    @staticmethod
-    def _ignore[F: Callable[..., Any]](func: F) -> F:
-        setattr(func, IGNORE, True)  # noqa:B010
-        return func
-
-    # AI: the staticmethod ignore looks simpler but brings its own issues with the injected pseudo-flag,
-    # - using the ignore to actually track something, writing to the global registry would be perfect
-
-    # NEXT:
-    @classmethod
-    def _ignore[F: Callable[..., Any]](cls, func: F) -> F:
-        """Keep a method public but exclude it from Ember"""
-        # AI: nice would be to have a list with all ignores in the end And a list with all accepts
-        cls.spec.exclude.add(reflect.objname(func))  # ty:ignore FIX:
-        return func
