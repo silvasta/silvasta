@@ -44,7 +44,7 @@ class FireSpec:
         self.safe: bool = tkw.get("safe", False)
         self.exclude: set[str] = set(tkw.get("exclude", ()))
         if (filter := tkw.get("filter")) is not None:
-            self.filter: AttrFilter = filter
+            self.filter = filter
 
     def prune(self, namespace: _T.NameSpace, /) -> _T.NameSpace:
         """Manipulate NameSpace: Remove Ignores"""

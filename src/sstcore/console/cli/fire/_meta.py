@@ -53,25 +53,19 @@ class Inferno(type):
         **ckw: Unpack[_FT.MetaInput],
     ) -> Inferno:
 
-        resolved_spec: FireSpec = (
-            spec
-            if spec is not None
-            # AI: how to build Firespec.empty? either ignore or with Inferno.spec?
-            else FireSpec(**ckw)
-        )
+        _spec: FireSpec = mcls.spec.ensure(mcls, spec)  # CHECK:
 
-        # TODO: combine this steps somehow
-        ignored: set[str] = _ignore(namespace)
-        resolved_spec.exclude.update(ignored)
-        if ckw.get("prune", False):
-            namespace: _T.NameSpace = resolved_spec.prune(namespace)
+        ignored: set[str] = _ignore(namespace)  # REMOVE: ??
+        _spec.exclude.update(ignored)
+
+        if ckw.get("prune", False):  # IMPORTANT: prune here! on flag
+            namespace: _T.NameSpace = _spec.prune(namespace)
 
         cls: Inferno = super().__new__(mcls, name, bases, namespace)
-        mcls.spec.write(cls, resolved_spec)
+        mcls.spec.write(cls, _spec)
 
         for key, attr in namespace.items():
-            # AI_QUESTION: isn't it possible to filter only once?
-            if resolved_spec.filter(key) and Binding.match(attr):
+            if _spec.filter(key) and Binding.match(attr):
                 cls.tasks[key] = attr
 
         return cls
@@ -160,7 +154,7 @@ class Inferno(type):
                 # Sync with Inferno.mount
                 raise ValueError(f"duplicate task name: {name!r}")
             dto: FireDTO = FireDTO.create(task)
-            setattr(cls, name, staticmethod(task))  #
+            setattr(cls, name, staticmethod(task))  # ty:ignore FIX:
             cls[name] = dto
         return cls
 
@@ -181,5 +175,5 @@ class Inferno(type):
     def _ignore[F: Callable[..., Any]](cls, func: F) -> F:
         """Keep a method public but exclude it from Ember"""
         # AI: nice would be to have a list with all ignores in the end And a list with all accepts
-        cls.spec.exclude.add(reflect.objname(func))
+        cls.spec.exclude.add(reflect.objname(func))  # ty:ignore FIX:
         return func
