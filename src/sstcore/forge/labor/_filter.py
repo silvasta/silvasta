@@ -34,18 +34,6 @@ class CachedDataclassFilter(CachedDataclassMeta, type):
     def __call__[C: Any](cls: type[C], /, **ckw: _U[_FP.Create]) -> C:
         return super().__call__(**ckw)
 
-    def coerce(cls, name: str, value: Any, /) -> Any:
-        return frozenset(value) if name in ("include", "exclude") else value
-
-
-def _show_signature(ide_view: type[AttrFilter]):  # REMOVE: after test
-    from typing import reveal_type
-
-    reveal_type(ide_view())
-    reveal_type(ide_view.__call__)
-    reveal_type(type(ide_view).__call__)
-    AttrFilter()
-
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AttrFilter(metaclass=CachedDataclassFilter):
@@ -67,7 +55,6 @@ class AttrFilter(metaclass=CachedDataclassFilter):
     mask: Visibility = field(init=False, repr=False, compare=False)
 
     COERCERS: ClassVar[Mapping[str, Callable]] = {
-        # AI: frozenset is cheap and filters are cached
         "include": frozenset,
         "exclude": frozenset,
     }
@@ -90,49 +77,13 @@ class AttrFilter(metaclass=CachedDataclassFilter):
         return self.public, self.private, self.dunder
 
     def __call__(self, name: str, /) -> bool:
-        # AI_TASK: any good idea how to do this without messing something up?
-        """Dispatch Single or Multi Tasks"""
-        raise NotImplementedError
-
-    def multi(self, *names: str) -> Iterator[bool]:
-        for name in names:
-            yield self.single(name)
-
-    def single(self, name: str, /) -> bool:
-        """Predicate check: True for Keep Attribute"""
-        if name in self.exclude:
-            hit = False
-        elif name in self.include:
-            hit = True
-        else:
-            hit = bool(self.mask & Visibility.classify(name))
-        return hit ^ self.invert
-
-    def _single2_backup(self, name: str, /) -> bool:
-        """Predicate check: True for Keep Attribute"""
-        hit: bool = (
-            (name not in self.exclude)
-            and (name in self.include)
-            or (bool(self.mask & Visibility.classify(name)))
-        )
-        return hit ^ self.invert
-
-    def _single2(self, name: str, /) -> bool:
-        """Predicate check: True for Keep Attribute"""
-        hit: bool = (
-            name not in self.exclude
-            and name in self.include
-            or bool(self.mask & Visibility.classify(name))
-        )
-        return hit ^ self.invert
-
-    # AI: this looks absolutely the best. short, clear, is it correct?
-    def _single1(self, name: str, /) -> bool:
         """Predicate check: True for Keep Attribute"""
         return (
             name not in self.exclude
-            and name in self.include
-            or bool(self.mask & Visibility.classify(name))
+            and (
+                name in self.include
+                or bool(self.mask & Visibility.classify(name))
+            )
         ) ^ self.invert
 
     def mapped[V](self, mapping: Mapping[str, V], /) -> dict[str, V]:
@@ -242,11 +193,38 @@ class AttrFilter(metaclass=CachedDataclassFilter):
     @classmethod
     def resolve(cls, filter: May[Self] = VOID, /, **tkw: _U[_FP.Delta]) -> Self:
         """Resolve AttrFilter-VOID-None into an active AttrFilter"""
-        return (
+        base: Self = (
             filter
             if cls.member(filter)
-            else {
-                VOID: cls.default(),
-                None: cls.empty(),
-            }[filter]
-        ).evolve(**tkw)
+            else cls.default()
+            if filter is VOID
+            else cls.empty()
+        )
+        return base.evolve(**tkw) if tkw else base
+
+
+if __name__ == "__main__":
+    # INFO: check this for AttrFilter(...) inspection
+    # def _show_signature(ide_view: type[AttrFilter]):
+    #     from typing import reveal_type
+    #     reveal_type(ide_view())
+    #     reveal_type(ide_view.__call__)
+    #     reveal_type(type(ide_view).__call__)
+    #     AttrFilter()
+    from rich import print
+
+    f1 = AttrFilter.protocol(add_include=("__str__", "coerce"))
+    print(f"{f1}")
+    print()
+    print(f"{f1=}")
+    print()
+    print(f1)
+    print()
+    print(f"{f1('coerce')=}")
+    print(f"{f1('__str__')=}")
+    print(f"{f1('__repr__')=}")
+
+    f2 = AttrFilter.empty()
+    print(f2)
+
+    confirm_tkw(_FP.Empty, add_include="fail", invert=True, include=("coerce",))

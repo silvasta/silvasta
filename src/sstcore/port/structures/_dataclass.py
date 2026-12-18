@@ -21,7 +21,6 @@ Define the Behaviour of DataClasses
 __all__: list[str] = [
     "DataClass",
     "CachedDataclassMeta",
-    "create_field_resolver",
     "SpecBase",
     "DataClassSpec",
     "ParamSpec",
@@ -45,7 +44,6 @@ from ._gate import CacheGate
 type Cache = CacheGate[CacheKey, DataClass]  # TODO: some LockedCls
 type CacheKey = tuple[HashedTuple, ...]
 type FieldResolver = _t.Callable[[str, Any], Any]
-type CoercedIter = _t.Iterator[tuple[str, Any]]
 
 
 class CachedDataclassMeta(type):
@@ -73,24 +71,9 @@ class CachedDataclassMeta(type):
         - Provide fetched unique Instance, create and cache if needed
 
         """
-
-        bound: _i.BoundArguments = cls.__signature__.bind(*args, **kwargs)
-        resolver: FieldResolver = create_field_resolver(cls, bound)
-        cache_key: CacheKey = tuple(
-            HashedTuple(name, resolver(name, value))
-            for name, value in bound.arguments.items()
-        )
-        return cls.cache.fetch(
-            cache_key,
-            factory=lambda: super(CachedDataclassMeta, cls).__call__(
-                *bound.args, **bound.kwargs
-            ),
-        )
-
-    def __call__1(cls, *args, **kwargs):
         bound: _i.BoundArguments = cls.__signature__.bind(*args, **kwargs)
         return cls.cache.fetch(
-            key=tuple(HashedTuple(n, v) for n, v in resolve_fields(cls, bound)),
+            key=tuple(HashedTuple(n, v) for n, v in cls._resolve_fields(bound)),
             factory=lambda: super(CachedDataclassMeta, cls).__call__(
                 *bound.args, **bound.kwargs
             ),
@@ -120,62 +103,24 @@ class CachedDataclassMeta(type):
             )
         return cls._sig
 
+    def _resolve_fields(
+        cls: _FP.Coercing, bound: _i.BoundArguments
+    ) -> _t.Iterator[tuple[str, Any]]:
+        """Pre-load dataclass fields to resolve missing defaults"""
 
-def create_field_resolver(
-    cls: _FP.Coercing, bound: _i.BoundArguments
-) -> FieldResolver:
-    """Pre-load dataclass fields to resolve missing defaults"""
+        fields: dict[str, Any] = getattr(cls, "__dataclass_fields__", {})
+        provided_args: set[str] = set(bound.arguments.keys())
+        bound.apply_defaults()
 
-    fields: dict[str, Any] = getattr(cls, "__dataclass_fields__", {})
-    provided_args: set[str] = set(bound.arguments.keys())
-    bound.apply_defaults()
-
-    def resolve(name: str, value: Any) -> Any:
-        field: MayBe = fields.get(name, VOID)
-        if name not in provided_args and field is not VOID:
-            if field.default_factory is not MISSING:
-                value: Any = field.default_factory()
-            if field.default is not MISSING:
-                value: Any = field.default
-        bound.arguments[name] = (coerced := cls.coerce(name, value))
-        return coerced
-
-    return resolve
-
-
-def resolve_fields(cls: _FP.Coercing, bound: _i.BoundArguments) -> CoercedIter:
-    """Pre-load dataclass fields to resolve missing defaults"""
-
-    fields: dict[str, Any] = getattr(cls, "__dataclass_fields__", {})
-    provided_args: set[str] = set(bound.arguments.keys())
-    bound.apply_defaults()
-
-    for name, value in bound.arguments.items():
-        field: MayBe = fields.get(name, VOID)
-        if name not in provided_args and field is not VOID:
-            if field.default_factory is not MISSING:
-                value: Any = field.default_factory()
-            if field.default is not MISSING:
-                value: Any = field.default
-        bound.arguments[name] = (coerced := cls.coerce(name, value))
-        yield coerced
-
-
-def ___create_field_resolver(cls: _FP.Coercing, args: set[str]):
-    """Pre-load dataclass fields to resolve missing defaults"""
-
-    fields: dict[str, Any] = getattr(cls, "__dataclass_fields__", {})
-
-    def resolve(name: str, value: Any) -> Any:
-        if name not in args and (field := fields.get(name, VOID)) is not VOID:
-            if field.default_factory is not MISSING:
-                value: Any = field.default_factory()
-            if field.default is not MISSING:
-                value: Any = field.default
-
-        return cls.coerce(name, value)
-
-    return resolve
+        for name, value in bound.arguments.items():
+            field: MayBe = fields.get(name, VOID)
+            if name not in provided_args and field is not VOID:
+                if field.default_factory is not MISSING:
+                    value: Any = field.default_factory()
+                elif field.default is not MISSING:
+                    value: Any = field.default
+            bound.arguments[name] = (coerced := cls.coerce(name, value))
+            yield name, coerced
 
 
 #  LINE: -- Specs -- -- - -- -- - -- -- - -- -- - -- -- - -- --

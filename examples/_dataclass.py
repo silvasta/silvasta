@@ -74,3 +74,7 @@ def _fly_weight_demo1():
     print()
     print(f"{QueryFilter.cache!r}")
     print(f"{QueryFilter.cache._data!r}")
+
+
+if __name__ == "__main__":
+    main()
