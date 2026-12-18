@@ -83,6 +83,7 @@ class CachedDataclassMeta(type):
         _field_resolver = create_field_resolver(cls, provided_args)
 
         cache_key: CacheKey = tuple(
+            # NOTE: maybe write earlier: bound.arguments[name]=_field_resolver(...)
             HashedTuple(name, _field_resolver(name, value))
             for name, value in bound.arguments.items()
         )
@@ -119,19 +120,17 @@ class CachedDataclassMeta(type):
         return cls._sig
 
 
-def create_field_resolver(cls: _FP.Coercing, provided_args: set[str]):
+def create_field_resolver(cls: _FP.Coercing, args: set[str]):
     """Pre-load dataclass fields to resolve missing defaults"""
 
     fields: dict[str, Any] = getattr(cls, "__dataclass_fields__", {})
 
     def resolve(name: str, value: Any) -> Any:
-        if name in provided_args or (field := fields.get(name)) is None:
-            return value
-
-        if field.default_factory is not MISSING:
-            return field.default_factory()
-        if field.default is not MISSING:
-            return field.default
+        if name not in args and (field := fields.get(name, VOID)) is not VOID:
+            if field.default_factory is not MISSING:
+                value: Any = field.default_factory()
+            if field.default is not MISSING:
+                value: Any = field.default
 
         return cls.coerce(name, value)
 

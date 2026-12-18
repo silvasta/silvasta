@@ -4,8 +4,9 @@ Write and Expose the Shape of the Dynamically created Classes
 - Analyze Mixins and Combinatorials and Draw the Result
 - Provide the Type Checker with best Information (UX++)
 
-                                    DependencyLevel.sstcore.port[4]
+                                  DependencyLevel.sstcore.port[0:3]
 """  # TODO: outdated
+# NEXT: bump .structures!
 
 __all__: list[str] = [
     "StubTypes",
@@ -30,6 +31,14 @@ class FilterParams(metaclass=LockedClsMeta):
     """Define the combinatorial TypedKwargs for the Filter"""
 
     # type Vis = Visibility | int
+
+    class MetaCall[T](Protocol):
+        def __call__(self, /, **ckw: Unpack[FilterParams.Create]) -> T:
+            """Type the Input for DataClass.__init__"""
+
+    class Coercing(_DataClass, Protocol):  # TODO: send field for inspect
+        def coerce(self, name: str, value: Any, /) -> Any:
+            """Transform the raw value into desired type"""
 
     #  LINE: -- Framgents -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
@@ -59,19 +68,19 @@ class FilterParams(metaclass=LockedClsMeta):
 
     class _Delta(_AddInclude, _AddExclude, total=False): ...
 
-    class _Spec(_Sets, _Invert, total=False): ...
-
     class _Preset(_AddInclude, _Exclude, _Invert, total=False): ...
+
+    class _Spec(_Sets, _Invert, total=False): ...
 
     class _Create(_Flags, _Sets, _Invert, total=False): ...
 
-    #  LINE: -- Closed (or Final) -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+    #  LINE: -- Closed  -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
     class Basic(_Spec, total=False, closed=True): ...
 
     class Empty(_Exclude, _Invert, total=False, closed=True): ...
 
-    class Resolve(_Delta, _Invert, total=False, closed=True): ...
+    class Delta(_Delta, _Invert, total=False, closed=True): ...
 
     class Call(_Preset, total=False, closed=True): ...
 
@@ -79,18 +88,13 @@ class FilterParams(metaclass=LockedClsMeta):
         include_dunders: MayNot[Iterable[str]]
 
     class Create(_Create, total=False, closed=True):
-        """AttrFilter(...) / metaclass __call__"""
+        """The TypedKwargs for the Filter(**ckw)"""
 
     class Evolve(_Create, _Delta, total=False, closed=True):
-        """replace/evolve: Construct plus add_include/add_exclude"""
+        """The full setup for evolving the current state"""
 
-    class Init[T](Protocol):
-        def __call__(self, /, **tkw: Unpack[FilterParams.Create]) -> T:
-            """Type the DataClassMeta.__call__ (or __init__/__new__)"""
-
-    class Coercing(_DataClass, Protocol):  # TODO: send field for inspect
-        def coerce(self, name: str, value: Any, /) -> Any:
-            """Transform the raw value into desired type"""
+    # IDEA: unsure if needed
+    class MustEvolve(_Create, _Delta, total=True, closed=True): ...
 
 
 class AnnotationPresets(metaclass=PresetMeta):
