@@ -13,41 +13,61 @@ __all__: list[str] = [
 ]
 
 
-from collections.abc import Sequence
-from typing import Any
+import typing as _typing
+from typing import Any as _Any
 
-from ...port.empty import VOID as _VOID
+from ...port import empty as _empty
+from ...port._types import Types as _T  # noqa:N814
 
 
-def find(target: Any, attrs: Sequence[str], default=None, /) -> Any:
-    for attr in attrs:
-        if (detected := getattr(target, attr, _VOID)) is not _VOID:
+@_typing.overload
+def find(target: object, attrs: _T.StrIter, /) -> _empty.MayBe[_Any]: ...
+@_typing.overload
+def find[T](target: object, attrs: _T.StrIter, default: T, /) -> _Any | T: ...
+def find[T](
+    target: object, attrs: _T.StrIter, default: _empty.MayBe[T] = _empty.VOID, /
+) -> _Any:
+    """
+    Launch getattr Series until first Hit
+
+    - VOID sentinel as default's default because None is likely an attr-value
+    """
+    for attr in _norm(attrs):
+        if (detected := getattr(target, attr, _empty.VOID)) is not _empty.VOID:
             return detected
     else:
         return default
 
 
-def doc(target: Any, /, default="") -> str:
+def _norm(attrs: _T.StrIter) -> _T.StrIter:
+    return (attrs,) if isinstance(attrs, str) else attrs
+
+
+NAME_DEFAULTS = ("_inside_brackets", "_name", "name")
+TEXT_DEFAULTS = ("_text", "text")
+
+
+def doc(target: _Any, /, default: str = "") -> str:
     """Extract __doc__ or default to empty string"""
-    return find(target, ("__doc__",), default)
+    return find(target, "__doc__", default) or default
 
 
-def module(target: Any, /, default: str = "NoModule") -> str:
+def module(target: _Any, /, default: str = "NoModule") -> str:
     """Extract __module__ from functions, classes, or instances"""
-    if module_name := find(target, ("__module__",)):
-        return module_name
-    return find(type(target), ("__module__",), default)
+    return (
+        module_name
+        if (module_name := find(target, "__module__", ""))
+        else find(type(target), "__module__", default)
+    )
 
 
-def name(target: Any, /, attrs: list[str] | None = None, default=" 󰂒 ") -> str:
+def name(target: _Any, /, attrs: _T.StrIter = (), default: str = " 󰂒 ") -> str:
     # LATER: extend with pre/post fix, eg: BaseName or NameDefault etc.
     """Check attribute list, provide match or default"""
-    default_checks: list[str] = ["_inside_brackets", "_name", "name"]
-    check_attrs: list[str] = (attrs or []) + default_checks
-    return find(target, check_attrs, default)
+    return find(target, (*_norm(attrs), *NAME_DEFAULTS), default)
 
 
-def text(target: Any, /, attrs: list[str] | None = None) -> str | None:
+def text(target: _Any, /, attrs: _T.StrIter = ()) -> _empty.MayNot[str]:
     """Check if text in attribute list, provide match or None"""
-    check_attrs: list[str] = (attrs or []) + ["_text", "text"]
-    return find(target, check_attrs)
+    # TODO: figure out why None here was needed/desired/required
+    return find(target, (*_norm(attrs), *TEXT_DEFAULTS), None)

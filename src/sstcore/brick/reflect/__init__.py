@@ -40,7 +40,7 @@ from . import _sig as sig
 from . import _typehint as typehint
 from . import _types as types
 from ._check import (
-    Visibility,
+    Visibility,  # NEXT: move to port
     is_dunder,
     is_private,
     is_protocol,
@@ -49,4 +49,4 @@ from ._check import (
 )
 from ._core import clsname, funcname, objname
 from ._invoke import cli, log, rich
-from ._sig import Binding
+from ._sig import Binding  # NEXT: move to port

@@ -19,7 +19,6 @@ __all__: list[str] = [
 
 
 import typing as _t
-from collections.abc import Mapping
 from enum import IntFlag, auto
 from typing import Generic, Protocol
 
@@ -43,7 +42,7 @@ def is_protocol(cls: type) -> bool:
 
 
 def is_typing_generic(cls: type) -> bool:
-    # RENAME:
+    # RENAME: is_abstract?
     return cls in (object, Protocol, Generic)
 
 
@@ -55,7 +54,7 @@ def is_dunder(attr: str, /) -> bool:
     return len(attr) > 4 and attr.startswith("__") and attr.endswith("__")
 
 
-class Visibility(IntFlag):
+class Visibility(IntFlag):  # NEXT: move port.annotate??
     NONE = 0
     PUBLIC = auto()
     PRIVATE = auto()
@@ -73,7 +72,7 @@ class Visibility(IntFlag):
         return cls.PUBLIC
 
     @classmethod
-    def combine(
+    def combine(  # REMOVE: replace by 3NamesTuple, only used in Filter so far
         cls, public: bool, private: bool, dunder: bool, /
     ) -> Visibility:
         """Merge all 3 Flags to Visibility"""
@@ -92,5 +91,4 @@ class Visibility(IntFlag):
         """Cast Int to Visibility or show clear Error"""
         if 0 <= vis <= (max := 2 ** len(cls) - 1):
             return cls(vis)
-        member: Mapping = cls.__members__
-        raise ValueError(f"Bad Flag Number: {vis}, {max=}, {member=}")
+        raise ValueError(f"Bad Flag Number: {vis}, {max=} ({cls.__members__})")

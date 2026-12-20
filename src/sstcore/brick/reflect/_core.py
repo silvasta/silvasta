@@ -34,8 +34,8 @@ def funcname(target: Any, /, default="Func") -> str:
 
 def objname(target: Any, default: str = "", /) -> str:
     """Resolves the best identifying name for ANY object"""
-    if name := _attr.find(target, attrs := ("__qualname__", "__name__")):
+    if name := _attr.find(target, attrs := ("__qualname__", "__name__"), ""):
         return name
-    if type_name := _attr.find(type(target), attrs):
+    if type_name := _attr.find(type(target), attrs, ""):
         return type_name
     return default or type(target).__name__

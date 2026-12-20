@@ -16,6 +16,7 @@ __all__: list[str] = [
 
 # NOTE: _private imports due to export as entire module
 import enum as _e
+import functools as _functools
 import inspect as _inspect
 import typing as _t
 from collections.abc import Callable as _Callable
@@ -87,6 +88,7 @@ def returns(hints: _MayNot[_T.StrDict], sig: _inspect.Signature) -> _Any:
     )
 
 
+# NEXT: compare with _typehint,_tkw
 def normalize(annotation: _Any, /) -> _Any:
     """Normalize Generic Annotation"""
     if isinstance(annotation, (_t.ParamSpecArgs, _t.ParamSpecKwargs)):
@@ -102,7 +104,74 @@ def normalize(annotation: _Any, /) -> _Any:
     return annotation
 
 
-class Binding(EnumZero):
+def wrap(  # NEXT: this for Inferno??!!
+    func: _Callable,
+    sig: _inspect.Signature,
+    optional: set[str],
+    params: list[_inspect.Parameter],
+) -> _Callable:
+    """...???"""  # IMPORTANT: how to expose this??
+
+    @_functools.wraps(wrapped=func)
+    def wrapper(*args, **kwargs) -> _Any:
+        """Drop optional TKW keys at default None unless explicitly needed"""
+        cleaned: _T.StrDict = {  # CHECK: what is going on here?
+            k: v for k, v in kwargs.items() if not (k in optional and v is None)
+        }
+        return func(*args, **cleaned)
+
+    wrapper.__signature__ = _inspect.Signature(  # ty: ignore
+        parameters=params,
+        return_annotation=sig.return_annotation,
+    )
+    return wrapper
+
+
+# NEXT: moved here from ._typehint, what to adapt?
+def unpack(
+    func: _Callable,
+) -> _Callable:
+    # NOTE: renamed to unpack, use like: reflect.sig.unpack(..)
+    """Return a wrapper with `**kwargs: Unpack[TypedDict]` expanded in `__signature__`."""
+    sig: _inspect.Signature = _inspect.signature(func)
+    hints: _T.StrDict = _t.get_type_hints(func, include_extras=True)
+
+    new_params: list[_inspect.Parameter] = []
+    optional: set[str] = set()
+    changed = False
+
+    for param in sig.parameters.values():
+        if _typehint.is_tkw(
+            param, annot := hints.get(param.name, param.annotation)
+        ):
+            changed = True
+            for name, hint, is_required in _typehint._iter_td(  # ty:ignore FIX:
+                _t.get_args(annot)[0]
+            ):
+                if is_required:
+                    default = _inspect.Parameter.empty
+                else:
+                    default = None
+                    optional.add(name)
+                new_params.append(_kw_param(name, default, hint))
+        else:
+            new_params.append(param)
+
+    return func if not changed else wrap(func, sig, optional, new_params)
+
+
+def _kw_param(
+    name: str, default: _Any, annotation: _Any, /
+) -> _inspect.Parameter:
+    return _inspect.Parameter(
+        name,
+        kind=_inspect.Parameter.KEYWORD_ONLY,
+        default=default,
+        annotation=annotation,
+    )
+
+
+class Binding(EnumZero):  # IDEA: BindingKind(Enum) but Binding(...) like DTO
     FUNC = _e.auto()
     METHOD = _e.auto()
     PROP = _e.auto()
@@ -157,7 +226,7 @@ class Binding(EnumZero):
         raise EnumError(self, "Failed Dispatch in Match")
 
     def binds(self, owner: object, /) -> bool:
-        # AI: this looks as well like repetition
+        # CHECK: this looks like repetition
         """Is the target a reasonable bind parameter?"""
         match self:
             case self.STATIC | self.FUNC:
