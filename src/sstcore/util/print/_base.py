@@ -70,6 +70,9 @@ class PrinterBase(PrinterConfiguration):
     def _cb(self) -> Colors:
         return self.colors
 
+    def __str__(self):
+        return f"{type(self).__name__}[{self.info}]"
+
     def __call__(self, target: Any, /, *more, **kwargs):
         """Handle all native Prints"""
         match self.mode:

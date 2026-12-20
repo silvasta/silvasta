@@ -22,10 +22,15 @@ from ....port._types import Types as _T  # noqa:N814
 from ....port.empty import MayNot
 from ....port.inspecting import Binding
 from ....port.inspecting import InspectParams as _IP  # noqa:N814
+from ....port.link import portlink
 from ._data import FireDTO, FireGate, FireSpec, FireTag
 from ._data import FireTypes as _FT  # noqa:N814
 
 INIT = "__init__"
+
+
+def _mountable(target: object) -> bool:  # MOVE:
+    return isinstance(target, FireDTO) or callable(target)
 
 
 class Inferno(type):
@@ -51,12 +56,16 @@ class Inferno(type):
     def __call__(cls, **kwargs: Unpack[_FT.CliInput]) -> Any: ...
     @overload
     def __call__(cls, *tasks: _IP.Bindable | FireDTO) -> Inferno: ...
+    @portlink.tap.watch
     def __call__(
         cls, *tasks: _IP.Bindable | FireDTO, **kwargs: Unpack[_FT.CliInput]
     ) -> Any:
-        if tasks and kwargs:
-            raise TypeError("Pass either tasks to mount or kwargs for init")
         if tasks:
+            bad: list[Any] = [t for t in tasks if not _mountable(t)]
+            if bad or kwargs:
+                raise TypeError(
+                    f"Expected Callable or FireDTO, got {tasks=}, {kwargs=}"
+                )
             mounted: Inferno = type(
                 f"{cls.__name__}CLI",
                 (cls,),
@@ -110,6 +119,10 @@ class Inferno(type):
                     setattr(cls, key, unpacked)
                 cls.tasks[key] = FireDTO.create(unpacked, name=key, bind=True)
 
+        portlink.tap("--- enigine.Inferno.__new__")
+        portlink.tap(f"{cls.tasks=}")
+        portlink.tap(f"{cls.ignore=}")
+        portlink.tap(f"{cls.command=}")
         return cls
 
     #  LINE: -- Introspection -- -- - -- -- - -- -- - -- -- - -- --
@@ -158,6 +171,7 @@ class Inferno(type):
 
     #  LINE: -- Methods on cli -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
+    @portlink.tap.watch
     def prepare(cls, *tasks: _IP.Bindable | FireDTO) -> Inferno:
         """Mount external functions/callables onto this CLI as staticmethods"""
         for task in tasks:
@@ -173,7 +187,7 @@ class Inferno(type):
         """Generate an ephemeral Fire-ready subclass with clean help rendering."""
         ember_namespace: _T.NameSpace = {
             "__doc__": cls.__doc__,
-            "__str__": object.__str__,
+            # "__str__": object.__str__,#NEXT:
         }
         return type(cls.__name__, (cls,), ember_namespace)
 
@@ -187,8 +201,8 @@ class Inferno(type):
                 cls(safe=True).all()
             case "help":
                 fire.Fire(cls._build_ember()(), command=["--help"])
-
-        raise RuntimeError(f"Unknown Default: {command=}\n\n Shutdown: {cls!r}")
+            case _:
+                raise RuntimeError(f"Unknown: {command=}\n\n Shutdown: {cls!r}")
 
     def fire(cls, command: list[str] | str | None = None) -> None:
         """Launch the CLI; empty argv runs the DEFAULT action"""
@@ -200,9 +214,8 @@ class Inferno(type):
             else list(command)
         )
         if args:
-            show_help_menu: bool = args in (["--help"], ["-h"])
             ember: Inferno = cls._build_ember()
-            fire.Fire(ember() if show_help_menu else ember, command=args)
+            fire.Fire(ember(), command=args)
         else:
             cls._fire_default_commands()
 
@@ -255,6 +268,7 @@ class Inferno(type):
         setattr(cls, key, attr)
 
 
+@portlink.tap.watch
 def prepare_task(
     name: str, target: _IP.Bindable | FireDTO, /
 ) -> tuple[_IP.Bindable, FireDTO]:

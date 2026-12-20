@@ -97,8 +97,8 @@ def test_single_str_variants():
     class ModStr:
         pass
 
-    assert str(ShortStr()) == "ShortStrView"
-    assert str(NamedStr()) == "NamedStrView[chosen]"
+    assert str(ShortStr()) == "ShortStr"
+    assert str(NamedStr()) == "NamedStr[chosen]"
     assert str(ModStr()) == __name__
 
 
@@ -116,8 +116,8 @@ def test_single_repr_variants():
         def __init__(self) -> None:
             self._secret = 42
 
-    assert repr(BoxRepr()) == "BoxReprView[a=1]"
-    assert repr(DataRepr()) == "DataReprView(a=1)"
+    assert repr(BoxRepr()) == "BoxRepr[a=1]"
+    assert repr(DataRepr()) == "DataRepr(a=1)"
     assert "_secret=42" in repr(DebugRepr())
 
 
@@ -134,8 +134,8 @@ def test_single_rich_variants():
     named_obj = RichNamed()
     assert isinstance(short_obj, RichView)
     assert isinstance(named_obj, RichView)
-    assert "RichShortView" in str(short_obj.__rich__())
-    assert named_obj.__rich__() == "RichNamedView[sparkle]"
+    assert "RichShort" in str(short_obj.__rich__())
+    assert named_obj.__rich__() == "RichNamed[sparkle]"
 
 
 def test_single_log_variants():

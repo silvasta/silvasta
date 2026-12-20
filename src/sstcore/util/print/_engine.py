@@ -30,7 +30,7 @@ class PrinterCore(PrinterLayouts):
     @overload
     def __call__(self, target, /, *more, **kwargs) -> EventDTO: ...
 
-    @portlink.tap.watch
+    # @portlink.tap.watch
     def __call__(self, target, /, *more, **kwargs) -> EventDTO:
         # LATER: upgrade the __call__ for multiple targets, *more
         """Single entry point for printing logic"""

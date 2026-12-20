@@ -3,6 +3,7 @@ Type Hint Detection
 
 -
 """
+# RENAME: reflect.hint?
 
 __all__: list[str] = [
     "find",
@@ -13,16 +14,21 @@ __all__: list[str] = [
 import inspect as _inspect
 import typing as _t
 
+import typing_extensions as _te
+
 from ...port._types import Types as _T  # noqa:N814
 from ...port.structures import is_typed_dict
 from . import _types
+
+_UNPACKS = (_t.Unpack, _te.Unpack)
+_REQ_QUALIFIERS = (_t.Required, _t.NotRequired, _te.Required, _te.NotRequired)
 
 
 def is_tkw(param: _inspect.Parameter, hint: _t.Any, /) -> bool:
     """Is the Parameter **tkw: Unpack[TypedKwarg] ?"""
     return (
         param.kind is _inspect.Parameter.VAR_KEYWORD
-        and _t.get_origin(hint) is _t.Unpack
+        and _t.get_origin(hint) in _UNPACKS
         and bool(args := _t.get_args(hint))
         and is_typed_dict(args[0])
     )
@@ -80,10 +86,7 @@ def unpack(
         td, include_extras=include_extras, include_return=False
     )
     for name, hint in hints.items():
-        if unwrap_required and _t.get_origin(hint) in (
-            _t.Required,
-            _t.NotRequired,
-        ):
+        if unwrap_required and _t.get_origin(hint) in _REQ_QUALIFIERS:
             hint = _t.get_args(hint)[0]
         yield name, hint, name in required
 
@@ -104,7 +107,7 @@ def iter(
         unwrap_aliases=unwrap_aliases,
         include_return=include_return,
     ).items():
-        if unpack and _t.get_origin(hint) is _t.Unpack:
+        if unpack and _t.get_origin(hint) in _UNPACKS:
             td = _t.get_args(hint)[0]
             if yield_container:
                 yield name, td

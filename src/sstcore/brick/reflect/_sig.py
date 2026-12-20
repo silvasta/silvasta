@@ -270,7 +270,7 @@ def project(
         case property():
             return target
 
-    if (sig := find(target())) is None:
+    if (sig := find(target)) is None:
         return target
 
     hints: _T.StrDict = _typehint.find(target, include_extras=include_extras)

@@ -31,7 +31,8 @@ FLAG_TOGGLE = (
     # "produce",
     # "safe_typer",
     # "dto",
-    # "engine",
+    "engine",
+    "ember",
 )
 META_TOGGLE = (
     "rich",

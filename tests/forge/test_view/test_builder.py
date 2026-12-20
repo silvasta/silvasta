@@ -69,7 +69,7 @@ def test_view_invalid_target_raises():
         (
             (Cli.PANEL, Str.NAME),
             {"__cli__", "__str__"},
-            "SampleEntityView[test123]",
+            "SampleEntity[test123]",
         ),
         (
             (Rich.SHORT, Log.DEBUG),
@@ -84,7 +84,7 @@ def test_view_invalid_target_raises():
         (
             (Cli.PANEL, Str.SHORT, Rich.NAME, Repr.DEBUG, Log.DATA),
             {"__cli__", "__str__", "__rich__", "__repr__", "__log__"},
-            "SampleEntityView",
+            "SampleEntity",
         ),
     ],
 )
@@ -106,7 +106,7 @@ def test_view_combinations(
     obj = SampleEntity()
     cls = type(obj)
 
-    assert cls.__name__ == "SampleEntityView"
+    assert cls.__name__ == "SampleEntity"
     assert ViewSentinel not in cls.__mro__
 
     for method in expected_methods:
@@ -135,11 +135,11 @@ def test_compose_method_directly():
     spec = ViewBuilder(cli=Cli.PANEL, repr=Repr.DEBUG)
     view_base = spec.compose(name="Demo")
 
-    assert view_base.__name__ == "DemoView"
+    assert view_base.__name__ == "Demo"
     assert len(spec.mixins) == 2
 
     default_base = spec.compose()
-    assert default_base.__name__ == "ViewBase"
+    assert default_base.__name__ == "Base"
 
     instance = view_base()
     assert isinstance(instance, CliSerializable)

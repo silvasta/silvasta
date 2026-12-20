@@ -34,7 +34,9 @@ import typing as _t
 from collections.abc import Callable as _Callable
 from typing import Any
 
-from typing_extensions import TypedDict as _TypedDict
+from typing_extensions import (
+    TypedDict as _TypedDict,
+)  # AI: maybe that as the issue?
 
 from ._types import _LockedClsMeta
 from .inspecting import LspViolation as _LspViolation

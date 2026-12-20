@@ -74,7 +74,9 @@ class StrategyField[**In, Out](CallableField[In, Out]):
         self.abstract: bool = tkw.pop("abstract", False)
         self.tolerance: LspViolation = tkw.pop("tolerance", LspViolation.ZERO)
         self.signature: MayNot[SigSpec] = None
-        super().__init__(func, **TypedKwargs(_FI.Call).cast(tkw))
+        super().__init__(
+            func, **TypedKwargs(_FI.Call).cast(tkw)
+        )  # AI_FOCUS: here is the call
 
     def clone(
         self,

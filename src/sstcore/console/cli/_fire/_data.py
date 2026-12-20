@@ -105,7 +105,7 @@ class FireDTO:
         return self.func(*args, **kwargs)
 
     def __str__(self) -> str:
-        return f"{self.binding}::{self.name}"
+        return f"{type(self).__name__}[{self.binding.name}::{self.name}]"
 
     def __rich__(self) -> str:
         name: str = Colors()(self.name, self.binding.color)
@@ -170,6 +170,10 @@ class FireTag:
     def __call__[T](self, target: T, /) -> T:
         self._marked.add(reflect.sig.unwrap(target))
         return target
+
+    def __repr__(self):
+        _m = "\n".join(f"{reflect.objname(m)}::{m}" for m in self._marked)
+        return f"{type(self).__name__}[{f'\n{_m}\n' if _m else '...'}]"
 
     def __contains__(self, target: object, /) -> bool:
         try:

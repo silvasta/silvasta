@@ -14,8 +14,6 @@ Adapt the SstCoreError to the Fields and implement Raiser
                                                  DependencyLevel[0]
 """
 
-from src.sstcore.port.empty import MayNot
-
 __all__: list[str] = [
     "FieldError",
     "FieldErrorInput",
@@ -30,7 +28,7 @@ from typing import Any, Protocol, Unpack
 
 from ...port import raising
 from ...port.attach import NamedDescriptor
-from ...port.empty import VOID, MayBe
+from ...port.empty import VOID, MayBe, MayNot
 from ...port.raising import Raiser
 from ..reflect import clsname
 

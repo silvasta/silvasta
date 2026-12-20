@@ -14,25 +14,33 @@ from typing import Unpack as _U  # noqa:N814
 
 from ....brick import reflect
 from ....console.select import selector
+from ....port._types import Types as _T  # noqa:N814
+from ....port.link import portlink
 from ....util.print import printer
 from ._data import FireDTO
 from ._data import FireTypes as _FT  # noqa:N814
 from ._engine import Inferno
 
 
+@portlink.tap.trace(methods=("pick", "run", "execute"))
 class Ember(metaclass=Inferno):
     """Assemble the Selection and Execute the Mini-App"""
 
     def __init__(self, **tkw: _U[_FT.CliInput]):
         """Prepare all Tasks"""
         safe: bool = tkw.get("safe", type(self).spec.safe)
-        self._safe: bool = safe  # CHECK: why?
-        printer.dip("Launching", f"{self}", f"{safe=}")  # LATER: better print
+        self._safe: bool = safe
+        printer.dip.yellow("Launching", f"{self}", f"{safe=}")
+
+        portlink.tap("--- ember.Ember.__init__")
+        portlink.tap(f"{type(self).tasks=}")
+        portlink.tap(f"{type(self).ignore=}")
+        portlink.tap(f"{type(self).command=}")
 
     def __str__(self) -> str:
         return f"{type(self).__name__}[{len(self)}/{len(type(self))}]"
 
-    def __repr__(self):  # LATER: port.primitive._format: __format__
+    def __repr__(self):  # LATER: port.primitives._format: __format__
         tasks: str = "\n".join(f"{' ' * 4}{task}" for task in self)
         return f"{self}[{f'\n{tasks}\n' if tasks else '...'}]"
 
@@ -75,8 +83,9 @@ class Ember(metaclass=Inferno):
             self.execute(task)
 
     @Inferno.ignore
-    def execute(self, task: FireDTO | Callable[..., Any]) -> None:
+    def execute(self, task: FireDTO | _T.Call) -> None:
         """Execute one Function with or without Catch"""
+        printer.dip.purple("Launching", f"{self}", f"{task=}")
         topic: str = (
             task.name
             if isinstance(task, FireDTO)

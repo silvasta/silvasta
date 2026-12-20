@@ -19,12 +19,22 @@ from collections.abc import Iterator, KeysView, Mapping
 from dataclasses import dataclass
 from typing import Any, Self
 
+import typing_extensions as _te
 from typing_extensions import TypedDict
 
 from .._types import Types as _T  # noqa:N814
 from ..empty import VOID, MayNot
 from ..primitives import Kwargs, TupleBase, UnitField, fmt, frozendict
 from ._dataclass import CachedDataclassMeta, computed_dataclass_field
+
+QUALIFIERS: tuple = (
+    _t.Required,
+    _t.NotRequired,
+    _t.ReadOnly,
+    _te.Required,
+    _te.NotRequired,
+    _te.ReadOnly,
+)
 
 
 class TypingDict(_t.Protocol):
@@ -40,7 +50,7 @@ class TypingDict(_t.Protocol):
 
 def is_typed_dict(target: object, /) -> _t.TypeIs[TypingDict]:
     """Is the Target a TypedDict? Then Assign custom Protocol"""
-    return _t.is_typeddict(target)
+    return _te.is_typeddict(target)
 
 
 class _TypedVar(_t.NamedTuple):
@@ -100,11 +110,7 @@ class TypedVar(_TypedVar, TupleBase):
         """Project this TypedDict item into a KEYWORD_ONLY inspect.Parameter."""
         annot: Any = self.annotation
         if unwrap_qualifiers:
-            while _t.get_origin(annot) in (
-                _t.Required,
-                _t.NotRequired,
-                _t.ReadOnly,
-            ):
+            while _t.get_origin(annot) in QUALIFIERS:
                 annot = _t.get_args(annot)[0]
         resolved_default: Any = (
             (_inspect.Parameter.empty if self.required else None)
@@ -152,7 +158,7 @@ class TypedKwargs[TD](metaclass=CachedTypedKwargsMeta):
     def __post_init__(self) -> None:
         if not is_typed_dict(self.tdcls):
             raise TypeError(f"Expected TypedDict class, got {self.tdcls!r}")
-        items: _T.Tuple[TypedVar] = tuple(
+        if items := tuple(
             TypedVar(
                 name,
                 annotation=annotation,
@@ -160,19 +166,19 @@ class TypedKwargs[TD](metaclass=CachedTypedKwargsMeta):
                 readonly=name in (readonly := self.tdcls.__readonly_keys__),
             )
             for name, annotation in _iter_forward_annotations(self.tdcls)
-        )
-        if not items:
+        ):
+            _settr = object.__setattr__
+            _settr(self, "items", items)
+            _settr(self, "closed", bool(self.tdcls.__closed__))
+            _settr(self, "extra_items", self.tdcls.__extra_items__)
+            _settr(self, "mapped", frozendict({v.name: v for v in items}))
+            _settr(self, "names", frozenset(self.mapped.keys()))
+            _settr(self, "required", required)
+            _settr(self, "optional", self.names - self.required)
+            _settr(self, "readonly", readonly)
+            _settr(self, "mutable", self.names - self.readonly)
+        else:
             raise ValueError(f"{self} has no items... {self.tdcls=}")
-        _settr = object.__setattr__
-        _settr(self, "items", items)
-        _settr(self, "closed", bool(self.tdcls.__closed__))
-        _settr(self, "extra_items", self.tdcls.__extra_items__)
-        _settr(self, "mapped", frozendict({v.name: v for v in items}))
-        _settr(self, "names", frozenset(self.mapped.keys()))
-        _settr(self, "required", required)
-        _settr(self, "optional", self.names - self.required)
-        _settr(self, "readonly", readonly)
-        _settr(self, "mutable", self.names - self.readonly)
 
     # --- Iteration / Lookup / FormatMixin ---
 
