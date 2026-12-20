@@ -20,7 +20,6 @@ from typing import Any, Protocol, Unpack
 
 from typing_extensions import TypedDict
 
-# from ..brick.reflect import Visibility# NOTE: don't works anymore, anyway moves to port as well
 from ._presets import PresetMeta
 from ._types import StubTypes, _DataClass
 from .empty import MayNot
@@ -30,7 +29,7 @@ from .primitives import LockedClsMeta
 class FilterParams(metaclass=LockedClsMeta):
     """Define the combinatorial TypedKwargs for the Filter"""
 
-    # type Vis = Visibility | int
+    # type Vis = Visibility | int # NEXT: when Visibility arrived here
 
     class MetaCall[T](Protocol):
         def __call__(self, /, **ckw: Unpack[FilterParams.Create]) -> T:
@@ -72,7 +71,7 @@ class FilterParams(metaclass=LockedClsMeta):
 
     class _Spec(_Sets, _Invert, total=False): ...
 
-    class _Create(_Flags, _Sets, _Invert, total=False): ...
+    class _Create(_Flags, _Spec, total=False): ...
 
     #  LINE: -- Closed  -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
@@ -119,7 +118,7 @@ class AnnotationPresets(metaclass=PresetMeta):
     CALLING: set[str] = {
         "__call__",
         "__getitem__",
-    }
+    }  # RENAME: Call/Calling...
     CALL: set[str] = CALLING | {
         "__enter__",
         "__exit__",

@@ -25,6 +25,7 @@ from typing import Self as _Self
 from typing_extensions import TypedDict as _TypedDict
 
 from . import structures as _structures
+from ._types import _DataClass
 from .empty import MayNot as _MayNot
 from .modulepath import ModulePath as _ModulePath
 from .primitives import ExplainedTuple as _ExplainedTuple
@@ -153,7 +154,7 @@ class SigVariable(_typing.Protocol):
         """Create from inspect.Parameter with optional overrides"""
 
 
-class SigSpecting(_structures.DataClass, _typing.Protocol):
+class SigSpecting(_DataClass, _typing.Protocol):
     """Define the read-only signature contract equipped with LSP evaluation"""
 
     #  LINE: -- Frozen Attributes -- -- - -- -- - -- -- - -- -- - -- -- - -- --

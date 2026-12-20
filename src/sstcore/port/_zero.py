@@ -56,6 +56,7 @@ def caller_package(depth: int = 1, excludes: Set = _EXCLUDES) -> str:
 
 
 def is_definition(target: Any, /) -> bool:
+    # TODO: explain
     return any(
         (
             inspect.isclass(target),
@@ -94,12 +95,11 @@ def resolve_relative(
     module: str, /, *anchors: str, check_exists: bool = True
 ) -> str:
     """Resolve relative module against candidate anchors, optionally probing existence."""
+
     if not module.startswith("."):
-        return module
+        return module  # WARN: is it resolved then? what about check_exists?
 
-    candidates: tuple[str, ...] = anchors or (caller_package(depth=1),)
-
-    for anchor in candidates:
+    for anchor in (candidates := anchors or (caller_package(depth=1),)):
         try:
             resolved: str = importlib.util.resolve_name(module, anchor)
         except ValueError, ImportError:
@@ -108,6 +108,4 @@ def resolve_relative(
         if not check_exists or module_exists(resolved):
             return resolved
 
-    raise ImportError(
-        f"Cannot resolve relative module {module!r} against {candidates!r}"
-    )
+    raise ImportError(f"Cannot resolve relative {module=} for {candidates!r}")

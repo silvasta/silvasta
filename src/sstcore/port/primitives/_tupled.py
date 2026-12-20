@@ -331,7 +331,7 @@ class _TupleInputTasks(NamedTuple):
 
     @classmethod
     def prepare(
-        cls, fields: _T.StrTuple, args: _T.Tuple, kwargs: _T.Dict
+        cls, fields: _T.StrTuple, args: _T.Tuple, kwargs: _T.StrDict
     ) -> Self:
         """Compare Fields with inputs and assign values to process"""
         return cls(

@@ -24,10 +24,12 @@ from inspect import ismodule
 from typing import Any, ClassVar, Self, TypeGuard
 
 from .. import _zero as _z
-from .._types import DataClassOrType, _DataClass, _Stringable, _Stringables
+from .._types import _DataClass, _Stringable, _Stringables
 from ..empty import MayNot
 
 type _Tokens = str | Iterable[str]
+
+type _DataClassOrType = _DataClass | type[_DataClass]
 
 
 class NormSet(frozenset[str]):
@@ -122,7 +124,7 @@ class FieldSet(NormSet):
         }
 
     @classmethod
-    def absorb(cls, target: DataClassOrType, /, *, prefix: str = "") -> Self:
+    def absorb(cls, target: _DataClassOrType, /, *, prefix: str = "") -> Self:
         """Retrieve cached FieldSet for a DataClass class or instance."""
         return cls._absorb(
             target if isinstance(target, type) else type(target)
@@ -130,7 +132,7 @@ class FieldSet(NormSet):
 
     @classmethod
     @cache  # CHECK: why is this separated? as subhook? because of the cache?
-    def _absorb(cls, target: DataClassOrType) -> Self:
+    def _absorb(cls, target: _DataClassOrType) -> Self:
         """Cache canonical field names once per DataClass"""
         return cls(field.name for field in fields(target))
 

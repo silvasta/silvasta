@@ -5,6 +5,11 @@ View Assembly
 
 """
 
+# TASK: Think about resolving everything here:
+# - FunctorMetaInput -> BaseFunctor
+# - Input/Spec -> FunctorTypes (new, probably in port.functorial)
+# - View -> forge.view is IMPOSSIBLE... maybe bottom of BaseFunctor
+
 __all__: list[str] = [
     "FunctorInput",
     "FunctorSpec",

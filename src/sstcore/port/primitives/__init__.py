@@ -29,7 +29,6 @@ __all__: list[str] = [
     "is_notext_iter",
     "ExplainedTuple",
     # helper
-    "unpack_types",
     "get_slots",
     "iter_slot_names",
     "stringed",
@@ -48,5 +47,4 @@ from ._zero import (
     iter_slot_names,
     stringed,
     uniqued,
-    unpack_types,
 )

@@ -5,7 +5,6 @@ Utils
 """
 
 __all__: list[str] = [
-    "unpack_types",
     "get_slots",
     "iter_slot_names",
     "stringed",
@@ -18,9 +17,6 @@ __all__: list[str] = [
 import collections.abc as _cabc
 import typing as _typing
 from collections.abc import Callable
-from functools import cache
-from types import UnionType
-from typing import Union
 
 from .._types import Types as _T  # noqa:N814
 
@@ -34,31 +30,6 @@ def portlink1[C, P](_protocol: type[P], /) -> Callable[[type[C & P]], type[C]]: 
         return cls
 
     return wrapper
-
-
-@cache
-def unpack_types(target: object, /) -> _T.Tuple[type]:
-    """Flatten TypeAliases or UnionTypes into runtime-checkable Classes"""
-
-    if isinstance(target, _typing.TypeAliasType):
-        return unpack_types(target.__value__)
-
-    if isinstance(target, UnionType) or _typing.get_origin(target) is Union:
-        return tuple(
-            cls
-            for member in _typing.get_args(target)
-            for cls in unpack_types(member)
-        )
-    if isinstance(target, _typing.TypeVar):
-        return unpack_types(
-            target.__default__
-            if target.__default__ is not _typing.NoDefault
-            else target.__bound__
-        )
-    if isinstance(resolved := _typing.get_origin(target) or target, type):
-        return (resolved,)
-
-    raise TypeError(f"Cannot unpack runtime type from {target!r}")
 
 
 def get_slots(cls: type) -> _cabc.Iterable[str]:
@@ -79,7 +50,7 @@ def iter_slot_names(target: object) -> _cabc.Iterable[str]:
                 yield slot
 
 
-def uniqued(name: str, out: _T.StrDict | set[str]):
+def uniqued(name: str, out: _T.StrDict | _T.StrSet):
     """Increment Dict Key Suffix until it is Unique"""
     key: str = name
     counter = 1
@@ -103,7 +74,7 @@ def stringed(val: object, /, *, verbose: bool = False) -> str:
         return val.__name__
     if callable(val) and hasattr(val, "__name__"):
         return getattr(val, "__qualname__", getattr(val, "__name__", repr(val)))
-    return str(val)
+    return f"{val}"
 
 
 #  LINE: -- Views -- -- - -- -- - -- -- - -- -- - -- -- - -- --

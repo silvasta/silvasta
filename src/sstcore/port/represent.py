@@ -19,9 +19,11 @@ __all__: list[str] = [
     "is_serializable",
     "is_renderable",
     "is_richable",
+    "is_dataclass",
     "is_basemodel",
     "Richable",
     "RichConsolable",
+    "DataClass",
     "PydanticModel",
     # meta/cls
     "ClsRendering",
@@ -31,6 +33,7 @@ __all__: list[str] = [
 
 import typing as _typing
 
+from ._types import _DataClass as DataClass
 from ._types import _LogStringable as LogStringable
 from ._types import _RichConsolable as RichConsolable
 from ._types import _RichView as RichView
@@ -94,6 +97,11 @@ def is_renderable(target: _typing.Any, /) -> _typing.TypeIs[CliRenderable]:
 def is_richable(target: _typing.Any, /) -> _typing.TypeIs[Richable]:
     """Static and Dynamic Check that narrows Type to Rich Renderable"""
     return isinstance(target, (RichView, RichConsolable, str))
+
+
+def is_dataclass(target: object, /) -> _typing.TypeGuard[DataClass]:
+    """Static and Dynamic Check that narrows to minimal DataClass"""
+    return isinstance(target, DataClass)
 
 
 def is_basemodel(target: _typing.Any, /) -> _typing.TypeIs[PydanticModel]:

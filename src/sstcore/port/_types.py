@@ -4,124 +4,91 @@ Group TypeDefs as Classes and Merge them to Modules
 - bundle loose type definitions for the different port modules
 - belongs to their corresponding port module, import from there, not from here!
 
+Import like: (replace sstcore by ...relative dots)
+    from sstcore.port._types import Types as _T # noqa:N814
+
                                                  DependencyLevel[0]
 """
 
 __all__: list[str] = [
+    "Types",
     "RegistryTypes",
     "StackTypes",
     "StubTypes",
 ]
 
-from collections.abc import (
-    Callable,
-    Hashable,
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    Sequence,
-)
-from typing import (
-    Any,
-    ClassVar,
-    Literal,
-    Never,
-    Protocol,
-    TypeGuard,
-    runtime_checkable,
-)
+import collections.abc as _c
+import typing as _typing
+from typing import Any, Literal
 
 from .empty import VOID, MayBe
 
 
-@runtime_checkable
-class _Stringable(Protocol):
-    def __str__(self) -> str: ...
-
-
-type _Stringables = Iterable[_Stringable]
-
-
-@runtime_checkable
-class _DataClass(Protocol):
-    """Define the minimal Shape for typing a DataClass"""
-
-    __dataclass_fields__: ClassVar[dict[str, Any]]
-
-
-def _is_dataclass(target: object, /) -> TypeGuard[_DataClass]:
-    return isinstance(target, _DataClass)
-
-
-type DataClassOrType = _DataClass | type[_DataClass]
-
-
-@runtime_checkable
-class _LogStringable(Protocol):
-    def __repr__(self) -> str:
-        """Concate the Event info directly into a (usually very) long String"""
-
-
-@runtime_checkable
-class _RichView(Protocol):
-    def __rich__(self): ...
-
-
-@runtime_checkable
-class _RichConsolable(Protocol):
-    def __rich_console__(self, console, options):
-        """Just extend the Renderable type"""
-
-
-#  LINE: -- Locking -- -- - -- -- - -- -- - --
-
-
 class _LockedClsMeta(type):
-    """Disable Mutation and Instantiation for NameSpace Only Classes"""
+    """
+    Disable Mutation and Instantiation for NameSpace Only Classes
+
+    Currently Exposed at:
+        from sstcore.primitives import LockedClsMeta
+    """
 
     _name: str = "Locked"
 
     def _show(cls, name: str = "") -> str:
         return f"{cls._name}[{cls.__name__}{f'.{name}' if name else ''}]"
 
-    def __call__(cls, *_, **__) -> Never:
+    def __call__(cls, *_, **__) -> _typing.Never:
         raise TypeError(f"{cls._show()} is Not available as Instance!")
 
-    def __setattr__(cls, name: str, _value: Any) -> Never:
+    def __setattr__(cls, name: str, _value: Any) -> _typing.Never:
         raise AttributeError(f"{cls._show(name)} is read-only")
 
-    def __delattr__(cls, name: str) -> Never:
+    def __delattr__(cls, name: str) -> _typing.Never:
         raise AttributeError(f"{cls._show(name)} cannot be deleted")
-
-
-#  LINE: -- Collected Definitions of: type ... = ... -- -- - -- -- - -- -- - --
 
 
 class Types(metaclass=_LockedClsMeta):
     """Collect Types.. for Types: Meta, Mixin, Composite Stuff"""
 
-    type Bases[Unit: Any] = tuple[type[Unit], ...]
-    type Errors[E: BaseException = Exception] = tuple[type[E], ...]
-    type NameSpace = dict[str, Any]
+    # IDEA: Mount VOID,May|Be|Not here?
 
+    # sequence
+    type Tuple[T = Any] = tuple[T, ...]
+    type StrTuple = Tuple[str]
+    type Seq[T = Any] = _c.Sequence[T]
+    type StrSeq = Seq[str]
+    # mapping
+    type StrDict[V = Any] = dict[str, V]
+    type Map[K = Any, V = Any] = _c.Mapping[K, V]
+    type StrMap[V = Any] = Map[str, V]
+    type MutMap[K = Any, V = Any] = _c.MutableMapping[K, V]
+    type MutStrMap[V = Any] = MutMap[str, V]
+    # collect
+    type Set[T] = set[T] | frozenset[T]
+    type StrSet = Set[str]
+    # iteration
+    type Iter[T = Any] = _c.Iterable[T]
+    type StrIter = Iter[str]
+    # callable
+    type Call[**P, T = Any] = _c.Callable[P, T]
+    type Predicate[**P] = Call[P, bool]
+    type Factory[T = Any] = Call[..., T]
+    type Loader[T = Any] = Call[[], T]
+
+    # mixing, composition, meta
     type Proto = type
     type Mixin = type
-    type Slot = tuple[Mixin, Proto] | Mixin | Proto  # CHECK: usage?
+    type Bases[Unit = Any] = Tuple[type[Unit]]
+    type NameSpace = dict[str, Any]
 
-    type Tuple[T: Any = Any] = tuple[T, ...]
-    type StrTuple = Types.Tuple[str]
-    type Dict[K, V] = dict[K, V]
-    type StrDict[T: Any = Any] = dict[str, T]
-    type Map[K, V] = Mapping[K, V]
-    type MutMap[K, V] = MutableMapping[K, V]
-    type StrMap[V: Any = Any] = Mapping[str, V]
-    type MutStrMap[V: Any = Any] = MutableMapping[str, V]
-    type Seq[T] = Sequence[T]
-    type StrSeq = Sequence[str]
+    type Errors[E: BaseException = Exception] = Tuple[type[E]]  # CHECK: ._error
 
+    # experimental
     type _Intersect[T, S] = type[T & S]  # ty:ignore
     type _NoIntersect[T, S] = type[T]
+
+
+#  LINE: -- Collected Definitions of: type ... = ... -- -- - -- -- - -- -- - --
 
 
 class RegistryTypes(metaclass=_LockedClsMeta):
@@ -133,9 +100,10 @@ class RegistryTypes(metaclass=_LockedClsMeta):
     - Manufacture: forge.registry (not already exists)
     """
 
+    # REMOVE: replace usage by Types, use _T.* for general, _RT.* for Registry
     type Tuple[T] = tuple[T, ...]
-    type Map[K, T] = Mapping[K, T]  # CHECK: where used
-    type Dict[K, T] = dict[K, T]  # CHECK: defaults, overlap
+    type Map[K, T] = _c.Mapping[K, T]
+    type Dict[K, T] = dict[K, T]
 
     type Key = str
     type Index = int | slice
@@ -144,57 +112,93 @@ class RegistryTypes(metaclass=_LockedClsMeta):
         | RegistryTypes.Index
         | RegistryTypes.Predicate[T]
         | tuple[Any, ...]
-        | Hashable
+        | _c.Hashable
     )
-    type Predicate[T] = Callable[[T], bool]
+    type Predicate[T] = _c.Callable[[T], bool]  # REMOVE: on _T now
     type Vaulting = slice | RegistryTypes.Predicate | RegistryTypes.Tuple
 
-    # CHECK:
-    type ItrB[T] = Iterable[T]
-    type ItrO[T] = Iterator[T]
-
-    type Vault = Sequence | Mapping
+    type Vault = _c.Sequence | _c.Mapping
     type TypedVault[T] = (
         list[T] | RegistryTypes.Tuple[T] | RegistryTypes.Dict[Any, T]
     )
 
 
 class StackTypes(metaclass=_LockedClsMeta):
+    # MOVE: port.stacking @StackingCore cleanup
     """Types for Stacking Pipeline"""
 
-    type Map[ValueT] = Mapping[str, ValueT]  # CHECK: overlap
-    type StackData[ValueT] = ValueT | Callable[..., ValueT]
+    type Map[ValueT] = _c.Mapping[str, ValueT]
+    type StackData[ValueT] = ValueT | _c.Callable[..., ValueT]
     type LayerData[ValueT] = StackTypes.Map[StackTypes.StackData[ValueT]]
 
     type Accumulated[ValueT] = dict[str, list[ValueT]]
 
 
 class StubTypes(metaclass=_LockedClsMeta):
-    type ProtoType = type  # CHECK: overlap
+    # MOVE: port.annotate @StubWriter cleanup
+    type ProtoType = type
     type AttrName = str
     type RawObject = object
     type PublicMember = tuple[AttrName, RawObject, AttrKind]
 
     type AttrKind = Literal["property", "method", "attribute"]
     type TypeHints = dict[str, Any]
-    type OverLoads = Sequence[Callable[..., Any]]
+    type OverLoads = _c.Sequence[_c.Callable[..., Any]]
 
 
-class _CliSerial(Protocol):
-    def __cli__(self):
-        """Ignore the CliDTO_covariant return value"""
+class CallingTypes(metaclass=_LockedClsMeta):
+    # MOVE: maybe port.represent? @Reflect|ArgCast cleanup
+    type CastPlan = dict[str, _ArgCasting]
+    type CastRegistry = dict[Any, _ArgCasting]
+    type Castable = _c.Callable[..., Any] | type[Any]  # REMOVE:
+    type Data = _c.MutableMapping[str, Any]
 
 
-@runtime_checkable
-class _ArgCasting[T = Any](Protocol):
+@_typing.runtime_checkable
+class _ArgCasting[T = Any](_typing.Protocol):
+    # MOVE: maybe port.represent? @ArgCast cleanup
     """Cast, Coerce, Resolve and/or Validate Function Input"""
 
     def __call__(self, target: Any, /, *, default: MayBe[T] = VOID) -> T:
         """Validate Target in ArgCast-Pipeline"""
 
 
-class CallingTypes(metaclass=_LockedClsMeta):
-    type CastPlan = dict[str, _ArgCasting]
-    type CastRegistry = dict[Any, _ArgCasting]
-    type Castable = Callable[..., Any] | type[Any]
-    type Data = MutableMapping[str, Any]
+#  LINE: -- Protocols (needed internally before public expose) -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+#  -> check port.represent for complete collection
+
+
+@_typing.runtime_checkable
+class _Stringable(_typing.Protocol):
+    def __str__(self) -> str: ...
+
+
+type _Stringables = _c.Iterable[_Stringable]
+
+
+@_typing.runtime_checkable
+class _DataClass(_typing.Protocol):
+    """Define the minimal Shape for typing a DataClass"""
+
+    __dataclass_fields__: _typing.ClassVar[dict[str, Any]]
+
+
+class _CliSerial(_typing.Protocol):
+    def __cli__(self):
+        """Ignore the CliDTO_covariant return value"""
+
+
+@_typing.runtime_checkable
+class _LogStringable(_typing.Protocol):
+    def __repr__(self) -> str:
+        """Concate the Event info directly into a (usually very) long String"""
+
+
+@_typing.runtime_checkable
+class _RichView(_typing.Protocol):
+    def __rich__(self): ...
+
+
+@_typing.runtime_checkable
+class _RichConsolable(_typing.Protocol):
+    def __rich_console__(self, console, options):
+        """Just extend the Renderable type"""

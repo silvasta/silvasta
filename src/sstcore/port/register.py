@@ -129,7 +129,7 @@ class FuncRegister[Item: _cabc.Callable](_typing.Protocol):
         """Register new member by Decorator"""
 
 
-class MixinRegister[S: _T.Slot](TupleRegister[_T.Mixin], _typing.Protocol):
+class MixinRegister[S](TupleRegister[_T.Mixin], _typing.Protocol):
     """Provide a stable Container for Compositiions"""
 
     # TODO: check forge.compose.SLOT

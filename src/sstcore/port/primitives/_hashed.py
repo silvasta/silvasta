@@ -6,8 +6,8 @@ Create immutable, identifiably container
 
 __all__: list[str] = [
     "HashedTuple",
-    "HashIttr",
-    "is_hashittr",
+    "HashIter",
+    "is_hashiter",
 ]
 
 
@@ -16,14 +16,13 @@ from functools import partial
 from typing import Any, NamedTuple, TypeIs
 
 from ._frozen import frozendict
-from ._zero import unpack_types
 
-type HashIttr = tuple | frozenset | frozendict
+type HashIter = tuple | frozenset | frozendict
 
 
-def is_hashittr(target, /) -> TypeIs[HashIttr]:
+def is_hashiter(target, /) -> TypeIs[HashIter]:
     """Ensure and Annotate Target to be Hashable Iterable"""
-    return isinstance(target, unpack_types(HashIttr))
+    return isinstance(target, HashIter.__value__)
 
 
 class _HashedTupleBase(NamedTuple):
@@ -100,5 +99,5 @@ class HashedTuple(_HashedTupleBase):
     @property
     def _show(self) -> str:
         """Subhook to format infos from HashedTuple.value"""
-        length: str = f"[{len(self.value)}]" if is_hashittr(self.value) else ""
+        length: str = f"[{len(self.value)}]" if is_hashiter(self.value) else ""
         return f"{type(self.value).__name__}{length}"
