@@ -16,12 +16,11 @@ from collections.abc import Callable
 from inspect import Parameter, signature
 from typing import Any, ClassVar
 
-from ..empty import VOID, Ghost
+from ..empty import VOID, Ghost, MayNot
 
 
-def is_nullary(func: Callable[..., Any] | None, /) -> bool:
-    # EXTRACT: for reflect
-    """Can this Function be called without any Arguments?"""
+def is_nullary(func: MayNot[Callable[..., Any]], /) -> bool:  # EXTRACT: reflect
+    """Is this Function callable without any Input?"""
     if func is None:
         return False
     try:

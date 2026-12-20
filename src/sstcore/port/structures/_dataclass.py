@@ -19,7 +19,6 @@ Define the Behaviour of DataClasses
 """
 
 __all__: list[str] = [
-    "DataClass",
     "CachedDataclassMeta",
     "SpecBase",
     "DataClassSpec",
@@ -35,13 +34,13 @@ from collections.abc import Mapping
 from dataclasses import MISSING
 from typing import Any, ClassVar, Self
 
-from .._types import _DataClass as DataClass
+from .._types import _DataClass
 from ..annotate import FilterParams as _FP  # noqa:N814
 from ..empty import VOID, MayBe, MayNot
 from ..primitives import FieldSet, HashedTuple
 from ._gate import CacheGate
 
-type Cache = CacheGate[CacheKey, DataClass]  # TODO: some LockedCls
+type Cache = CacheGate[CacheKey, _DataClass]  # TODO: some LockedCls
 type CacheKey = tuple[HashedTuple, ...]
 type FieldResolver = _t.Callable[[str, Any], Any]
 
@@ -84,11 +83,11 @@ class CachedDataclassMeta(type):
         return value
 
     @property
-    def cache(cls) -> CacheGate[CacheKey, DataClass]:
+    def cache(cls) -> CacheGate[CacheKey, _DataClass]:
         """Public class-level gate: e.g. AttrFilter.cache.hits or print(AttrFilter.cache)"""
         if cls._cache is None:
-            cls._cache: Cache = CacheGate[CacheKey, DataClass](
-                owner=_t.cast(type[DataClass], cls),
+            cls._cache: Cache = CacheGate[CacheKey, _DataClass](
+                owner=_t.cast(type[_DataClass], cls),
                 max_size=cls._cache_max,
             )
         return cls._cache
@@ -166,7 +165,7 @@ class SpecBase:
         return cls(**(defaults | _plucked))
 
     @classmethod
-    def merge(cls, *specs: DataClass, **overrides: Any) -> Self:
+    def merge(cls, *specs: _DataClass, **overrides: Any) -> Self:
         """Merge multiple partial specs shallowly into a composite spec."""
         return cls(**(cls.field_names().pull(*specs) | overrides))
 

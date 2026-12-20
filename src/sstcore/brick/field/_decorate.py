@@ -18,8 +18,8 @@ from typing import Unpack as _U  # noqa:N814
 from ...port import attach
 from ...port.empty import VOID, MayNot
 from ...port.link import portlink
+from ...port.structures import TypedKwargs
 from .. import reflect
-from ..reflect._typehint import confirm as confirm_tkw
 from ._base import BaseField, DeleteField, ReadField, ReadOnlyField
 from ._extend import ValidField
 
@@ -98,7 +98,7 @@ class CallableField[**In, Out](
         self, func: MayNot[_FI.MayBind[In, Out]] = None, /, **tkw: _U[_FI.Call]
     ) -> None:
         self.bind_to_self: bool = tkw.pop("bind_to_self", True)
-        super().__init__(func, **confirm_tkw(_FI.Base, **tkw))
+        super().__init__(func, **TypedKwargs(_FI.Base).cast(tkw))
 
     def validate(self, unit: object, value: Callable, /) -> Callable[In, Out]:
         if not callable(value):

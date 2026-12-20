@@ -17,12 +17,11 @@ from typing import Any, ClassVar, Self, TypeIs
 from typing import Unpack as _U  # noqa:N814
 
 from ...brick.reflect import Visibility
-from ...brick.reflect._typehint import confirm as confirm_tkw
 from ...port.annotate import AnnotationPresets as _AP  # noqa:N814
 from ...port.annotate import FilterParams as _FP  # noqa:N814
-from ...port.empty import VOID, May, MayNot
+from ...port.empty import VOID, May
 from ...port.link import portlink
-from ...port.structures import CachedDataclassMeta
+from ...port.structures import CachedDataclassMeta, TypedKwargs
 
 type Vis = Visibility | int  # LATER: when Visibility -> port: Vis -> _FP
 
@@ -170,15 +169,13 @@ class AttrFilter(metaclass=CachedDataclassFilter):
     @classmethod
     def protocol(cls, **tkw: _U[_FP.Proto]) -> Self:
         """Extract Protocol or Stubs, public + designated interface dunders"""
-        include: MayNot[Iterable[str]] = tkw.pop("include_dunders", _AP.DUNDERS)
-        dunders: Iterable[str] = () if include is None else include
-        return cls._preset(dunders, **confirm_tkw(_FP.Call, **tkw))
+        dunders: Iterable[str] = tkw.pop("include_dunders", _AP.DUNDERS) or ()
+        return cls._preset(dunders, **TypedKwargs(_FP.Call).cast(tkw))
 
     @classmethod
     def _preset(cls, dunders: Iterable[str], /, **tkw: _U[_FP.Call]) -> Self:
-        add_include: Iterable[str] = tkw.pop("add_include", ())
-        all_dunders: Iterable[str] = (*dunders, *add_include)
-        return cls(include=all_dunders, **confirm_tkw(_FP.Empty, **tkw))
+        all_dunders: Iterable[str] = (*dunders, *tkw.pop("add_include", ()))
+        return cls(include=all_dunders, **TypedKwargs(_FP.Empty).cast(tkw))
 
     @classmethod
     def forge(cls, **tkw: _U[_FP.Call]) -> Self:
@@ -193,38 +190,12 @@ class AttrFilter(metaclass=CachedDataclassFilter):
     @classmethod
     def resolve(cls, filter: May[Self] = VOID, /, **tkw: _U[_FP.Delta]) -> Self:
         """Resolve AttrFilter-VOID-None into an active AttrFilter"""
-        base: Self = (
-            filter
-            if cls.member(filter)
-            else cls.default()
-            if filter is VOID
-            else cls.empty()
-        )
+        match filter:
+            case cls():
+                base: Self = filter
+            case _ if filter is VOID:
+                base: Self = cls.default()
+            case _:
+                base: Self = cls.empty()
+
         return base.evolve(**tkw) if tkw else base
-
-
-if __name__ == "__main__":
-    # INFO: check this for IDE AttrFilter(...) inspection
-    # def _show_signature(ide_view: type[AttrFilter]):
-    #     from typing import reveal_type
-    #     reveal_type(ide_view())
-    #     reveal_type(ide_view.__call__)
-    #     reveal_type(type(ide_view).__call__)
-    #     AttrFilter()
-    from rich import print
-
-    f1 = AttrFilter.protocol(add_include=("__str__", "coerce"))
-    print(f"{f1}")
-    print()
-    print(f"{f1=}")
-    print()
-    print(f1)
-    print()
-    print(f"{f1('coerce')=}")
-    print(f"{f1('__str__')=}")
-    print(f"{f1('__repr__')=}")
-
-    f2 = AttrFilter.empty()
-    print(f2)
-
-    confirm_tkw(_FP.Empty, add_include="fail", invert=True, include=("coerce",))

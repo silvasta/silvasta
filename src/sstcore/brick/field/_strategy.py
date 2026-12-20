@@ -22,9 +22,9 @@ from ...port import attach
 from ...port.empty import MayNot
 from ...port.inspecting import LspViolation
 from ...port.link import portlink
+from ...port.structures import TypedKwargs
 from .. import reflect
 from ..call.lsp import SigSpec
-from ..reflect._typehint import confirm as confirm_tkw
 from . import _store
 from ._decorate import CallableField
 
@@ -74,7 +74,7 @@ class StrategyField[**In, Out](CallableField[In, Out]):
         self.abstract: bool = tkw.pop("abstract", False)
         self.tolerance: LspViolation = tkw.pop("tolerance", LspViolation.ZERO)
         self.signature: MayNot[SigSpec] = None
-        super().__init__(func, **confirm_tkw(_FI.Call, **tkw))
+        super().__init__(func, **TypedKwargs(_FI.Call).cast(tkw))
 
     def clone(
         self,
