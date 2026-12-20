@@ -12,6 +12,7 @@ __all__: list[str] = [
 ]
 
 import collections.abc as _cabc
+import inspect as _inspect
 import typing as _t
 from annotationlib import Format, get_annotations
 from collections.abc import Iterator, KeysView, Mapping
@@ -75,12 +76,8 @@ class TypedVar(_TypedVar, TupleBase):
         read_only: str = "" if self.readonly else ""
         optional: str = "?" if self.is_optional else ""
         _optional_idea = "󰟢"
-        # FIX: compare with _format, this rebuilds it somehow
+        # LATER: compare with _format, this rebuilds it somehow
         return f"{self.name}{optional}{read_only}: {self.typename}"
-
-    @classmethod
-    def extract(cls, tdcls):
-        pass
 
     def evolve(  # CHECK: this is basically TupleBase.create...
         self,
@@ -95,6 +92,30 @@ class TypedVar(_TypedVar, TupleBase):
             annotation=self.annotation if annotation is VOID else annotation,
             required=self.required if required is None else required,
             readonly=self.readonly if readonly is None else readonly,
+        )
+
+    def param(
+        self, *, default: Any = VOID, unwrap_qualifiers: bool = True
+    ) -> _inspect.Parameter:
+        """Project this TypedDict item into a KEYWORD_ONLY inspect.Parameter."""
+        annot: Any = self.annotation
+        if unwrap_qualifiers:
+            while _t.get_origin(annot) in (
+                _t.Required,
+                _t.NotRequired,
+                _t.ReadOnly,
+            ):
+                annot = _t.get_args(annot)[0]
+        resolved_default: Any = (
+            (_inspect.Parameter.empty if self.required else None)
+            if default is VOID
+            else default
+        )
+        return _inspect.Parameter(
+            self.name,
+            kind=_inspect.Parameter.KEYWORD_ONLY,
+            default=resolved_default,
+            annotation=annot,
         )
 
 
@@ -171,6 +192,25 @@ class TypedKwargs[TD](metaclass=CachedTypedKwargsMeta):
     ) -> tuple[TD, _T.StrDict]:
         """Separate data into (confirmed TypedDict, leftover keys)"""
         return self.cast(self & data, strict=strict), data - self
+
+    def parameters(
+        self,
+        *,
+        defaults: MayNot[_T.StrMap] = None,
+        exclude: MayNot[_cabc.Set[str]] = None,
+        unwrap_qualifiers: bool = True,
+    ) -> tuple[_inspect.Parameter, ...]:
+        """Project TypedDict items into KEYWORD_ONLY inspect.Parameters."""
+        defs: _T.StrMap = defaults or {}
+        skip: _cabc.Set[str] = exclude or frozenset()
+        return tuple(
+            var.param(
+                default=defs.get(var.name, VOID),
+                unwrap_qualifiers=unwrap_qualifiers,
+            )
+            for var in self.items
+            if var.name not in skip
+        )
 
     def keys(self) -> KeysView[str]:
         return self.mapped.keys()
@@ -261,7 +301,7 @@ if __name__ == "__main__":
 
     def _testing(**tkw: _t.Unpack[_TestPlus]):
         TypedKwargs(
-            # AI: view in IDE:
+            # INFO: view in IDE:
             # class TypedKwargs(tdcls: TypingDict, /)
             # Mirror one TypedDict and allow for Comparison and Casting
             _Test

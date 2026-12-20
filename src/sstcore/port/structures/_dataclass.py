@@ -36,7 +36,7 @@ from dataclasses import MISSING
 from typing import Any, ClassVar, Self
 
 from .._types import _DataClass
-from ..annotate import FilterParams as _FP  # noqa:N814
+from ..annoting import FilterParams as _FP  # noqa:N814
 from ..empty import VOID, MayBe, MayNot
 from ..primitives import FieldSet, HashedTuple
 from ._gate import CacheGate
@@ -166,7 +166,6 @@ class SpecBase:
     ) -> Self:
         """Extract matching fields from kwargs to create new instance"""
         # TASK: test this!!!
-        # IMPORTANT:
         _plucked = cls.field_names(prefix=prefix).pluck(kwargs, destroy=destroy)
         return cls(**(defaults | _plucked))
 

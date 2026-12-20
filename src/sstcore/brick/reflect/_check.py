@@ -45,8 +45,7 @@ from ...port.primitives._tupled import (
 )
 from ...port.structures import is_typed_dict
 from ._sig import is_async, is_generator
-from ._typehint import _is_caller as is_caller
-from ._typehint import _is_tkw as is_tkw
+from ._typehint import is_caller, is_tkw
 from ._types import is_metaclass, is_subtype, is_tuple, is_type, is_untyped
 
 type _Variadic = _t.ParamSpec | _t.TypeVarTuple

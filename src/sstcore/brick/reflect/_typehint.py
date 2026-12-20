@@ -14,18 +14,21 @@ import inspect as _inspect
 import typing as _t
 
 from ...port._types import Types as _T  # noqa:N814
+from ...port.structures import is_typed_dict
 from . import _types
 
 
-def _is_tkw(param: _inspect.Parameter, hint: _t.Any, /) -> bool:
+def is_tkw(param: _inspect.Parameter, hint: _t.Any, /) -> bool:
     """Is the Parameter **tkw: Unpack[TypedKwarg] ?"""
     return (
         param.kind is _inspect.Parameter.VAR_KEYWORD
         and _t.get_origin(hint) is _t.Unpack
+        and bool(args := _t.get_args(hint))
+        and is_typed_dict(args[0])
     )
 
 
-def _is_caller(target: object, /) -> bool:
+def is_caller(target: object, /) -> bool:
     """Is it a Callable (non-type) object?"""
     return (
         callable(target)
@@ -53,7 +56,7 @@ def extract(
     """Extract type hints from a callable, class, or generic alias."""
 
     resolved: _t.Any = _t.get_origin(target) or target
-    if _is_caller(resolved):
+    if is_caller(resolved):
         resolved: _T.Call = resolved.__call__
 
     hints: _T.StrDict = find(resolved, include_extras=include_extras)

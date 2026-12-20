@@ -14,7 +14,7 @@ __all__: list[str] = [
     "binding",
     "bind",
     # __signature__ transform
-    "unpack",
+    "project",
 ]
 
 
@@ -33,6 +33,7 @@ from ...port.empty import MayNot as _MayNot
 from ...port.inspecting import Binding as _Binding
 from ...port.inspecting import InspectParams as _IP  # noqa:N814
 from ...port.solid import EnumError as _EnumError
+from ...port.structures import TypedKwargs as _TypedKwargs
 from . import _typehint
 
 #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
@@ -184,19 +185,20 @@ def binding(
 def _wrap_unpacked(
     func: _Callable,
     sig: _i.Signature,
-    optional: set[str],
+    optional: frozenset[str],
     params: list[_i.Parameter],
+    annotations: _T.StrDict,
+    /,
 ) -> _Callable:
-
     @_functools.wraps(wrapped=func)
-    def wrapper(*args, **kwargs) -> _Any:
-        """Drop optional TKW keys at default None unless explicitly needed"""
+    def wrapper(*args: _Any, **kwargs: _Any) -> _Any:
+        """Drop synthesized optional TKW keys left at default None"""
         return func(
             *args,
             **{
-                name: annotation
-                for name, annotation in kwargs.items()
-                if not (name in optional and annotation is None)
+                name: value
+                for name, value in kwargs.items()
+                if not (name in optional and value is None)
             },
         )
 
@@ -204,6 +206,7 @@ def _wrap_unpacked(
         parameters=params,
         return_annotation=sig.return_annotation,
     )
+    wrapper.__annotations__ = annotations
     return wrapper
 
 
@@ -216,29 +219,98 @@ def _kw_param(name: str, default: _Any, annotation: _Any, /) -> _i.Parameter:
     )
 
 
-def unpack(func: _Callable, /, *, include_extras: bool = True) -> _Callable:
-    """Return a wrapper with **tkw: Unpack[TypedDict] expanded in __signature__"""
-    if (sig := find(func)) is None:
-        return func
+@_t.overload
+def project[F: _Callable[..., _Any]](
+    target: F,
+    /,
+    *,
+    include_extras: bool = True,
+    defaults: _MayNot[_T.StrMap] = None,
+) -> F: ...
+@_t.overload
+def project[B: _IP.Bindable](
+    target: B,
+    /,
+    *,
+    include_extras: bool = True,
+    defaults: _MayNot[_T.StrMap] = None,
+) -> B: ...
+def project(
+    target: _IP.Bindable,
+    /,
+    *,
+    include_extras: bool = True,
+    defaults: _MayNot[_T.StrMap] = None,
+) -> _IP.Bindable:
+    """Expand **tkw: Unpack[TypedDict] into __signature__ and __annotations__"""
+    match target:
+        case staticmethod():
+            projected: _T.Call = project(
+                target.__func__,
+                include_extras=include_extras,
+                defaults=defaults,
+            )
+            return (
+                target
+                if projected is target.__func__
+                else staticmethod(projected)
+            )
+        # TODO: collaps this a bit
+        case classmethod():
+            projected: _T.Call = project(
+                target.__func__,
+                include_extras=include_extras,
+                defaults=defaults,
+            )
+            return (
+                target
+                if projected is target.__func__
+                else classmethod(projected)
+            )
+        case property():
+            return target
 
-    hints: _T.StrDict = _typehint.find(func, include_extras=include_extras)
+    if (sig := find(target())) is None:
+        return target
+
+    hints: _T.StrDict = _typehint.find(target, include_extras=include_extras)
+    defs: _T.StrMap = defaults or {}
+    existing: set[str] = {
+        p.name
+        for p in sig.parameters.values()
+        if p.kind is not _i.Parameter.VAR_KEYWORD
+    }
     new_params: list[_i.Parameter] = []
-    optional: set[str] = set()
+    new_annotations: _T.StrDict = (
+        {"return": hints["return"]} if "return" in hints else {}
+    )
+    optional_none: set[str] = set()
     changed = False
 
     for param in sig.parameters.values():
         annot: _Any = hints.get(param.name, param.annotation)
-        if _typehint._is_tkw(param, annot):
+        if _typehint.is_tkw(param, annot):
             changed = True
-            td: _Any = _t.get_args(annot)[0]
-            for name, hint, is_required in _typehint.unpack(
-                td, include_extras=include_extras
-            ):
-                _default = _i.Parameter.empty if is_required else None
-                if not is_required:
-                    optional.add(name)
-                new_params.append(_kw_param(name, _default, hint))
+            tkw: _TypedKwargs[_Any] = _TypedKwargs(_t.get_args(annot)[0])
+            for expanded in tkw.parameters(defaults=defs, exclude=existing):
+                existing.add(expanded.name)
+                new_params.append(expanded)
+                new_annotations[expanded.name] = expanded.annotation
+                if expanded.name in tkw.optional and expanded.name not in defs:
+                    optional_none.add(expanded.name)
         else:
             new_params.append(param)
+            if param.name in hints:
+                new_annotations[param.name] = hints[param.name]
 
-    return _wrap_unpacked(func, sig, optional, new_params) if changed else func
+    return (
+        _wrap_unpacked(
+            target,
+            sig,
+            frozenset(optional_none),
+            new_params,
+            new_annotations,
+        )
+        if changed
+        else target
+    )

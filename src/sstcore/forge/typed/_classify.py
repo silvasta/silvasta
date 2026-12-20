@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from enum import Enum, auto
 from typing import Any
 
-from ...port.annotate import StubTypes as _ST  # noqa:N814
+from ...port.annoting import StubTypes as _ST  # noqa:N814
 
 
 @dataclass(frozen=True, slots=True)
