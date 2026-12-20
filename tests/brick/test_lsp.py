@@ -112,12 +112,12 @@ class TestSigSpecViews:
             return a
 
         spec = SigSpec.detect(method_like)
-        bound = spec.bind_self()
+        bound = spec.bind()
         assert [p.name for p in bound.both] == ["a", "b"]
 
         no_pos = SigSpec.detect(lambda *, k: k)
         with pytest.raises(TypeError, match="Cannot bind receiver"):
-            no_pos.bind_self()
+            no_pos.bind()
 
 
 # ============================================================================

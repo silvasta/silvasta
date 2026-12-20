@@ -24,6 +24,7 @@ __all__: list[str] = [
     "DataClassSpec",
     "ParamSpec",
     "ArgSpec",
+    "computed_dataclass_field",
 ]
 
 
@@ -43,6 +44,11 @@ from ._gate import CacheGate
 type Cache = CacheGate[CacheKey, _DataClass]  # TODO: some LockedCls
 type CacheKey = tuple[HashedTuple, ...]
 type FieldResolver = _t.Callable[[str, Any], Any]
+
+
+def computed_dataclass_field():
+    """Predefine Parameter for Immutable Computed DataClass Field"""
+    return _dc.field(init=False, repr=False, compare=False)
 
 
 class CachedDataclassMeta(type):

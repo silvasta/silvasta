@@ -6,33 +6,14 @@ Utils
 """
 
 __all__: list[str] = [
-    "is_nullary",
     "rich_colorize",
     "LoaderView",
 ]
 
 import typing as _typing
-from collections.abc import Callable
-from inspect import Parameter, signature
-from typing import Any, ClassVar
+from typing import ClassVar
 
-from ..empty import VOID, Ghost, MayNot
-
-
-def is_nullary(func: MayNot[Callable[..., Any]], /) -> bool:  # EXTRACT: reflect
-    """Is this Function callable without any Input?"""
-    if func is None:
-        return False
-    try:
-        _params = signature(func).parameters.values()
-    except TypeError, ValueError:
-        return False
-    return not any(
-        param.kind
-        in (Parameter.POSITIONAL_ONLY, Parameter.POSITIONAL_OR_KEYWORD)
-        and param.default is Parameter.empty
-        for param in _params
-    )
+from ..empty import VOID, Ghost
 
 
 def rich_colorize(target, color="bold cyan", /):

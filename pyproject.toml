@@ -149,3 +149,4 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "**/__init__.py" = ["F403"] # allow import * to forward __all__
+"tests/**" = ["D"]

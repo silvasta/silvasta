@@ -16,10 +16,10 @@ import fire
 
 from ....brick import reflect
 from ....brick.field import GateField, SpecField
+from ....port._types import Types as _T  # noqa:N814
 
 #
-from ....brick.reflect import Binding
-from ....port._types import Types as _T  # noqa:N814
+from ....port.inspecting import Binding
 from ._data import FireDTO, FireGate, FireSpec
 from ._data import FireTypes as _FT  # noqa:N814
 
@@ -48,8 +48,8 @@ class Inferno(type):
     @overload
     def __call__(cls, **kwargs) -> Any: ...  # TODO: type kwargs
     @overload
-    def __call__(cls, *tasks: Binding.Call) -> Inferno: ...
-    def __call__(cls, *tasks: Binding.Call, **kwargs) -> Any:
+    def __call__(cls, *tasks: _T.Call) -> Inferno: ...
+    def __call__(cls, *tasks: _T.Call, **kwargs) -> Any:
         if tasks and kwargs:
             raise TypeError("Pass either tasks to mount or kwargs for init")
         if tasks:
@@ -79,7 +79,7 @@ class Inferno(type):
         mcls.spec.write(cls, _spec)
 
         for key, attr in namespace.items():
-            if _spec.filter(key) and Binding.match(attr):
+            if _spec.filter(key) and Binding.accepts(attr):  # ty:ignore FIX:
                 cls.tasks[key] = attr
 
         return cls
@@ -109,7 +109,7 @@ class Inferno(type):
         # cls = type("FireRuntime", (cls,), {})
         fire.Fire(cls)
 
-    def prepare(cls, *tasks: Binding.Call) -> Inferno:
+    def prepare(cls, *tasks: _T.Call) -> Inferno:
         """Load injected Functions and Methods as staticmethods"""
         for task in tasks:
             name: str = reflect.funcname(task)
@@ -118,7 +118,7 @@ class Inferno(type):
             if name in cls:
                 raise ValueError(f"duplicate task name: {name!r}")
             dto: FireDTO = FireDTO.create(task)
-            setattr(cls, name, staticmethod(task))  # ty:ignore FIX:
+            setattr(cls, name, staticmethod(task))
             cls[name] = dto
         return cls
 
@@ -156,7 +156,7 @@ class Inferno(type):
     def __getitem__(cls, key: str) -> FireDTO:
         return cls.tasks[key]
 
-    def __setitem__(cls, key: str, target: Binding.Call | FireDTO) -> None:
+    def __setitem__(cls, key: str, target: _T.Call | FireDTO) -> None:
         cls.tasks[key] = (
             target if isinstance(target, FireDTO) else FireDTO.create(target)
         )

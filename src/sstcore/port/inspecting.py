@@ -8,9 +8,8 @@ __all__: list[str] = [
     "LspViolation",
     "SigVariable",
     "SigSpecting",
-    # typed kwargs
-    "EvolveSigInput",
-    "DetectSigInput",
+    "InspectParams",
+    "Binding",
 ]
 
 
@@ -24,8 +23,10 @@ from typing import Self as _Self
 
 from typing_extensions import TypedDict as _TypedDict
 
+from . import solid as _solid
 from . import structures as _structures
-from ._types import _DataClass
+from ._types import _DataClass, _LockedClsMeta
+from .color import Color as _Color
 from .empty import MayNot as _MayNot
 from .modulepath import ModulePath as _ModulePath
 from .primitives import ExplainedTuple as _ExplainedTuple
@@ -192,7 +193,7 @@ class SigSpecting(_DataClass, _typing.Protocol):
         """Whether the callable yields values (sync or async generator)"""
 
     @property
-    def binding(self) -> _Any:
+    def binding(self) -> Binding:
         """Detected callable binding (function, method, classmethod, static)"""
 
     #  LINE: -- LSP Façade -- -- - -- -- - -- -- - -- -- - -- -- - -- --
@@ -259,31 +260,69 @@ class SigSpecting(_DataClass, _typing.Protocol):
 
     #  LINE: -- Transformations and Inspection -- -- - -- -- - -- --
 
-    def bind_self(self) -> _Self:
+    def bind(self, *, bind_to_self: bool = False) -> _Self:
         """Return new Instance with leading receiver (self/cls bound)"""
 
-    def evolve(self, **tkw: _typing.Unpack[EvolveSigInput]) -> _Self:
+    def evolve(self, **tkw: _typing.Unpack[InspectParams.EvolveSig]) -> _Self:
         """Copy the Spec to a new configuration with the same SigVars."""
 
     @classmethod
     def detect(
-        cls, target: _cabc.Callable, /, **tkw: _typing.Unpack[DetectSigInput]
+        cls,
+        target: InspectParams.Bindable,
+        /,
+        **tkw: _typing.Unpack[InspectParams.DetectSig],
     ) -> _Self:
         """Inspect a callable and build a normalized SigSpec"""
 
 
-class EvolveSigInput(_TypedDict, total=False, closed=True):
-    """Define the Kwargs for Evolving Sigspecting"""
+class InspectParams(metaclass=_LockedClsMeta):
+    """Define the Parameter for the Inspections"""
 
-    is_async: bool
-    is_generator: bool
-    binding: _Any
-    tolerance: LspViolation
+    type Bindable = _cabc.Callable | staticmethod | classmethod | property
+
+    class EvolveSig(_TypedDict, total=False, closed=True):
+        """Define the Kwargs for Evolving Sigspecting"""
+
+        is_async: bool
+        is_generator: bool
+        binding: Binding
+        tolerance: LspViolation
+
+    class DetectSig(_TypedDict, total=False, closed=True):
+        """Define the Kwargs for Detecting Sigspecting"""
+
+        bind_to_self: bool
+        tolerance: LspViolation
+        include_extras: bool
 
 
-class DetectSigInput(_TypedDict, total=False, closed=True):
-    """Define the Kwargs for Detecting Sigspecting"""
+class Binding(_solid.EnumZero):
+    """Govern Levels of Function Bindings"""
 
-    bind_to_self: bool
-    tolerance: LspViolation
-    include_extras: bool
+    FUNC = _enum.auto()
+    METHOD = _enum.auto()
+    PROP = _enum.auto()
+    CLASS = _enum.auto()
+    STATIC = _enum.auto()
+
+    @property
+    def color(self) -> _Color:
+        return {
+            self.FUNC: _Color.ORANGE,
+            self.METHOD: _Color.AZURE,
+            self.PROP: _Color.YELLOW,
+            self.CLASS: _Color.FOREST,
+            self.STATIC: _Color.BLUE,
+        }[self]
+
+    def accepts(self, owner: object, /) -> bool:
+        """Is the target a reasonable bind parameter?"""
+        match self:
+            case self.STATIC | self.FUNC:
+                return False
+            case self.CLASS:
+                return True
+            case self.PROP | self.METHOD:
+                return not isinstance(owner, type)
+        raise _solid.EnumError(self, "Failed Dispatch in Match")

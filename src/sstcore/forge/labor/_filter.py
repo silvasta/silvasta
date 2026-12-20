@@ -12,22 +12,25 @@ __all__: list[str] = [
 ]
 
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from typing import Any, ClassVar, Self, TypeIs
 from typing import Unpack as _U  # noqa:N814
 
-from ...brick.reflect import Visibility
+from ...port.annotate import AnnotationInputs as _AI  # noqa:N814
 from ...port.annotate import AnnotationPresets as _AP  # noqa:N814
 from ...port.annotate import FilterParams as _FP  # noqa:N814
+from ...port.annotate import Visibility
 from ...port.empty import VOID, May
 from ...port.link import portlink
-from ...port.structures import CachedDataclassMeta, TypedKwargs
-
-type Vis = Visibility | int  # LATER: when Visibility -> port: Vis -> _FP
+from ...port.structures import (
+    CachedDataclassMeta,
+    TypedKwargs,
+    computed_dataclass_field,
+)
 
 
 @portlink(_FP.MetaCall)
-class CachedDataclassFilter(CachedDataclassMeta, type):
+class CachedDataclassFilterMeta(CachedDataclassMeta, type):
     """Derive to Type the Constructor and add Coercion"""
 
     def __call__[C: Any](cls: type[C], /, **ckw: _U[_FP.Create]) -> C:
@@ -35,7 +38,7 @@ class CachedDataclassFilter(CachedDataclassMeta, type):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class AttrFilter(metaclass=CachedDataclassFilter):
+class AttrFilter(metaclass=CachedDataclassFilterMeta):
     """
     Immutable Flyweight-cached Attribute Acceptance Filter
 
@@ -51,7 +54,7 @@ class AttrFilter(metaclass=CachedDataclassFilter):
     include: frozenset[str] = frozenset()
     exclude: frozenset[str] = frozenset()
     invert: bool = False
-    mask: Visibility = field(init=False, repr=False, compare=False)
+    mask: Visibility = computed_dataclass_field()
 
     COERCERS: ClassVar[Mapping[str, Callable]] = {
         "include": frozenset,
@@ -60,7 +63,8 @@ class AttrFilter(metaclass=CachedDataclassFilter):
 
     def __post_init__(self) -> None:
         """Coerce incoming Iterables to frozenset and build Mask"""
-        object.__setattr__(self, "mask", Visibility.combine(*self._flags))
+        _mask = Visibility.combine(self.public, self.private, self.dunder)
+        object.__setattr__(self, "mask", _mask)
 
     @classmethod
     def coerce(cls, name: str, value: Any, /) -> Any:
@@ -146,7 +150,7 @@ class AttrFilter(metaclass=CachedDataclassFilter):
     #  LINE: -- Create -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
     @classmethod
-    def masked(cls, visibility: Vis, /, **tkw: _U[_FP.Basic]) -> Self:
+    def masked(cls, visibility: _AI.Vis, /, **tkw: _U[_FP.Basic]) -> Self:
         """Construct an AttrFilter directly from a Visibility bitmask"""
         vis: Visibility = Visibility.resolve(visibility)
         return cls(

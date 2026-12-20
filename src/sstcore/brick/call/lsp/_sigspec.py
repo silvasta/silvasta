@@ -18,22 +18,17 @@ import inspect as _inspect
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from inspect import Parameter, Signature, _empty, _ParameterKind
-from typing import Any, NamedTuple, Self, Unpack
+from typing import Any, NamedTuple, Self
+from typing import Unpack as _U  # noqa: N814
 
 from ....port._types import Types as _T  # noqa: N814
 from ....port.empty import VOID, MayBe, MayNot
-from ....port.inspecting import (
-    DetectSigInput,
-    EvolveSigInput,
-    LspViolation,
-    SigSpecting,
-    SigVariable,
-)
+from ....port.inspecting import Binding, LspViolation, SigSpecting, SigVariable
+from ....port.inspecting import InspectParams as _IP  # noqa: N814
 from ....port.link import portlink
 from ....port.primitives import UnitField
 from ....port.primitives._tupled import _SigVar
-from ... import reflect  # AI: using  reflect.Binding makes like no sense...
-from ...reflect import Binding
+from ... import reflect
 from . import _algebra, _rules
 
 EMPTY: type[_empty] = _empty
@@ -110,7 +105,7 @@ class Buckets(NamedTuple):
         """Sort incoming Sig and Hints into Buckets stored as SigVar"""
         buckets: _Buckets = {part: [] for part in _ParameterKind}
         for param in sig.parameters.values():
-            annotation: Any = reflect.sig.normalize(
+            annotation: Any = reflect.types.normalize(
                 hints.get(param.name, param.annotation)
             )
             arg: SigVar = SigVar.detect(param, annotation=annotation)
@@ -131,7 +126,7 @@ class SigSpec:
 
     is_async: bool = False
     is_generator: bool = False
-    binding: reflect.sig.Binding = reflect.sig.Binding.FUNC
+    binding: Binding = Binding.FUNC
     tolerance: LspViolation = LspViolation.ZERO
 
     #  LINE: -- LSP Façade -- -- - -- -- - -- -- - -- -- - -- -- - -- --
@@ -291,7 +286,11 @@ class SigSpec:
 
     #  LINE: -- Transformations and Inspection -- -- - -- -- - -- --
 
-    def bind_self(self) -> Self:
+    def bind(self, *, bind_to_self: bool = True) -> Self:
+        if self.binding is not Binding.METHOD and (
+            not bind_to_self or self.binding is Binding.STATIC
+        ):
+            return self
         if self.pos:
             return replace(self, pos=self.pos[1:])
         if self.both:
@@ -303,30 +302,30 @@ class SigSpec:
             f"got 0 positional parameters: {self}"
         )
 
-    def evolve(self, **tkw: Unpack[EvolveSigInput]) -> Self:
+    def evolve(self, **tkw: _U[_IP.EvolveSig]) -> Self:
         return replace(self, **tkw)
 
     @classmethod
-    def detect(
-        cls, target: Binding.Call, /, **tkw: Unpack[DetectSigInput]
-    ) -> Self:
-        binding: reflect.sig.Binding = reflect.sig.Binding.detect(target)
-        raw: Callable[..., Any] = binding.func(target)
-        unwrapped: Callable[..., Any] = _inspect.unwrap(raw)
-        sig: Signature = _inspect.signature(raw)
-        hints: _T.StrDict = reflect.typehint.find(
-            unwrapped, include_extras=tkw.get("include_extras", False)
+    def detect(cls, target: _IP.Bindable, /, **tkw: _U[_IP.DetectSig]) -> Self:
+        binding: Binding = reflect.sig.binding(target, strict=True)
+        func: _T.Call = reflect.sig.unwrap(target, wrappers=True, bound=True)
+        sig: Signature = _inspect.signature(func)
+        hints: _T.StrDict = reflect.typehint.extract(
+            func, include_extras=tkw.get("include_extras", False)
         )
         spec: Self = cls(
             *Buckets.fill(sig, hints),
-            result=reflect.sig.normalize(reflect.sig.returns(hints, sig)),
-            is_async=reflect.sig.is_async(unwrapped),
-            is_generator=reflect.sig.is_generator(unwrapped),
+            result=reflect.types.normalize(reflect.sig.returns(hints, sig)),
+            is_async=reflect.is_async(func),
+            is_generator=reflect.is_generator(func),
             binding=binding,
             tolerance=tkw.get("tolerance", LspViolation.ZERO),
         )
-        return (
-            spec.bind_self()
-            if binding.should_bind(tkw.get("bind_to_self", False))
-            else spec
-        )
+        return spec.bind(bind_to_self=tkw.get("bind_to_self", False))
+
+
+def _should_bind(kind: Binding, bind_to_self: bool, /) -> bool:
+    """Whether a signature should strip its leading receiver under `bind_to_self`."""
+    return (
+        bind_to_self and kind is not Binding.STATIC
+    ) or kind is Binding.METHOD

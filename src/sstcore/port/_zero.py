@@ -5,13 +5,16 @@ Support Handling of Python package.module:Object Paths and OTHERS
 """
 
 __all__: list[str] = [
+    "is_dunder",
+    "is_private",
+    "is_definition",
+    "is_nullary",
     "string_ok",
     "is_dotted",
     "caller_package",
-    "is_definition",
+    "module_exists",
     "modulename",
     "qualname",
-    "module_exists",
     "resolve_relative",
 ]
 
@@ -19,13 +22,53 @@ __all__: list[str] = [
 import importlib.util
 import inspect
 import sys
+from collections.abc import Callable
+from inspect import Parameter, signature
 from keyword import iskeyword
 from types import FrameType
 from typing import Any
 
+from .empty import MayNot
+
 _EXCLUDES = frozenset((__name__,))
 
 type Set = set | frozenset
+
+
+def is_private(attr: str, /) -> bool:
+    return attr.startswith("_")
+
+
+def is_dunder(attr: str, /) -> bool:
+    return len(attr) > 4 and attr.startswith("__") and attr.endswith("__")
+
+
+def is_definition(target: Any, /) -> bool:
+    # TODO: explain
+    return any(
+        (
+            inspect.isclass(target),
+            inspect.isfunction(target),
+            inspect.ismethod(target),
+            inspect.isbuiltin(target),
+        )
+    )
+
+
+def is_nullary(func: MayNot[Callable[..., Any]], /) -> bool:
+    """Is this Function callable without any Input?"""
+    if func is None:
+        return False
+    try:
+        _params = signature(func).parameters.values()
+    except TypeError, ValueError:
+        return False
+    return not any(
+        param.kind
+        in (Parameter.POSITIONAL_ONLY, Parameter.POSITIONAL_OR_KEYWORD)
+        and param.default is Parameter.empty
+        for param in _params
+    )
 
 
 def string_ok(part: str) -> bool:
@@ -53,18 +96,6 @@ def caller_package(depth: int = 1, excludes: Set = _EXCLUDES) -> str:
                 return spec.parent
         frame: FrameType | None = frame.f_back
     return (__package__ or __name__).partition(".")[0]
-
-
-def is_definition(target: Any, /) -> bool:
-    # TODO: explain
-    return any(
-        (
-            inspect.isclass(target),
-            inspect.isfunction(target),
-            inspect.ismethod(target),
-            inspect.isbuiltin(target),
-        )
-    )
 
 
 def modulename(target: Any, /, default: str = "builtins") -> str:

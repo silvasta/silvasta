@@ -21,10 +21,11 @@ from ....brick.call.lsp import SigSpec
 from ....brick.color.box import Colors
 from ....brick.field._sync import SyncField
 from ....brick.format import text
-from ....brick.reflect import Binding, Visibility
 from ....forge.labor import AttrFilter
 from ....port._types import Types as _T  # noqa:N814
+from ....port.annotate import Visibility
 from ....port.empty import VOID, MayBe
+from ....port.inspecting import Binding
 from ....port.primitives import LockedClsMeta
 from ....port.structures import MapGate
 
@@ -61,7 +62,7 @@ class FireSpec:
 class FireDTO:
     """Immutable Task Record: callable, identity, doc and binding info"""
 
-    call: Binding.Call
+    call: _T.Call
     name: str
     doc: str
     sig: SigSpec
@@ -72,7 +73,7 @@ class FireDTO:
 
     @property
     def func(self) -> Callable:
-        return self.sig.binding.func(self.call)
+        return reflect.sig.unpack(self.call)  # CHECK:
 
     @property
     def binding(self) -> Binding:
@@ -100,11 +101,11 @@ class FireDTO:
 
     def invoke(self, owner: Any, /, *args, **kwargs) -> Any:
         """Bind (if needed) to Owner and Execute"""
-        return self.binding.bind(self.call, owner)(*args, **kwargs)
+        return reflect.sig.bind(self.call, owner)(*args, **kwargs)
 
     @classmethod
     def create(
-        cls, target: Binding.Call, /, *, name: str = "", bind: bool = False
+        cls, target: _T.Call, /, *, name: str = "", bind: bool = False
     ) -> Self:
         return cls(
             call=target,

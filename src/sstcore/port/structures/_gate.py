@@ -25,9 +25,9 @@ from typing import Unpack as _U  # noqa: N814
 
 from .. import _error as _err
 from .._types import _Stringable
+from .._zero import is_nullary
 from ..empty import VOID, MayBe, MayNot
 from ..primitives import Args, Kwargs, Var
-from . import _zero as _z
 from ._loader import Loader, Loading
 
 type LazyLoadMode = Literal["auto", "item", "table"]
@@ -183,7 +183,7 @@ class LazyMap[K: Hashable, V](MapGate[K, V]):
                 mode == "auto"
                 and source is None
                 and fallback is None
-                and _z.is_nullary(_raw_fn)
+                and is_nullary(_raw_fn)
             )
             if is_table and source is None:
                 source: Loader.Func = loader

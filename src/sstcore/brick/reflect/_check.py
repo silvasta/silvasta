@@ -8,19 +8,46 @@ Inspect arbitrary objects and safely pull out specific attributes
 """
 
 __all__: list[str] = [
-    "Visibility",
-    # checks
-    "is_private",
+    "is_async",
+    "is_caller",
+    "is_definition",
     "is_dunder",
+    "is_dunder",
+    "is_generator",
+    "is_generic",
+    "is_metaclass",
+    "is_namedtuple",
+    "is_namedtuple_cls",
+    "is_nullary",
+    "is_private",
     "is_protocol",
-    "is_typing_generic",
+    "is_subtype",
+    "is_tkw",
+    "is_tuple",
+    "is_tuplebase_cls",
+    "is_tuplebased",
+    "is_type",
+    "is_typed_dict",
+    "is_untyped",
     "is_variadic",
 ]
 
 
 import typing as _t
-from enum import IntFlag, auto
 from typing import Generic, Protocol
+
+from ...port._zero import is_definition, is_dunder, is_nullary, is_private
+from ...port.primitives._tupled import (
+    is_namedtuple,
+    is_namedtuple_cls,
+    is_tuplebase_cls,
+    is_tuplebased,
+)
+from ...port.structures import is_typed_dict
+from ._sig import is_async, is_generator
+from ._typehint import _is_caller as is_caller
+from ._typehint import _is_tkw as is_tkw
+from ._types import is_metaclass, is_subtype, is_tuple, is_type, is_untyped
 
 type _Variadic = _t.ParamSpec | _t.TypeVarTuple
 
@@ -37,58 +64,9 @@ def is_protocol(cls: type) -> bool:
     return (
         isinstance(cls, type)
         and issubclass(cls, Protocol)
-        and getattr(cls, "_is_protocol", False)
+        and hasattr(cls, "_is_protocol")
     )
 
 
-def is_typing_generic(cls: type) -> bool:
-    # RENAME: is_abstract?
+def is_generic(cls: type) -> bool:  # RENAME: is_abstract?
     return cls in (object, Protocol, Generic)
-
-
-def is_private(attr: str, /) -> bool:
-    return attr.startswith("_")
-
-
-def is_dunder(attr: str, /) -> bool:
-    return len(attr) > 4 and attr.startswith("__") and attr.endswith("__")
-
-
-class Visibility(IntFlag):  # NEXT: move port.annotate??
-    NONE = 0
-    PUBLIC = auto()
-    PRIVATE = auto()
-    DUNDER = auto()
-    HIDDEN = PRIVATE | DUNDER
-    ALL = PUBLIC | PRIVATE | DUNDER
-
-    @classmethod
-    def classify(cls, name: str, /) -> Visibility:
-        """Map Visibility according to _Attribute __Name__"""
-        if is_dunder(name):
-            return cls.DUNDER
-        if is_private(name):
-            return cls.PRIVATE
-        return cls.PUBLIC
-
-    @classmethod
-    def combine(  # REMOVE: replace by 3NamesTuple, only used in Filter so far
-        cls, public: bool, private: bool, dunder: bool, /
-    ) -> Visibility:
-        """Merge all 3 Flags to Visibility"""
-        mask: Visibility = cls.NONE
-        if public:
-            mask |= cls.PUBLIC
-        if private:
-            mask |= cls.PRIVATE
-        if dunder:
-            mask |= cls.DUNDER
-        return mask
-
-    @classmethod
-    def resolve(cls, vis: int, /) -> Visibility:
-        # LATER: add some views, for member, combined member, and error
-        """Cast Int to Visibility or show clear Error"""
-        if 0 <= vis <= (max := 2 ** len(cls) - 1):
-            return cls(vis)
-        raise ValueError(f"Bad Flag Number: {vis}, {max=} ({cls.__members__})")

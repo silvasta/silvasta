@@ -7,13 +7,15 @@ Define the TypedKwargs Handler for TypedDicts
 __all__: list[str] = [
     "TypedVar",
     "TypedKwargs",
+    "is_typed_dict",
+    "TypingDict",
 ]
 
 import collections.abc as _cabc
 import typing as _t
 from annotationlib import Format, get_annotations
 from collections.abc import Iterator, KeysView, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Self
 
 from typing_extensions import TypedDict
@@ -21,10 +23,10 @@ from typing_extensions import TypedDict
 from .._types import Types as _T  # noqa:N814
 from ..empty import VOID, MayNot
 from ..primitives import Kwargs, TupleBase, UnitField, fmt, frozendict
-from ._dataclass import CachedDataclassMeta
+from ._dataclass import CachedDataclassMeta, computed_dataclass_field
 
 
-class TypedDicting(_t.Protocol):
+class TypingDict(_t.Protocol):
     """Show the Attributes of a TypedDict"""
 
     __required_keys__: frozenset[str]
@@ -35,7 +37,7 @@ class TypedDicting(_t.Protocol):
     __extra_items__: Any
 
 
-def is_typeddict(target: object, /) -> _t.TypeIs[TypedDicting]:
+def is_typed_dict(target: object, /) -> _t.TypeIs[TypingDict]:
     """Is the Target a TypedDict? Then Assign custom Protocol"""
     return _t.is_typeddict(target)
 
@@ -96,12 +98,7 @@ class TypedVar(_TypedVar, TupleBase):
         )
 
 
-def computed_property_field():  # MOVE: close to CachedDataClassMeta?
-    """Predefine Parameter for Immutable Computed DataClass Field"""
-    return field(init=False, repr=False, compare=False)
-
-
-def _iter_annotations(cls: type, /) -> Iterator[tuple[str, Any]]:
+def _iter_forward_annotations(cls: type, /) -> Iterator[tuple[str, Any]]:
     """Evaluate every Annotation immediatly and yield Name,Type"""
     yield from get_annotations(cls, format=Format.FORWARDREF).items()
 
@@ -109,7 +106,7 @@ def _iter_annotations(cls: type, /) -> Iterator[tuple[str, Any]]:
 class CachedTypedKwargsMeta(CachedDataclassMeta, type):
     """Derive to Type the Constructor and add Coercion"""
 
-    def __call__[C: Any, TD: TypedDicting](cls: type[C], tdcls: TD, /) -> C:
+    def __call__[C: Any, TD: TypingDict](cls: type[C], tdcls: TD, /) -> C:
         return super().__call__(tdcls)
 
 
@@ -120,19 +117,19 @@ class TypedKwargs[TD](metaclass=CachedTypedKwargsMeta):
 
     tdcls: type[TD]
 
-    items: tuple[TypedVar, ...] = computed_property_field()
-    closed: bool = computed_property_field()
-    extra_items: Any = computed_property_field()
+    items: tuple[TypedVar, ...] = computed_dataclass_field()
+    closed: bool = computed_dataclass_field()
+    extra_items: Any = computed_dataclass_field()
 
-    mapped: frozendict[str, TypedVar] = computed_property_field()
-    names: frozenset[str] = computed_property_field()
-    required: frozenset[str] = computed_property_field()
-    optional: frozenset[str] = computed_property_field()
-    readonly: frozenset[str] = computed_property_field()
-    mutable: frozenset[str] = computed_property_field()
+    mapped: frozendict[str, TypedVar] = computed_dataclass_field()
+    names: frozenset[str] = computed_dataclass_field()
+    required: frozenset[str] = computed_dataclass_field()
+    optional: frozenset[str] = computed_dataclass_field()
+    readonly: frozenset[str] = computed_dataclass_field()
+    mutable: frozenset[str] = computed_dataclass_field()
 
     def __post_init__(self) -> None:
-        if not is_typeddict(self.tdcls):
+        if not is_typed_dict(self.tdcls):
             raise TypeError(f"Expected TypedDict class, got {self.tdcls!r}")
         items: _T.Tuple[TypedVar] = tuple(
             TypedVar(
@@ -141,7 +138,7 @@ class TypedKwargs[TD](metaclass=CachedTypedKwargsMeta):
                 required=name in (required := self.tdcls.__required_keys__),
                 readonly=name in (readonly := self.tdcls.__readonly_keys__),
             )
-            for name, annotation in _iter_annotations(self.tdcls)
+            for name, annotation in _iter_forward_annotations(self.tdcls)
         )
         if not items:
             raise ValueError(f"{self} has no items... {self.tdcls=}")
@@ -265,7 +262,7 @@ if __name__ == "__main__":
     def _testing(**tkw: _t.Unpack[_TestPlus]):
         TypedKwargs(
             # AI: view in IDE:
-            # class TypedKwargs(tdcls: TypedDicting, /)
+            # class TypedKwargs(tdcls: TypingDict, /)
             # Mirror one TypedDict and allow for Comparison and Casting
             _Test
         )

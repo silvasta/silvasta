@@ -4,8 +4,6 @@ Draw the Shape of the Core Data Structures
                                   DependencyLevel.sstcore.port[0.1]
 """
 
-# TASK: refactor ._type_arg
-
 from . import _dataclass, _gate, _loader, _tkw
 from ._dataclass import *
 from ._gate import *

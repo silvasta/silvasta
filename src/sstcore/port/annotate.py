@@ -6,30 +6,111 @@ Write and Expose the Shape of the Dynamically created Classes
 
                                   DependencyLevel.sstcore.port[0:3]
 """  # TODO: outdated
-# NEXT: bump .structures!
 
 __all__: list[str] = [
     "StubTypes",
     "AnnotationPresets",
+    "AnnotationInputs",
+    "Visibility",
     "FilterParams",
 ]
 
 
+import enum as _enum
 from collections.abc import Iterable
 from typing import Any, Protocol, Unpack
 
 from typing_extensions import TypedDict
 
+from . import _zero as _z
 from ._presets import PresetMeta
-from ._types import StubTypes, _DataClass
+from ._types import StubTypes, _DataClass, _LockedClsMeta
 from .empty import MayNot
-from .primitives import LockedClsMeta
 
 
-class FilterParams(metaclass=LockedClsMeta):
-    """Define the combinatorial TypedKwargs for the Filter"""
+class Visibility(_enum.IntFlag):  # TODO: sync with IntFlagView and _format
+    """Govern Subset of Attribute Visibility States"""
 
-    # type Vis = Visibility | int # NEXT: when Visibility arrived here
+    NONE = 0
+    PUBLIC = _enum.auto()
+    PRIVATE = _enum.auto()
+    DUNDER = _enum.auto()
+    HIDDEN = PRIVATE | DUNDER
+    ALL = PUBLIC | PRIVATE | DUNDER
+
+    @classmethod
+    def classify(cls, name: str, /) -> Visibility:
+        """Map Visibility according to _Attribute __Name__"""
+        if _z.is_dunder(name):
+            return cls.DUNDER
+        if _z.is_private(name):
+            return cls.PRIVATE
+        return cls.PUBLIC
+
+    @classmethod
+    def combine(
+        cls, public: bool, private: bool = False, dunder: bool = False, /
+    ) -> Visibility:
+        return cls(
+            public * cls.PUBLIC | private * cls.PRIVATE | dunder * cls.DUNDER
+        )
+
+    @classmethod
+    def resolve(cls, vis: int, /) -> Visibility:
+        """Cast Int to Visibility or show clear Error"""
+        if 0 <= vis <= (max := 2 ** len(cls) - 1):
+            return cls(vis)
+        raise ValueError(f"Bad Flag Number: {vis}, {max=} ({cls.__members__})")
+
+
+class AnnotationInputs(metaclass=_LockedClsMeta):
+    """Define the Parameter for the Annotations"""
+
+    type Vis = Visibility | int  # TODO: fill more..
+
+
+class AnnotationPresets(metaclass=PresetMeta):
+    """
+    Collect all Presets for the Typed Annotations:
+
+    - Definition: port.annotate
+    - Production: brick.call|reflect
+    - Manufacture: forge.typed|any
+    """
+
+    DUNDERS: set[str] = {
+        "__init__",
+        "__new__",
+        "__dict__",
+        "__weakref__",
+        "__doc__",
+        "__module__",
+        "__annotations__",
+        "__subclasshook__",
+    }
+    CALLING: set[str] = {
+        "__call__",
+        "__getitem__",
+    }  # RENAME: Call/Calling...
+    CALL: set[str] = CALLING | {
+        "__enter__",
+        "__exit__",
+        "__iter__",
+    }
+    PROTO_DUNDERS: set[str] = CALL | {
+        "__next__",
+        "__await__",
+        "__aiter__",
+        "__anext__",
+    }
+    PROTO_SUNDERS: set[str] = {
+        "_is_protocol",
+        "_is_runtime_protocol",
+    }
+
+
+class FilterParams(metaclass=_LockedClsMeta):
+    """Define the progressive TypedKwargs for the Filter"""
 
     class MetaCall[T](Protocol):
         def __call__(self, /, **ckw: Unpack[FilterParams.Create]) -> T:
@@ -94,43 +175,3 @@ class FilterParams(metaclass=LockedClsMeta):
 
     # IDEA: unsure if needed
     class MustEvolve(_Create, _Delta, total=True, closed=True): ...
-
-
-class AnnotationPresets(metaclass=PresetMeta):
-    """
-    Collect all Presets for the Typed Annotations:
-
-    - Definition: port.annotate
-    - Production: brick.call|reflect
-    - Manufacture: forge.typed|any
-    """
-
-    DUNDERS: set[str] = {
-        "__init__",
-        "__new__",
-        "__dict__",
-        "__weakref__",
-        "__doc__",
-        "__module__",
-        "__annotations__",
-        "__subclasshook__",
-    }
-    CALLING: set[str] = {
-        "__call__",
-        "__getitem__",
-    }  # RENAME: Call/Calling...
-    CALL: set[str] = CALLING | {
-        "__enter__",
-        "__exit__",
-        "__iter__",
-    }
-    PROTO_DUNDERS: set[str] = CALL | {
-        "__next__",
-        "__await__",
-        "__aiter__",
-        "__anext__",
-    }
-    PROTO_SUNDERS: set[str] = {
-        "_is_protocol",
-        "_is_runtime_protocol",
-    }

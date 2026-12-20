@@ -6,267 +6,239 @@ Callable Signature Inspection
 
 __all__: list[str] = [
     "find",
-    "types",
     "params",
     "returns",
-    "Binding",
-    "is_async",
-    "is_generator",
+    "types",
+    # binding
+    "unwrap",
+    "binding",
+    "bind",
+    # __signature__ transform
+    "unpack",
 ]
 
+
 # NOTE: _private imports due to export as entire module
-import enum as _e
 import functools as _functools
-import inspect as _inspect
+import inspect as _i
 import typing as _t
 from collections.abc import Callable as _Callable
-from types import UnionType as _UnionType
+from types import MethodType as _MethodType
 from typing import Any as _Any
 
 from ...port._types import Types as _T  # noqa:N814
 from ...port.color import Color as Color
 from ...port.empty import VOID as _VOID
 from ...port.empty import MayNot as _MayNot
-from ...port.solid import EnumError, EnumZero
+from ...port.inspecting import Binding as _Binding
+from ...port.inspecting import InspectParams as _IP  # noqa:N814
+from ...port.solid import EnumError as _EnumError
 from . import _typehint
 
-
-def is_async(call: _Callable, /, *, unwrap=False):
-    return _inspect.iscoroutinefunction(
-        _unwrapped := _inspect.unwrap(call) if unwrap else call
-    ) or _inspect.isasyncgenfunction(_unwrapped)
+#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-def is_generator(call: _Callable, /, *, unwrap=False):
-    return _inspect.isgeneratorfunction(
-        _unwrapped := _inspect.unwrap(call) if unwrap else call
-    ) or _inspect.isasyncgenfunction(_unwrapped)
+def is_async(call: _Any, /, *, unwrap_target: bool = False) -> bool:
+    if unwrap_target:
+        call: _Any = unwrap(call, descriptors=True, wrappers=True)
+    return _i.iscoroutinefunction(call) or _i.isasyncgenfunction(call)
 
 
-def find(func: _Callable, /) -> _MayNot[_inspect.Signature]:
+def is_generator(call: _Any, /, *, unwrap_target: bool = False) -> bool:
+    if unwrap_target:
+        call: _Any = unwrap(call, descriptors=True, wrappers=True)
+    return _i.isgeneratorfunction(call) or _i.isasyncgenfunction(call)
+
+
+def find(
+    func: _Callable, /, *, follow_wrapped: bool = True
+) -> _MayNot[_i.Signature]:
     try:
-        return _inspect.signature(func)
+        return _i.signature(func, follow_wrapped=follow_wrapped)
     except TypeError, ValueError:
         return None
 
 
-def types(func: _Callable[..., _Any]) -> tuple[_Any, _Any]:
-    """Extract Params and Result of Callable[**P, R]"""
-
-    sig: _MayNot[_inspect.Signature] = find(func)
-
-    if sig is None:
-        return _VOID, _VOID
-
-    hints: _MayNot[_T.StrDict] = _typehint.find(func)
-    returned: _Any = returns(hints, sig)
-    sig_params: list[_Any] = params(hints, sig)
-
-    return tuple(sig_params), returned
-
-
-def params(hints: _MayNot[_T.StrDict], sig: _inspect.Signature) -> list[_Any]:
+def params(
+    hints: _MayNot[_T.StrDict], sig: _i.Signature, /, *, default: _Any = _Any
+) -> list[_Any]:
     return [
         hints[name]
         if hints is not None and name in hints
         else param.annotation
-        if param.annotation is not _inspect.Signature.empty
-        else _Any
+        if param.annotation is not _i.Signature.empty
+        else default
         for name, param in sig.parameters.items()
     ]
 
 
-def returns(hints: _MayNot[_T.StrDict], sig: _inspect.Signature) -> _Any:
+def returns(
+    hints: _MayNot[_T.StrDict], sig: _i.Signature, /, *, default: _Any = _VOID
+) -> _Any:
     return (
         hints["return"]
         if hints is not None and "return" in hints
         else (
-            _VOID
-            if (returned := sig.return_annotation) is _inspect.Signature.empty
+            default
+            if (returned := sig.return_annotation) is _i.Signature.empty
             else returned
         )
     )
 
 
-# NEXT: compare with _typehint,_tkw
-def normalize(annotation: _Any, /) -> _Any:
-    """Normalize Generic Annotation"""
-    if isinstance(annotation, (_t.ParamSpecArgs, _t.ParamSpecKwargs)):
-        return _VOID
-    if isinstance(annotation, _t.TypeVar):
-        if annotation.__bound__ is None and not annotation.__constraints__:
-            return _VOID
-        return annotation.__bound__ or annotation
-    if isinstance(annotation, _UnionType):
-        args: tuple = tuple(normalize(a) for a in _t.get_args(annotation))
-        if _VOID in args:
-            return _VOID
-    return annotation
+def types(func: _T.Call, /, *, include_extras=True) -> tuple[_Any, _Any]:
+    """Extract `(param_types_tuple, return_type)` of `Callable[**P, R]`."""
+    if (sig := find(func)) is None:
+        return _VOID, _VOID
+    hints: _T.StrDict = _typehint.find(func, include_extras=include_extras)
+    return tuple(params(hints, sig)), returns(hints, sig)
 
 
-def wrap(  # NEXT: this for Inferno??!!
-    func: _Callable,
-    sig: _inspect.Signature,
-    optional: set[str],
-    params: list[_inspect.Parameter],
+#  LINE: -- Binding -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+def unwrap(
+    target: _Any,
+    /,
+    *,
+    descriptors: bool = True,
+    bound: bool = False,
+    wrappers: bool = False,
+) -> _Any:
+    """Unwrap (classmethod/staticmethod/property) or __wrapped__"""
+    if descriptors:
+        match target:
+            case staticmethod() | classmethod():
+                target: _IP.Bindable = target.__func__
+            case property():
+                if target.fget is None:
+                    raise ValueError(f"Property {target!r} has no getter")
+                target: _IP.Bindable = target.fget
+    if bound and isinstance(target, _MethodType):
+        target: _IP.Bindable = target.__func__
+    if wrappers and callable(target):
+        target: _IP.Bindable = _i.unwrap(target)
+    return target
+
+
+def bind(
+    target: _IP.Bindable,
+    owner: object,
+    /,
+    *,
+    kind: _MayNot[_Binding] = None,
 ) -> _Callable:
-    """...???"""  # IMPORTANT: how to expose this??
+    """Bind a callable or descriptor to an owner (instance or class)."""
+    resolved: _Binding = kind or binding(target, strict=True)
+    match resolved:
+        case _Binding.FUNC | _Binding.STATIC:
+            return unwrap(target)
+        case _Binding.CLASS:
+            cls: type = owner if isinstance(owner, type) else type(owner)
+            return unwrap(target).__get__(cls, type(cls))
+        case _Binding.METHOD:
+            if getattr(target, "__self__", None) is not None:
+                return target  # ty: ignore
+            return target.__get__(owner, type(owner))  # ty: ignore
+        case _Binding.PROP:
+            return unwrap(target).__get__(owner, type(owner))
+    raise _EnumError(resolved, "Failed Dispatch in Match")
+
+
+@_t.overload
+def binding(
+    target: object, /, *, in_class: bool = False, strict: _t.Literal[True]
+) -> _Binding: ...
+@_t.overload
+def binding(
+    target: object,
+    /,
+    *,
+    in_class: bool = False,
+    strict: _t.Literal[False] = False,
+) -> _MayNot[_Binding]: ...
+def binding(
+    target: object, /, *, in_class: bool = False, strict: bool = False
+) -> _MayNot[_Binding]:
+    """Classify a callable or descriptor into its Binding kind."""
+    match target:
+        case staticmethod():
+            return _Binding.STATIC
+        case classmethod():
+            return _Binding.CLASS
+        case property():
+            return _Binding.PROP
+        case _ if getattr(target, "__self__", None) is not None:
+            return _Binding.METHOD
+        case _ if callable(target) and not isinstance(target, type):
+            return _Binding.METHOD if in_class else _Binding.FUNC
+        case _:
+            if not strict:
+                return None
+            raise _EnumError(_Binding, f"Failed Binding Detection: {target!r}")
+
+
+#  LINE: -- Unpack -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+def _wrap_unpacked(
+    func: _Callable,
+    sig: _i.Signature,
+    optional: set[str],
+    params: list[_i.Parameter],
+) -> _Callable:
 
     @_functools.wraps(wrapped=func)
     def wrapper(*args, **kwargs) -> _Any:
         """Drop optional TKW keys at default None unless explicitly needed"""
-        cleaned: _T.StrDict = {  # CHECK: what is going on here?
-            k: v for k, v in kwargs.items() if not (k in optional and v is None)
-        }
-        return func(*args, **cleaned)
+        return func(
+            *args,
+            **{
+                name: annotation
+                for name, annotation in kwargs.items()
+                if not (name in optional and annotation is None)
+            },
+        )
 
-    wrapper.__signature__ = _inspect.Signature(  # ty: ignore
+    wrapper.__signature__ = _i.Signature(  # ty: ignore
         parameters=params,
         return_annotation=sig.return_annotation,
     )
     return wrapper
 
 
-# NEXT: moved here from ._typehint, what to adapt?
-def unpack(
-    func: _Callable,
-) -> _Callable:
-    # NOTE: renamed to unpack, use like: reflect.sig.unpack(..)
-    """Return a wrapper with `**kwargs: Unpack[TypedDict]` expanded in `__signature__`."""
-    sig: _inspect.Signature = _inspect.signature(func)
-    hints: _T.StrDict = _t.get_type_hints(func, include_extras=True)
-
-    new_params: list[_inspect.Parameter] = []
-    optional: set[str] = set()
-    changed = False
-
-    for param in sig.parameters.values():
-        if _typehint.is_tkw(
-            param, annot := hints.get(param.name, param.annotation)
-        ):
-            changed = True
-            for name, hint, is_required in _typehint._iter_td(  # ty:ignore FIX:
-                _t.get_args(annot)[0]
-            ):
-                if is_required:
-                    default = _inspect.Parameter.empty
-                else:
-                    default = None
-                    optional.add(name)
-                new_params.append(_kw_param(name, default, hint))
-        else:
-            new_params.append(param)
-
-    return func if not changed else wrap(func, sig, optional, new_params)
-
-
-def _kw_param(
-    name: str, default: _Any, annotation: _Any, /
-) -> _inspect.Parameter:
-    return _inspect.Parameter(
+def _kw_param(name: str, default: _Any, annotation: _Any, /) -> _i.Parameter:
+    return _i.Parameter(
         name,
-        kind=_inspect.Parameter.KEYWORD_ONLY,
+        kind=_i.Parameter.KEYWORD_ONLY,
         default=default,
         annotation=annotation,
     )
 
 
-class Binding(EnumZero):  # IDEA: BindingKind(Enum) but Binding(...) like DTO
-    FUNC = _e.auto()
-    METHOD = _e.auto()
-    PROP = _e.auto()
-    CLASS = _e.auto()
-    STATIC = _e.auto()
+def unpack(func: _Callable, /, *, include_extras: bool = True) -> _Callable:
+    """Return a wrapper with **tkw: Unpack[TypedDict] expanded in __signature__"""
+    if (sig := find(func)) is None:
+        return func
 
-    # TODO: Map to Memeber
-    type Call = _Callable | staticmethod | classmethod | property
+    hints: _T.StrDict = _typehint.find(func, include_extras=include_extras)
+    new_params: list[_i.Parameter] = []
+    optional: set[str] = set()
+    changed = False
 
-    @property
-    def color(self) -> Color:
-        return {  # MOVE: to EnumField, latest when Binding -> Port
-            Binding.FUNC: Color.ORANGE,
-            Binding.METHOD: Color.AZURE,
-            Binding.PROP: Color.YELLOW,
-            Binding.CLASS: Color.FOREST,
-            Binding.STATIC: Color.BLUE,
-        }[self]
+    for param in sig.parameters.values():
+        annot: _Any = hints.get(param.name, param.annotation)
+        if _typehint._is_tkw(param, annot):
+            changed = True
+            td: _Any = _t.get_args(annot)[0]
+            for name, hint, is_required in _typehint.unpack(
+                td, include_extras=include_extras
+            ):
+                _default = _i.Parameter.empty if is_required else None
+                if not is_required:
+                    optional.add(name)
+                new_params.append(_kw_param(name, _default, hint))
+        else:
+            new_params.append(param)
 
-    def should_bind(self, bind_to_self, /) -> bool:
-        # CHECK: used in SigSpec but: how to resolve?
-        return (bind_to_self and self is not self.STATIC) or self is self.METHOD
-
-    def func(self, target: Call, /) -> _Callable:
-        """Unwrap descriptor to its underlying raw function"""
-        # LATER: return type per Binding, property.,..
-        # - overload that removes ty:ignore below
-        match self:
-            case self.CLASS | self.STATIC:
-                return target.__func__  # ty:ignore
-            case self.PROP:
-                if target.fget is None:  # ty:ignore
-                    raise ValueError(f"Property {target!r} has no getter")
-                return target.fget  # ty:ignore
-            case _:
-                return target  # ty:ignore
-
-    def bind(self, target: Call, owner: object, /) -> _Callable:
-        """Bind Target to Owner (instance or class) via descriptor protocol"""
-        match self:
-            case Binding.FUNC:
-                return self.func(target)
-            case self.CLASS:
-                cls: type = owner if isinstance(owner, type) else type(owner)
-                return self.func(target).__get__(cls, type(cls))  # ty:ignore FIX:
-            case self.METHOD:
-                if getattr(target, "__self__", None) is not None:
-                    return target  # ty:ignore  # already bound
-                return target.__get__(owner, type(owner))  # ty:ignore
-            case Binding.PROP:
-                return self.func.fget.__get__(owner, type(owner))  # ty:ignore
-        raise EnumError(self, "Failed Dispatch in Match")
-
-    def binds(self, owner: object, /) -> bool:
-        # CHECK: this looks like repetition
-        """Is the target a reasonable bind parameter?"""
-        match self:
-            case self.STATIC | self.FUNC:
-                return False
-            case self.CLASS:
-                return True  # binds cleanly to both a class and its instance
-            case self.PROP | self.METHOD:
-                return not isinstance(owner, type)
-        raise EnumError(self, "Failed Dispatch in Match")
-
-    @classmethod
-    def unwrap(cls, target: object, /) -> object:
-        """Find the corresponding Binding for target and find Func"""
-        binding: _MayNot[Binding] = cls.match(target)
-        return binding.func(target) if callable(binding) else target
-
-    @classmethod
-    def detect(cls, target: Call, /) -> Binding:
-        """Ensure already existing Binding is provided for Callable"""
-        if (binding := cls.match(target)) is not None:
-            return binding
-        if callable(target) and not isinstance(target, type):
-            return cls.FUNC
-        raise EnumError(cls, "Failed Binding Detection")
-
-    @classmethod
-    def match(
-        cls, target: object, /, *, in_class: bool = False
-    ) -> _MayNot[Binding]:
-        """Match the Callables to their corresponding Bindings"""
-        match target:
-            case staticmethod():
-                return cls.STATIC
-            case classmethod():
-                return cls.CLASS
-            case property():
-                return cls.PROP
-            case _ if getattr(target, "__self__", None) is not None:
-                return cls.METHOD
-            case _ if callable(target) and not isinstance(target, type):
-                return cls.METHOD if in_class else cls.FUNC
-            case _:
-                return None
+    return _wrap_unpacked(func, sig, optional, new_params) if changed else func

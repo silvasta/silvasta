@@ -12,9 +12,10 @@ __all__: list[str] = [
     "SingleTuple",
     #
     "TupleBase",
-    "is_tuplebase_cls",
     "is_tuplebased",
+    "is_tuplebase_cls",
     "is_namedtuple",
+    "is_namedtuple_cls",
     # tuple methods
     "merge_into_mapping",
     "merge_into_sequence",

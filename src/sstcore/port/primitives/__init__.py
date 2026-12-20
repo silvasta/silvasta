@@ -24,8 +24,6 @@ __all__: list[str] = [
     "frozendict",
     # tuple
     "TupleBase",
-    "is_tuplebase_cls",
-    "is_tuplebased",
     "is_notext_iter",
     "ExplainedTuple",
     # helper
@@ -40,11 +38,5 @@ __all__: list[str] = [
 from .._types import _LockedClsMeta as LockedClsMeta
 from ._explained import ExplainedTuple
 from ._frozen import frozendict
-from ._tupled import TupleBase, is_tuplebase_cls, is_tuplebased
-from ._zero import (
-    get_slots,
-    is_notext_iter,
-    iter_slot_names,
-    stringed,
-    uniqued,
-)
+from ._tupled import TupleBase
+from ._zero import get_slots, is_notext_iter, iter_slot_names, stringed, uniqued
