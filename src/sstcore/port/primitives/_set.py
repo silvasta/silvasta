@@ -170,6 +170,10 @@ class CliChannel(frozenset):
 
     __slots__ = ()
 
+    def __str__(self):
+        name: str = type(self).__name__[:-7]
+        return f"{name}{{{'-'.join(f'{i}' for i in self)}}}"
+
     def __new__(
         cls,
         env_var: str = "",
@@ -201,7 +205,7 @@ class CliChannel(frozenset):
         return {token for raw in _iter(target) if (token := cls.format(raw))}
 
     @classmethod
-    def format(cls, target: str, /) -> str:
+    def format(cls, target: str, /) -> str:  # IDEA: target:object
         return target.strip().lower()
 
 

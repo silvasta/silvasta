@@ -17,7 +17,7 @@ __all__: list[str] = [
     "StubTypes",
 ]
 
-import collections.abc as _c
+import collections.abc as _cabc
 import typing as _typing
 from typing import Any, Literal
 
@@ -37,7 +37,7 @@ class _LockedClsMeta(type):
     def _show(cls, name: str = "") -> str:
         return f"{cls._name}[{cls.__name__}{f'.{name}' if name else ''}]"
 
-    def __call__(cls, *_, **__) -> _typing.Never:
+    def __cabcall__(cls, *_, **__) -> _typing.Never:
         raise TypeError(f"{cls._show()} is Not available as Instance!")
 
     def __setattr__(cls, name: str, _value: Any) -> _typing.Never:
@@ -55,23 +55,26 @@ class Types(metaclass=_LockedClsMeta):
     # sequence
     type Tuple[T = Any] = tuple[T, ...]
     type StrTuple = Tuple[str]
-    type Seq[T = Any] = _c.Sequence[T]
+    type Seq[T = Any] = _cabc.Sequence[T]
     type StrSeq = Seq[str]
     # mapping
     type StrDict[V = Any] = dict[str, V]
-    type Map[K = Any, V = Any] = _c.Mapping[K, V]
+    type Map[K = Any, V = Any] = _cabc.Mapping[K, V]
     type StrMap[V = Any] = Map[str, V]
-    type MutMap[K = Any, V = Any] = _c.MutableMapping[K, V]
+    type MutMap[K = Any, V = Any] = _cabc.MutableMapping[K, V]
     type MutStrMap[V = Any] = MutMap[str, V]
     # collect
     type Set[T] = set[T] | frozenset[T]
     type StrSet = Set[str]
     # iteration
-    type Iter[T = Any] = _c.Iterable[T]
+    type Iter[T = Any] = _cabc.Iterable[T]
     type StrIter = Iter[str]
+    type Yield[T = Any] = _cabc.Iterator[T]
+    type Yield2[T, S] = _cabc.Iterator[tuple[T, S]]
     # callable
-    type Call[**P, T = Any] = _c.Callable[P, T]
+    type Call[**P, T = Any] = _cabc.Callable[P, T]
     type Predicate[**P] = Call[P, bool]
+    type Bool[**P] = Call[P, bool]  # CHECK: if that makes sense
     type Factory[T = Any] = Call[..., T]
     type Loader[T = Any] = Call[[], T]
 
@@ -102,7 +105,7 @@ class RegistryTypes(metaclass=_LockedClsMeta):
 
     # REMOVE: replace usage by Types, use _T.* for general, _RT.* for Registry
     type Tuple[T] = tuple[T, ...]
-    type Map[K, T] = _c.Mapping[K, T]
+    type Map[K, T] = _cabc.Mapping[K, T]
     type Dict[K, T] = dict[K, T]
 
     type Key = str
@@ -112,12 +115,12 @@ class RegistryTypes(metaclass=_LockedClsMeta):
         | RegistryTypes.Index
         | RegistryTypes.Predicate[T]
         | tuple[Any, ...]
-        | _c.Hashable
+        | _cabc.Hashable
     )
-    type Predicate[T] = _c.Callable[[T], bool]  # REMOVE: on _T now
+    type Predicate[T] = _cabc.Callable[[T], bool]  # REMOVE: on _T now
     type Vaulting = slice | RegistryTypes.Predicate | RegistryTypes.Tuple
 
-    type Vault = _c.Sequence | _c.Mapping
+    type Vault = _cabc.Sequence | _cabc.Mapping
     type TypedVault[T] = (
         list[T] | RegistryTypes.Tuple[T] | RegistryTypes.Dict[Any, T]
     )
@@ -127,8 +130,8 @@ class StackTypes(metaclass=_LockedClsMeta):
     # MOVE: port.stacking @StackingCore cleanup
     """Types for Stacking Pipeline"""
 
-    type Map[ValueT] = _c.Mapping[str, ValueT]
-    type StackData[ValueT] = ValueT | _c.Callable[..., ValueT]
+    type Map[ValueT] = _cabc.Mapping[str, ValueT]
+    type StackData[ValueT] = ValueT | _cabc.Callable[..., ValueT]
     type LayerData[ValueT] = StackTypes.Map[StackTypes.StackData[ValueT]]
 
     type Accumulated[ValueT] = dict[str, list[ValueT]]
@@ -143,15 +146,15 @@ class StubTypes(metaclass=_LockedClsMeta):
 
     type AttrKind = Literal["property", "method", "attribute"]
     type TypeHints = dict[str, Any]
-    type OverLoads = _c.Sequence[_c.Callable[..., Any]]
+    type OverLoads = _cabc.Sequence[_cabc.Callable[..., Any]]
 
 
 class CallingTypes(metaclass=_LockedClsMeta):
     # MOVE: maybe port.represent? @Reflect|ArgCast cleanup
     type CastPlan = dict[str, _ArgCasting]
     type CastRegistry = dict[Any, _ArgCasting]
-    type Castable = _c.Callable[..., Any] | type[Any]  # REMOVE:
-    type Data = _c.MutableMapping[str, Any]
+    type Castable = _cabc.Callable[..., Any] | type[Any]  # REMOVE:
+    type Data = _cabc.MutableMapping[str, Any]
 
 
 @_typing.runtime_checkable
@@ -159,7 +162,7 @@ class _ArgCasting[T = Any](_typing.Protocol):
     # MOVE: maybe port.represent? @ArgCast cleanup
     """Cast, Coerce, Resolve and/or Validate Function Input"""
 
-    def __call__(self, target: Any, /, *, default: MayBe[T] = VOID) -> T:
+    def __cabcall__(self, target: Any, /, *, default: MayBe[T] = VOID) -> T:
         """Validate Target in ArgCast-Pipeline"""
 
 
@@ -172,7 +175,7 @@ class _Stringable(_typing.Protocol):
     def __str__(self) -> str: ...
 
 
-type _Stringables = _c.Iterable[_Stringable]
+type _Stringables = _cabc.Iterable[_Stringable]
 
 
 @_typing.runtime_checkable
@@ -183,8 +186,8 @@ class _DataClass(_typing.Protocol):
 
 
 class _CliSerial(_typing.Protocol):
-    def __cli__(self):
-        """Ignore the CliDTO_covariant return value"""
+    def __cabcli__(self):
+        """Ignore the CliDTO_cabcovariant return value"""
 
 
 @_typing.runtime_checkable
@@ -200,5 +203,5 @@ class _RichView(_typing.Protocol):
 
 @_typing.runtime_checkable
 class _RichConsolable(_typing.Protocol):
-    def __rich_console__(self, console, options):
+    def __rich_cabconsole__(self, console, options):
         """Just extend the Renderable type"""

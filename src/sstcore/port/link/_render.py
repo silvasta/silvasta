@@ -29,7 +29,9 @@ from ._define import Doc, LinkRegistry, PortPrinter, RenderTheme, SortedDocs
 _LOGURU_READY: bool = False
 
 
-def ensure_loguru_sink() -> None:
+def ensure_loguru_sink(*, active: bool) -> None:
+    if not active:
+        return
     global _LOGURU_READY
     if _LOGURU_READY:
         return
@@ -44,10 +46,11 @@ def run_loguru(*args: Any, sender: str = "", **kwargs: Any) -> None:
     from loguru import logger
 
     message = f"{f'{Args(args):bv}'} ({f'{Kwargs(kwargs):bv}'})"
+    print(f"{message}=")
     logger.opt(depth=3).debug(f"{f'[{sender}] ' if sender else ''}{message}")
 
 
-def run_rich(sender: Any = None, *args: Any, **kwargs: Any) -> None:
+def run_rich(sender: Any = None, /, *args: Any, **kwargs: Any) -> None:
     from rich import print as rprint
     from rich.markup import escape
 
@@ -66,9 +69,26 @@ def run_rich(sender: Any = None, *args: Any, **kwargs: Any) -> None:
         print(f"⚡{sender} │", *args, **kwargs)
 
 
-@lru_cache(maxsize=1)
-def load_printer() -> PortPrinter:
-    """From here Only Printer"""
+class NoopPrinter:
+    """Zero-cost printer sink when rendering is disabled."""
+
+    def __call__(self, *args, **kwargs): ...
+    def line(self, *args, **kwargs): ...
+    def panel(self, *args, **kwargs): ...
+    def table(self, *args, **kwargs): ...
+    def show_sort_result(self, *args, **kwargs): ...
+    def overview(self, *args, **kwargs): ...
+
+
+NOOP_PRINTER: PortPrinter = NoopPrinter()
+
+
+@lru_cache(maxsize=2)
+def load_printer(use_printer: bool = True) -> PortPrinter:
+    """Prepare Empty- or PortPrinter"""
+
+    if not use_printer:
+        return NOOP_PRINTER
 
     from rich.console import Console
     from rich.errors import NotRenderableError
@@ -203,17 +223,3 @@ def load_printer() -> PortPrinter:
             self.table(dict(registry._by_plug))
 
     return MiniPrinter()
-
-
-class NoopPrinter:
-    """Zero-cost printer sink when rendering is disabled."""
-
-    def __call__(self, *args, **kwargs): ...
-    def line(self, *args, **kwargs): ...
-    def panel(self, *args, **kwargs): ...
-    def table(self, *args, **kwargs): ...
-    def show_sort_result(self, *args, **kwargs): ...
-    def overview(self, *args, **kwargs): ...
-
-
-NOOP_PRINTER: PortPrinter = NoopPrinter()

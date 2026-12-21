@@ -25,9 +25,10 @@ __all__: list[str] = [
     "DunderStore",
     # config
     "LinkSupport",
+    "LinkConfiguring",
     "RenderTheme",
     "DefaultTheme",
-    "LinkInput",
+    "LinkInputs",
     # storage
     "Doc",
     "PortDoc",
@@ -60,9 +61,15 @@ from dataclasses import dataclass, field
 from enum import StrEnum, auto
 from functools import partial
 from types import MappingProxyType as _FixMap
-from typing import Any, NamedTuple, Protocol, TypedDict
+from typing import Any, NamedTuple, Protocol
 from weakref import WeakKeyDictionary, WeakSet
 
+from typing_extensions import TypedDict
+
+from ..empty import MayNot
+from ..primitives import LockedClsMeta
+from ..primitives._params import Args
+from ..primitives._set import CliChannel
 from ._raise import PortLinkError  # TODO: use Raiser?
 
 
@@ -125,8 +132,19 @@ class DunderStore(Protocol):
 #  LINE: -- Config -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
+class LinkConfiguring(Protocol):
+    """LinkConfig: The Parts needed for helpers"""
+
+    @property
+    def flag_channel(self) -> CliChannel: ...
+    @property
+    def use_loguru(self) -> MayNot[bool]: ...
+    @property
+    def use_rich(self) -> MayNot[bool]: ...
+
+
 class LinkSupport(Protocol):
-    """The Parts needed for operators"""
+    """Tap: The Parts needed for operators"""
 
     @property
     def emit(self) -> PortEmit: ...
@@ -136,8 +154,38 @@ class LinkSupport(Protocol):
     def merge(self) -> DocMerging: ...
     @property
     def dunders(self) -> frozenset[str]: ...
-
+    def watches(self, target: Any, /) -> bool: ...
     def show_result(self, docs: SortedDocs, /): ...
+
+
+class LinkInputs(TypedDict, total=False):  # NEXT: update!
+    env_var: str
+    toggle: Iterable[str]
+    trace_init: bool | None
+    use_loguru: bool | None
+    report: int
+    theme: RenderTheme
+    merge: DocMerging
+    dunders: frozenset[str]
+
+
+class LinkInput(metaclass=LockedClsMeta):
+    """Define the progressive TypedKwargs for the Link"""
+
+    class _Scoped(TypedDict, total=False):
+        sender: Any
+        scope: Any
+
+    class _Frames(TypedDict, total=False):
+        skip_internal: bool
+        skip_frozen: bool
+        reverse: bool
+        depth: int
+
+    class FormatFrame(_Frames, total=False, closed=True): ...
+
+    class Frames(_Frames, _Scoped, total=False, closed=True):
+        limit: int
 
 
 class RenderTheme(TypedDict, total=False):
@@ -149,23 +197,15 @@ class RenderTheme(TypedDict, total=False):
     plug: str
 
 
-@dataclass
-class DefaultTheme:  # TODO: Spec?
+@dataclass(slots=True)
+class DefaultTheme:  # TODO: Spec? use Tuple!
     stat: str = "cyan"
     fail: str = "orange_red1"
     port: str = "purple"
     plug: str = "green"
 
-
-class LinkInput(TypedDict, total=False):
-    env_var: str
-    toggle: Iterable[str]
-    trace_init: bool | None
-    use_loguru: bool | None
-    report: int
-    theme: RenderTheme
-    merge: DocMerging
-    dunders: frozenset[str]
+    def __str__(self):
+        return f"({Args.slots(self):b})"
 
 
 #  LINE: -- Emitting Pipeline -- -- - -- -- - -- -- - -- -- - -- -- - -- --

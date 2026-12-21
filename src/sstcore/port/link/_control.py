@@ -11,39 +11,41 @@ __all__: list[str] = [
 ]
 
 import typing as _typing
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from functools import wraps
-from typing import Any, Self, Unpack
+from typing import Any, Self
+from typing import Unpack as _U  # noqa:N814
 
 from .._presets import LinkPresets as _LP  # noqa:N814
-from ..primitives import CliChannel, Params, ScopeChannel
+from .._types import Types as _T  # noqa:N814
+from ..empty import MayNot
+from ..primitives import Args, CliChannel, Params, ScopeChannel
 from ..primitives._zero import portlink1 as _portlink1
 from . import _define as _def
+from . import _func as _f
 from . import _render
-from ._define import LinkInput, PortEmit, PortPrinter
+from ._define import FrameInput, LinkInputs, PortEmit, PortPrinter
 
-#  PARAM: -- Manual Toggles -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-FLAG_TOGGLE = (
+FLAG_TOGGLE = (  # PARAM: use for channel selection
     # "layouts",
     # "produce",
     # "safe_typer",
     # "dto",
-    "engine",
-    "ember",
+    # "engine",
+    "any",
+    # "ember",
+    # "inferno",
 )
-META_TOGGLE = (
+META_TOGGLE = (  # PARAM: use for backend selection
     "rich",
-    # "log",
+    "log",
     # "printer",
-    "init",  # WARN: fails for some strange reason
+    "init",
     # "merge",
     # "report",
+    "stack",
 )
-
-#  LINE: -- Channel -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 class LinkChannel(ScopeChannel):
@@ -76,6 +78,7 @@ META_CHANNEL = CliChannel(
 
 
 @dataclass(frozen=True, slots=True)
+@_portlink1(_def.LinkConfiguring)
 class LinkConfig:
     merge: _def.DocMerging
     flag_channel: LinkChannel = FLAG_CHANNEL
@@ -84,12 +87,18 @@ class LinkConfig:
     dunders: frozenset[str] = frozenset(_LP.DUNDERS)
 
     # __post_init__ with env_var flags
-    apply_merge: bool | None = None
-    trace_init: bool | None = None
-    use_rich: bool | None = None
-    use_loguru: bool | None = None
-    use_printer: bool | None = None
+    apply_merge: MayNot[bool] = None  # TODO: bool -> field-> set
+    trace_init: MayNot[bool] = None  # TODO: bool -> field-> set
+    use_rich: MayNot[bool] = None  # TODO: bool -> field-> set
+    use_loguru: MayNot[bool] = None  # TODO: bool -> field-> set
+    use_printer: MayNot[bool] = None  # TODO: bool -> field-> set
     report: int = 0
+    # NEXT: something like this:
+    # apply_merge: bool = field(init=False)
+    # trace_init: bool = field(init=False)
+    # use_rich: bool = field(init=False)
+    # use_loguru: bool = field(init=False)
+    # use_printer: bool = field(init=False)
 
     def __post_init__(self) -> None:
         meta: CliChannel = self.meta_channel
@@ -113,10 +122,18 @@ class LinkConfig:
         """Scope membership only! inspect meta flags via meta_channel"""
         return target in self.flag_channel
 
-    def update_theme(self, **colors: Unpack[_def.RenderTheme]) -> Self:
+    def __bool__(self) -> bool:
+        """Is any putput stream active?"""
+        return bool(self.use_rich or self.use_loguru or self.use_printer)
+
+    @property
+    def limit(self) -> int:  # TODO: find proper numbers, and Configuration
+        return 6 if "stack" in self.meta_channel else 1
+
+    def update_theme(self, **colors: _U[_def.RenderTheme]) -> Self:
         return replace(self, theme=replace(self.theme, **colors))
 
-    def evolve(self, **kwargs: Unpack[LinkInput]) -> Self:
+    def evolve(self, **kwargs: _U[LinkInputs]) -> Self:  # FIX:
         """Spawn a new isolated LinkConfig with updated fields"""
         return replace(self, **kwargs)
 
@@ -125,112 +142,55 @@ class LinkConfig:
         yield from ("", *_typing.get_protocol_members(protocol))
 
 
-def _dict_hits(
-    cls: type, attrs: Iterable[str], init: bool | None = False, /
-) -> list[Callable]:
-    """Extract matching callables if present directly from cls.__dict__"""
-
-    methods: list = [cls.__dict__[a] for a in attrs if a in cls.__dict__]
-
-    if init and (_init_ := _dict_hits(cls, _LP.INIT, False)):
-        methods.append(_init_[0])  # prefers __post_init__ if exists
-
-    return methods
-
-
-def _who(target: Any, /) -> str:
-    """Format a readable sender label for instances, classes, or strings."""
-    if target is None:
-        return ""
-    if isinstance(target, str):
-        return target
-    if isinstance(target, type):
-        return target.__name__
-    return str(target)
-
-
-def _inject_active_debug(tap: Tap, cls: type) -> bool:
-    # MOVE:
-    def _debug(self, *args, **kwargs):
-        """Inject this to cls"""
-        tap.emit(*args, sender=self, **kwargs)
-
-    active: bool = bool(tap) and tap.watches(cls)
-    if not hasattr(cls, "_debug"):
-        cls._debug = _debug if active else noop  # ty:ignore
-    return active
-
-
-def prepare_emit(config: LinkConfig) -> PortEmit:
-    if not config.flag_channel or not (config.use_rich or config.use_loguru):
-        return noop
-
-    def _emit(*args, sender: Any = None, scope: Any = None, **kwargs) -> None:
-        """Active emission pipeline: Filter sender against config.channels!"""
-        target: Any = sender if scope is None else scope
-        if target is not None and target not in config.flag_channel:
-            return
-
-        if config.use_rich:
-            _render.run_rich(sender, *args, **kwargs)
-
-        if config.use_loguru:
-            _render.run_loguru(*args, sender=_who(sender), **kwargs)
-
-    return _emit
-
-
-def noop(*_: Any, **__: Any) -> None:
-    """Zero-cost sink when debug is disabled"""
-
-
 @_portlink1(_def.LinkSupport)
 class Tap:
     """Minimal debug probe for port, brick, and forge bring-up."""
 
     def __init__(self, config: LinkConfig, /):
         self.replace(config)
+        self.frame(config.limit, sender=self, scope="Setup")
+        _x = _f.format_frames(5)
+
+    def frame(self, limit: int = 8, /, **tkw: _U[FrameInput]) -> None:
+        """Emit the last `limit` call frames through the active Tap pipeline"""
+        if self:
+            trace: str = _f.format_frames(limit, **tkw)
+            self.emit(
+                f"\n{trace}", sender=tkw.get("sender"), scope=tkw.get("scope")
+            )
 
     def replace(self, config: LinkConfig) -> Self:
         """Swap the underlying frozen LinkConfig and re-bind emit/printer"""
         self.config: LinkConfig = config
-        self.emit: PortEmit = prepare_emit(config)
-        self.printer: PortPrinter = (
-            _render.load_printer()
-            if config.use_printer
-            else _render.NOOP_PRINTER
-        )
-        if config.use_loguru:
-            _render.ensure_loguru_sink()
+        self.emit: PortEmit = _f.prepare_emit(config)
+        self.printer: PortPrinter = _render.load_printer(config.use_printer)
+        _render.ensure_loguru_sink(active=bool(config.use_loguru))
         return self
 
-    def configure(self, **changes: Unpack[LinkInput]) -> Self:
+    def configure(self, **changes: _U[LinkInputs]) -> Self:
         """Derive new LinkConfig with changes and update Tap in-place"""
         return self.replace(self.config.evolve(**changes))
 
-    def evolve(self, **changes: Unpack[LinkInput]) -> Self:
-        # NEXT: adapt LinkInput
+    def evolve(self, **changes: _U[LinkInputs]) -> Self:
         """Create an isolated new Tap with a evolved LinkConfig"""
         return type(self)(self.config.evolve(**changes))
 
     def __str__(self) -> str:
-        return f"{type(self).__name__}[Active: {self.config.flag_channel},{self.config.meta_channel}]"
+        lines: list[str] = [
+            f"{self.config.flag_channel}",
+            f"{self.config.meta_channel}",
+        ]
+        return f"{type(self).__name__}[{'|'.join(lines)}]"
 
     def __repr__(self) -> str:
-        return f"{self}[{self.config!r}]"
+        return f"TapInfo{Args.slots(self.config):in}"
 
     def __bool__(self) -> bool:
-        return bool(  # LATER: check meta_channel
-            self.config.flag_channel
-            and (
-                self.config.use_rich
-                or self.config.use_loguru
-                or self.config.use_printer
-            )
-        )
+        """Is the Flag Channel and any output stream active)"""
+        return bool(self.config.flag_channel and bool(self.config))
 
     def __call__(self, *args: Any, sender: Any = None, **kwargs: Any) -> None:
-        self.emit(*args, sender=sender, **kwargs)  # LATER: something better?
+        self.emit(*args, sender=sender, **kwargs)
 
     @property
     def merge(self) -> _def.DocMerging:
@@ -260,16 +220,15 @@ class Tap:
     def trace[C](
         self, /, *, methods: Sequence[str] = ()
     ) -> Callable[[type[C]], type[C]]: ...
-
     def trace[C](
-        self, cls: type[C] | None = None, /, *, methods: Sequence[str] = ()
+        self, cls: MayNot[type[C]] = None, /, *, methods: _T.StrSeq = ()
     ) -> type[C] | Callable[[type[C]], type[C]]:
         """Inject self._debug() and wrap target methods"""
 
         def _decorator(_cls: type[C]) -> type[C]:
-            if not _inject_active_debug(self, _cls):
+            if not _f.inject_active_debug(self, _cls):
                 return _cls
-            for method in _dict_hits(_cls, methods, self.config.trace_init):
+            for method in _f.dict_hits(_cls, methods, self.config.trace_init):
                 setattr(_cls, method.__name__, self.watch(method))  # ty:ignore
             return _cls
 
@@ -288,7 +247,6 @@ class Tap:
         @wraps(func)
         def _traced(*args: P.args, **kwargs: P.kwargs) -> R:
             result: R = func(*args, **kwargs)  # before _unpack!
-
             _sender, _args = (
                 (f"{args[0]}.{func_name}", args[1:])
                 if is_method and args
