@@ -132,6 +132,7 @@ ignore = [
   # --- The "First Line is a Title" Rule ---
   "D400", # First line must end with a period
   "D415", # First line must end with a period, question mark, or exclamation point
+  "D418", # docstrings at @overload for IDE support
 
   # --- The "Multi-line is a Header with Body" Rule ---
   "D212",
