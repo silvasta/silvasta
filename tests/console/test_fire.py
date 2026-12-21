@@ -7,7 +7,7 @@ Test the Ember-Inferno Setup
 from typing import Unpack
 
 from sstcore.console.cli import Ember
-from sstcore.console.cli._fire._data import FireTypes
+from sstcore.console.cli._fire._fire import FireTypes
 
 
 def test_ember_cli():

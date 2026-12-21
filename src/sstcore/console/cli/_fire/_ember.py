@@ -17,9 +17,9 @@ from ....console.select import selector
 from ....port._types import Types as _T  # noqa:N814
 from ....port.link import portlink
 from ....util.print import printer
-from ._data import FireDTO
-from ._data import FireTypes as _FT  # noqa:N814
-from ._engine import Inferno
+from ._fire import FireDTO
+from ._fire import FireTypes as _FT  # noqa:N814
+from ._inferno import Inferno
 
 
 @portlink.tap.trace(methods=("pick", "run", "execute"))
@@ -30,7 +30,7 @@ class Ember(metaclass=Inferno):
         """Prepare all Tasks"""
         safe: bool = tkw.get("safe", type(self).spec.safe)
         self._safe: bool = safe
-        printer.dip.yellow("Launching", f"{self}", f"{safe=}")
+        printer.dip.yellow("Setup", f"{self}", f"{safe=}")
 
         portlink.tap("--- ember.Ember.__init__")
         portlink.tap(f"{type(self).tasks=}")

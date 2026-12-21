@@ -9,7 +9,7 @@ from typing import Unpack
 from sstcore import printer
 from sstcore.console.cli import Ember, FireTypes, Inferno
 
-MODE = 2
+MODE = 1
 
 
 def main():
@@ -29,7 +29,6 @@ def _construct():
             """Empty Function"""
             printer.title("Task-4")
 
-        @Inferno.command
         def task5(self):
             """Empty Function"""
             printer.title("Task-5")
@@ -38,7 +37,6 @@ def _construct():
             """Empty Function"""
             printer.title("Task-6")
 
-        @Inferno.command
         def task7(self):
             """Empty Function"""
             printer.title("Task-7")

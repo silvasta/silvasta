@@ -23,8 +23,8 @@ from ....port.empty import MayNot
 from ....port.inspecting import Binding
 from ....port.inspecting import InspectParams as _IP  # noqa:N814
 from ....port.link import portlink
-from ._data import FireDTO, FireGate, FireSpec, FireTag
-from ._data import FireTypes as _FT  # noqa:N814
+from ._fire import FireDTO, FireGate, FireSpec, FireTag
+from ._fire import FireTypes as _FT  # noqa:N814
 
 INIT = "__init__"
 
@@ -119,10 +119,6 @@ class Inferno(type):
                     setattr(cls, key, unpacked)
                 cls.tasks[key] = FireDTO.create(unpacked, name=key, bind=True)
 
-        portlink.tap("--- enigine.Inferno.__new__")
-        portlink.tap(f"{cls.tasks=}")
-        portlink.tap(f"{cls.ignore=}")
-        portlink.tap(f"{cls.command=}")
         return cls
 
     #  LINE: -- Introspection -- -- - -- -- - -- -- - -- -- - -- --
@@ -181,6 +177,7 @@ class Inferno(type):
                 else reflect.funcname(task)
             )
             cls[name] = task
+        # NEXT: portlink.tap.frame(10)
         return cls
 
     def _build_ember(cls) -> Inferno:

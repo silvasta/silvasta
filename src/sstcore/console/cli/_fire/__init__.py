@@ -15,6 +15,6 @@ __all__: list[str] = [
     "FireTypes",
 ]
 
-from ._data import FireDTO, FireGate, FireSpec, FireTag, FireTypes
 from ._ember import Ember
-from ._engine import Inferno, prepare_task
+from ._fire import FireDTO, FireGate, FireSpec, FireTag, FireTypes
+from ._inferno import Inferno, prepare_task
