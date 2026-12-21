@@ -5,12 +5,12 @@ Generator Experiments
 """
 
 import sys
-from abc import ABC, abstractmethod
 from collections.abc import Generator
 from contextlib import closing
+from enum import Enum, auto
 from itertools import islice
 from types import FrameType
-from typing import Literal, Self
+from typing import Never, Self
 from typing import Unpack as _U  # noqa:N814
 
 from .._types import Types as _T  # noqa:N814
@@ -18,45 +18,17 @@ from ..empty import MayNot
 from ._define import LinkInput as _LI  # noqa:N814
 
 
-def _should_stop(_feedback): ...
-def _build_summary(_state, _feedback): ...
-def _advance(_state, _feedback): ...
-def producer_template[YieldT, SendT, ReturnT](
-    initial_state: YieldT, /
-) -> Generator[YieldT, SendT, ReturnT]:
-    """Generic bidirectional generator template (Python 3.14)."""
-    state: YieldT = initial_state
-    try:
-        while True:
-            feedback: SendT = yield state
-            # EXTRACT: advance pattern
-            if _should_stop(feedback):  # IDEA: compose here
-                return _build_summary(state, feedback)  # StopIteration.value
-            state: YieldT = _advance(state, feedback)
-    finally:
-        del state
-
-
-def _process(_item): ...
-def drive_generator[YieldT, SendT, ReturnT](
-    gen: Generator[YieldT, SendT, ReturnT],
-) -> ReturnT | None:
-    """Consumer loop that primes, sends feedback, and ensures cleanup."""
-    with closing(gen):  # EXTRACT: closing
-        try:
-            item: YieldT = next(gen)
-            while True:
-                feedback: SendT = _process(item)
-                item: YieldT = gen.send(feedback)
-        except StopIteration as done:
-            return done.value  # EXTRACT: return value!
-
-
-def _skip_internal(skip: bool, package: str = "", /) -> _T.Bool[str]:
-    if skip or not (pkg := package or __package__ or ""):
+def _skip_internal(skip_internal: bool, **_) -> _T.Bool[str]:
+    if skip_internal or not (pkg := __package__ or ""):
         return lambda _: False
     prefixed: str = f"{pkg}." if pkg else ""
     return lambda mod: mod == pkg or bool(mod.startswith(prefixed))
+
+
+def _skip_frozen(skip_frozen: bool, **_) -> _T.Bool[FrameType]:
+    if skip_frozen:
+        return lambda _: False
+    return lambda frame: frame.f_code.co_filename.startswith("<frozen ")
 
 
 def _compose_frames(
@@ -74,12 +46,6 @@ def _render_frame(mod: str, frame: FrameType, /) -> str:
     return f"{mod}.{frame.f_code.co_name}:{frame.f_lineno}"
 
 
-def _skip_frozen(skip: bool, /) -> _T.Bool[FrameType]:
-    if skip:
-        return lambda _: False
-    return lambda frame: frame.f_code.co_filename.startswith("<frozen ")
-
-
 def _get_frame_mod(limit: int, depth: int, /) -> _T.Yield2[FrameType, str]:
     frame: FrameType = sys._getframe(depth)
     frames: int = 0
@@ -93,9 +59,8 @@ def format_frames(
     limit: int = 8, *, compose: bool = True, **tkw: _U[_LI.FormatFrame]
 ) -> str | list[str]:
     """Walk the call stack and return a numbered multi-line trace."""
-
-    skip_internal: _T.Bool[str] = _skip_internal(tkw.get("skip_internal", True))
-    skip_frozen: _T.Bool[FrameType] = _skip_frozen(tkw.get("skip_frozen", True))
+    skip_internal: _T.Bool[str] = _skip_internal(**tkw)
+    skip_frozen: _T.Bool[FrameType] = _skip_frozen(**tkw)
     frames: list[str] = [
         _render_frame(mod, frame)
         for frame, mod in _get_frame_mod(limit, tkw.get("depth", 2))
@@ -107,113 +72,147 @@ def format_frames(
 #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class WalkerStopIteration(StopIteration): ...
+class StopWalkerIteration(StopIteration):
+    """NameSpace for custom stops"""
 
 
-class Walker[T](ABC):
-    """Reusable context-managed iterator with comprehension-friendly feedback."""
-
-    def __init__(self, limit: int | None = None) -> None:
+class Counter:
+    def __init__(self, limit: MayNot[int], min: int = 0):
         self._limit: int | None = limit
-        self._accepted: int = 0
-        self._running: bool = False
-        self._data: list[T] = []
+        self._count: int = 0
+        self._min: int = min
 
-    def _open(self) -> None:  # noqa: B027
-        """Acquire resources or initialize cursors."""
+    @property
+    def is_full(self) -> bool:
+        return self._limit is None or self._count >= self._limit
 
-    def _close(self) -> None:  # noqa: B027
-        """Release resources cleanly."""
+    @property
+    def is_ok(self) -> bool:
+        return self._count >= self._min
 
-    @abstractmethod
-    def _step(self) -> T:
-        """Return the next item, or raise StopIteration when exhausted."""
+    def reset(self) -> int:
+        count: int = self._count
+        self._count = 0
+        return count
 
-    def __enter__(
-        self,
-        # AI: is a value here ever reasonable/possible?
-    ) -> Self:
-        if bool(self):
-            raise RuntimeError("Walker has already started")
-        self._accepted = 0
-        self._running = True
-        self._open()
-        return self
+    def __call__(self) -> int:
+        return self.__next__()
 
-    def __exit__(self, _type, error: MayNot[Exception], _tb) -> bool:
-        self._close()
-        # AI: can the StopIteration be derived like any other Exception?
-        return isinstance(error, WalkerStopIteration)
+    def __next__(self) -> int:
+        if self.is_full:
+            raise StopIteration
+        self._count += 1
+        return self._count
 
     def __iter__(self) -> Self:
         return self
 
-    def send(self): ...  # noqa:B027 # NEXT:
+    def __bool__(self):
+        return bool(self._count)
 
     @property
-    def limit_ok(self) -> bool:
-        return self._limit is None or self._limit <= self._accepted
+    def num(self) -> str:  # LATER: format_spec:q
+        return f"{self._count}{f'/{self._limit}' if self._limit is not None else ''}"
 
-    def __bool__(self):  # AI: any traps or hidden issues with using that?
-        """Still in Walking Mode?"""
-        return self._running and self.limit_ok
+    def __str__(self):
+        return f"{type(self).__name__}[{self.num}]"
 
-    def __next__(self) -> T:
-        if not bool(self):
-            # AI: how does it work with the StopIteration.value?
-            raise StopIteration("\n".join(f"{line}" for line in self._data))
-        self._data.append(step := self._step())
-        return step
+    def __repr__(self):
+        return f"{self}({vars(self)})"
 
-    def report(self):
-        # AI:the other idea is something like this, but when to call?
-        "\n".join(f"{line}" for line in self._data)
 
-    def take(self) -> Literal[True]:
+class WalkerState(Enum):
+    """Govern the Walker Transition and States"""
+
+    INIT = auto()
+    RUN = auto()
+    END = auto()
+
+    def start(self, count: Counter) -> WalkerState:
+        if self is self.RUN and bool(count):
+            raise RuntimeError("Walker has already started")
+        if self is self.INIT and (counter := count.reset()):
+            raise RuntimeError(f"Bad Enter state: {counter}")
+        return self.RUN
+
+    def end(self) -> WalkerState:
+        if self is self.RUN:
+            return self.END
+        raise RuntimeError(f"Bad Exit state: {self}")
+
+    def finish(self, count: Counter) -> None | Never:
+        if not (self == self.END and count.is_ok):
+            raise RuntimeError(f"{self} Not already finished! {count}")
+
+
+class Walker[Y, S]:
+    """Define the Frame for walking and collecting Data"""
+
+    def __init__(self, limit: MayNot[int] = None) -> None:
+        self._count = Counter(limit)
+        self._data: list[S] = []
+        self._state: WalkerState = WalkerState.INIT
+
+    @property
+    def count(self) -> Counter:
+        return self._count
+
+    def __enter__(self) -> Self:
+        self._state: WalkerState = self._state.start(self._count)
+        self.open()
+        return self
+
+    def __exit__(self, _type, error: MayNot[Exception], _tb) -> bool:
+        self._state: WalkerState = self._state.end()
+        self.close()
+        # AI: probably here catch the Stop(Walker)Iteration of Counter?
+        if isinstance(error, StopWalkerIteration):
+            pass  # TODO:
+        if isinstance(error, StopIteration):
+            pass  # TODO:
+        return False if error is None else self.catch(error)
+
+    def __str__(self):
+        return f"{type(self).__name__}[{len(self._data)}|{self.count.num}]->{self._state}"
+
+    def __repr__(self):
+        return f"{self}({vars(self)})"
+
+    def __iter__(self) -> Self:
+        return self
+
+    def __next__(self) -> Y:
+        return self.send(None)
+
+    def step(self) -> Y:
+        """Execute the next Iteration"""
+        raise NotImplementedError
+
+    def open(self) -> None:
+        """Prepare the Setup on Enter"""
+
+    def close(self) -> None:
+        """Terminate the Setup on Exit"""
+
+    def catch(self, error: Exception) -> bool:
+        """Define the behaviour on Error"""
+        raise NotImplementedError(error)
+
+    def send(self, value: S | None) -> Y:
         """Record an accepted item; next iteration stops once limit is hit."""
-        self._accepted += 1
-        return True
+        if value is not None:
+            self.count()
+            self._data.append(value)
+        return self.step()
 
-    def stop(self, *, keep: bool = False) -> bool:
-        """Stop walking after this item (works for non-countable conditions)."""
-        self._running = False
-        return keep
+    def _format(self) -> str:
+        """Provide the Text representation of the Data"""
+        return "\n".join(f"{line}" for line in self._data)
 
-
-class FrameWalkerABC(Walker[tuple[FrameType, str]]):
-    def __init__(self, limit: int | None = None, depth: int = 2, /) -> None:
-        super().__init__(limit)
-        self._depth: int = depth
-        self._frame: FrameType | None = None
-
-    def _open(self) -> None:
-        # +2 accounts for __enter__ -> _open on the call stack
-        self._frame = sys._getframe(self._depth + 2)
-
-    def _close(self) -> None:
-        self._frame = None
-
-    def _step(self) -> tuple[FrameType, str]:
-        if self._frame is None:
-            raise StopIteration
-        frame = self._frame
-        self._frame = frame.f_back
-        return frame, frame.f_globals.get("__name__", "<unknown>")
-
-
-def format_frames_abc(
-    limit: int = 8, *, compose: bool = True, **tkw: _U[_LI.FormatFrame]
-) -> str | list[str]:
-    skip_internal: _T.Bool = _skip_internal(tkw.get("skip_internal", True))
-    skip_frozen: _T.Bool = _skip_frozen(tkw.get("skip_frozen", True))
-
-    with FrameWalkerABC(limit, tkw.get("depth", 2)) as walk:
-        frames: list[str] = [
-            _render_frame(mod, frame)
-            for frame, mod in walk
-            if not skip_internal(mod) and not skip_frozen(frame) and walk.take()
-        ]
-    return _compose_frames(frames, **tkw) if compose else frames
+    def result(self):
+        """Assemble the Final Result when the State allows"""
+        self._state.finish(self.count)
+        return self._format()  # TODO: other representations
 
 
 def _format_frames(
@@ -243,3 +242,36 @@ def _iter_frame_mods(depth: int, /) -> Generator[tuple[FrameType, str]]:
             frame = frame.f_back
     finally:
         del frame
+
+
+def _should_stop(_feedback): ...
+def _build_summary(_state, _feedback): ...
+def _advance(_state, _feedback): ...
+def producer_template[YieldT, SendT, ReturnT](
+    initial_state: YieldT, /
+) -> Generator[YieldT, SendT, ReturnT]:
+    """Generic bidirectional generator template (Python 3.14)."""
+    state: YieldT = initial_state
+    try:
+        while True:
+            feedback: SendT = yield state
+            if _should_stop(feedback):  # IDEA: compose here
+                return _build_summary(state, feedback)  # StopIteration.value
+            state: YieldT = _advance(state, feedback)
+    finally:
+        del state
+
+
+def _process(_item): ...
+def drive_generator[YieldT, SendT, ReturnT](
+    gen: Generator[YieldT, SendT, ReturnT],
+) -> ReturnT | None:
+    """Consumer loop that primes, sends feedback, and ensures cleanup."""
+    with closing(gen):
+        try:
+            item: YieldT = next(gen)
+            while True:
+                feedback: SendT = _process(item)
+                item: YieldT = gen.send(feedback)
+        except StopIteration as done:
+            return done.value

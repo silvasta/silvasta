@@ -68,14 +68,16 @@ class GetNames:
     @property
     def _count_view(self) -> str:
         lap, count = divmod(self._count - 1, len(self))
-        return f"{f'{lap}][' if lap else ''}{count + 1}/{len(self)}"
+        pre = f"{f'{lap}][' if lap else ''}{count + 1}" if self._count else "0"
+        return f"{pre}/{len(self)}"
 
     @property
     def _rest_view(self) -> str:
-        return f"[{self.rest}]" if self.rest >= 0 else ""
+        return f"[{-self.rest}]" if self.rest >= 0 else ""
 
     def __str__(self):
-        return f"{type(self).__name__}[{self._count_view}]{self._rest_view}"
+        name = f"Get{self.mode.capitalize()}Names"
+        return f"{name}[{self._count_view}]{self._rest_view}"
 
     def __repr__(self):
         return f"{self}(mode={self.mode!r}, items={len(self.names)})"
@@ -110,39 +112,26 @@ class GetNames:
 
 
 if __name__ == "__main__":
-    c_names: GetNames = GetNames.cyclic()
-    f_names: GetNames = GetNames()
+    from rich import print
 
-    print("--- -- ---" * 5)
-    print("start of c_names")
-    print("--- -- ---" * 5)
-    for _ in range(10):
-        print(c_names, c_names())
+    from .___script import boxed
 
-    print("end of c_names")
+    MAX = 10
+    OVER = 4
+    GetNames.DEFAULTS = GetNames.DEFAULTS[: MAX - OVER]
 
-    print("\n", "--- -- ---" * 5)
-    print("start of f_names")
-    print("--- -- ---" * 5)
-    try:
-        for _i in range(10):
-            print(f_names, f_names())
-    except StopIteration:
-        print(f"End at StopIteration: {_i}")
-    print("end of f_names")
+    with boxed(GetNames.cyclic()) as names:
+        for _ in range(MAX):
+            print(names, names())
 
-    print("\n", "--- -- ---" * 5)
-    print("start of f_names")
-    print("--- -- ---" * 5)
-    for name in f_names:
-        print(f_names, name)
-    print("end of f_names")
+    with boxed(GetNames(), "Over Exhaust") as names:
+        for _ in range(MAX):
+            print(names, names())
 
-    names_with_fallback = GetNames(fallback="EndOfNames")
+    with boxed(GetNames(), "Exactly Exhaust") as names:
+        for name in names:
+            print(names, name)
 
-    print("\n", "--- -- ---" * 5)
-    print("start of f_names")
-    print("--- -- ---" * 5)
-    for _ in range(10):
-        print(names_with_fallback, names_with_fallback())
-    print("end of f_names")
+    with boxed(GetNames(fallback="EndOfNames"), safe=False) as names:
+        for _ in range(MAX):
+            print(names, names())

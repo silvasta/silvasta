@@ -6,10 +6,14 @@ Temporary Storage - until next improvisation
 
 from collections.abc import Generator as _Generator
 from collections.abc import Iterable as _Iterable
+from contextlib import contextmanager
 from itertools import combinations
 from pathlib import Path
 
+from rich import print
 from rich.console import Console
+from rich.panel import Panel
+from rich.text import Text
 
 from ...port.primitives import Args, Kwargs, Params, Var
 
@@ -47,7 +51,7 @@ Run Quick Tests
 _console = Console()
 
 
-def rich_markup(text: str, style: str = "bold"):
+def rich_markup(text: str, /, style: str = "bold") -> str:
     return f"[{style}]{text}[/]" if style else text
 
 
@@ -80,6 +84,27 @@ def get_items(_target: _Iterable, _title: str) -> _Generator:
         yield from _target
     finally:
         separator()
+
+
+def dip(*args, style) -> str:
+    _first, *_rest = args
+    first: str = rich_markup(_first, style)
+    rest: str = " ".join(rich_markup(r) for r in _rest)
+    return f"{first} {rest}"
+
+
+@contextmanager
+def boxed(target, /, *more, safe=True):
+    header = dip("Start", f"{target}", *more, style="cyan")
+    print(Panel(header, border_style="cyan"))
+    try:
+        yield target
+    except Exception as error:
+        if not safe:
+            raise
+        print(dip(f"  {type(error).__name__}", f"{error}", style="red"))
+    finally:
+        print(dip("  End", f"{target}", style="green"))
 
 
 def color_test(_color):
@@ -116,10 +141,6 @@ if __name__ == "__main__":
         # _param()
         # _feeding()
         pass
-
-    from rich import print
-    from rich.panel import Panel
-    from rich.text import Text
 
     def _str(text, /, prefix=True):
         return Text(f"{'str: ' if prefix else ''}{text}")

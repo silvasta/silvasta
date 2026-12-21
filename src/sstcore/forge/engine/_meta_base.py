@@ -25,6 +25,9 @@ class SstMetaData:
     def __init__(self, color: ColorId = Color.AZURE):
         self.color: Color = Color.resolve(color)
 
+    def __str__(self):
+        return f"{type(self).__name__}"
+
 
 @portlink(Meta)
 class SstMeta(type):

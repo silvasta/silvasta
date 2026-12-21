@@ -26,7 +26,6 @@ from ._zero import FunctorInput, FunctorMetaInput, FunctorSpec, FunctorView
 
 
 @portlink(functorial.Functorial)  # LATER: who is Functor?
-@portlink.tap.trace
 class BaseFunctor[**Args, Result](
     FunctorView, metaclass=FunctorMeta, data=FunctorMetaInput
 ):
