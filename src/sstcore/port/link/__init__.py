@@ -12,8 +12,9 @@ Reference the Implementations back to their Definitions in the port
                                   DependencyLevel.sstcore.port[0:4]
 """
 
-from . import _control, _define, _operate
+from . import _control, _data, _define, _operate
 from ._control import *
+from ._data import *
 from ._define import *
 from ._operate import *
 
@@ -25,6 +26,7 @@ __all__: list[str] = [
     *_operate.__all__,
     *_control.__all__,
     *_define.__all__,
+    *_data.__all__,
 ]
 
 import typing as _typing
@@ -41,7 +43,7 @@ class PortLinking(_typing.Protocol):
         """Debug Engine: hold as well mutable Link Configuration"""
 
     @property
-    def registry(self) -> _define.LinkRegistry:
+    def registry(self) -> _data.LinkRegistry:
         """Store the decorated Classes in a WeakRef Table"""
 
     @property
@@ -67,7 +69,7 @@ class PortLinking(_typing.Protocol):
         cls,
         *,
         tap: _MayNot[_control.Tap],
-        registry: _MayNot[_define.LinkRegistry],
+        registry: _MayNot[_data.LinkRegistry],
     ) -> _typing.Self:
         """Launch with defaults or overwrites"""
 

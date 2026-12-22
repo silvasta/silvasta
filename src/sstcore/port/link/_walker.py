@@ -15,7 +15,7 @@ from typing import Unpack as _U  # noqa:N814
 
 from .._types import Types as _T  # noqa:N814
 from ..empty import MayNot
-from ._define import LinkInput as _LI  # noqa:N814
+from ._define import LinkInputs as _LI  # noqa:N814
 
 
 def _skip_internal(skip_internal: bool, **_) -> _T.Bool[str]:
@@ -84,7 +84,7 @@ class Counter:
 
     @property
     def is_full(self) -> bool:
-        return self._limit is None or self._count >= self._limit
+        return self._limit is not None and self._count >= self._limit
 
     @property
     def is_ok(self) -> bool:
