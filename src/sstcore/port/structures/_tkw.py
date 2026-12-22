@@ -195,7 +195,7 @@ class TypedKwargs[TD](metaclass=CachedTypedKwargsMeta):
 
     def split(
         self, data: _T.StrMap | Kwargs, /, strict: bool = True
-    ) -> tuple[TD, _T.StrDict]:
+    ) -> tuple[TD, _T.StrDict]:  # IDEA: type both splits with TypedDict?
         """Separate data into (confirmed TypedDict, leftover keys)"""
         return self.cast(self & data, strict=strict), data - self
 

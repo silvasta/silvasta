@@ -16,10 +16,10 @@ from dataclasses import dataclass, replace
 from typing import Any, ClassVar, Self, TypeIs
 from typing import Unpack as _U  # noqa:N814
 
-from ...port.annoting import AnnotationInputs as _AI  # noqa:N814
-from ...port.annoting import AnnotationPresets as _AP  # noqa:N814
-from ...port.annoting import FilterParams as _FP  # noqa:N814
-from ...port.annoting import Visibility
+from ...port.annotate import AnnotationInputs as _AI  # noqa:N814
+from ...port.annotate import AnnotationPresets as _AP  # noqa:N814
+from ...port.annotate import FilterParams as _FP  # noqa:N814
+from ...port.annotate import Visibility
 from ...port.empty import VOID, May
 from ...port.link import portlink
 from ...port.structures import (

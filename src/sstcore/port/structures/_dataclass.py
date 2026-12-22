@@ -36,7 +36,7 @@ from dataclasses import MISSING
 from typing import Any, ClassVar, Self
 
 from .._types import _DataClass
-from ..annoting import FilterParams as _FP  # noqa:N814
+from ..annotate import FilterParams as _FP  # noqa:N814
 from ..empty import VOID, MayBe, MayNot
 from ..primitives import FieldSet, HashedTuple
 from ._gate import CacheGate

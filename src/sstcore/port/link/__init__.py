@@ -60,7 +60,8 @@ class PortLinking(_typing.Protocol):
         """Display Registry Overview if active Printer in Tap"""
 
     def evolve(
-        self, **changes: _typing.Unpack[_define.LinkInputs]
+        self,
+        **changes: _typing.Unpack[_define.LinkInputs.Config],  # TODO: shorten
     ) -> _typing.Self:
         """Spawn new PortLink with isolated derived Tap"""
 

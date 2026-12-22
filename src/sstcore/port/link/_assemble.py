@@ -15,7 +15,8 @@ import typing as _t
 from ..empty import MayNot
 from ._control import LinkConfig, Tap
 from ._data import PortLinkStore
-from ._define import LinkInputs, LinkRegistry, PortLinkCollect, PortLinker
+from ._define import LinkInputs as _LI  # noqa:N814
+from ._define import LinkRegistry, PortLinkCollect, PortLinker
 from ._operate import Reflector, schema1
 
 
@@ -84,7 +85,7 @@ class _PortLink:
         # - use some view on registry instead?
         self.tap.printer.overview(self, self.registry)
 
-    def evolve(self, **changes: _t.Unpack[LinkInputs]) -> _t.Self:
+    def evolve(self, **changes: _t.Unpack[_LI.Config]) -> _t.Self:
         """Spawn new PortLink with isolated derived Tap"""
         return _dc.replace(self, tap=self.tap.evolve(**changes))
 

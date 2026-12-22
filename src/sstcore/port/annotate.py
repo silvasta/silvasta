@@ -110,7 +110,7 @@ class AnnotationPresets(metaclass=PresetMeta):
 
 
 class FilterParams(metaclass=_LockedClsMeta):
-    """Define the progressive TypedKwargs for the Filter"""
+    """Progressive TypedKwargs for the AttrFilter"""
 
     class MetaCall[T](Protocol):
         def __call__(self, /, **ckw: Unpack[FilterParams.Create]) -> T:

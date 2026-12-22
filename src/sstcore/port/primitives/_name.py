@@ -31,14 +31,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, overload
 
-from .. import normalize
+from .. import naming
 from .._zero import portlink1
 from ._zero import NameView
 
 type _Keys = tuple[str, ...]
 
 
-@portlink1(normalize.NamingPattern)
+@portlink1(naming.NamingPattern)
 class NamePattern(NameView):
     def __init__(self, pattern: str, **_kwargs: Any) -> None:
         self.update(pattern)
@@ -75,7 +75,7 @@ class NamePattern(NameView):
         raise ValueError(f"No match for {self}: {name}")
 
 
-@portlink1(normalize.FormatNormalize)
+@portlink1(naming.FormatNormalize)
 class FormatNormalizer(NamePattern):
     def __init__(
         self,
@@ -113,7 +113,7 @@ class FormatNormalizer(NamePattern):
         return super().render(keys)
 
 
-@portlink1(normalize.ExtractNormalize)
+@portlink1(naming.ExtractNormalize)
 class ExtractNormalizer(NamePattern):
     def __init__(
         self,
@@ -144,7 +144,7 @@ class ExtractNormalizer(NamePattern):
         return super().extract(clean_string)
 
 
-@portlink1(normalize.BidirectNaming)
+@portlink1(naming.BidirectNaming)
 class BidirectionalName(NamePattern):
     """Route the Calls trough the right channel"""
 
@@ -179,7 +179,7 @@ class _DispatchTypeError(TypeError):
         super().__init__(msg, *(target, *args))
 
 
-@portlink1(normalize.NameParsing)
+@portlink1(naming.NameParsing)
 class NameParser(BidirectionalName, FormatNormalizer, ExtractNormalizer):
     """
     󰣏 Toggle Keyword and String Representation 󰣏

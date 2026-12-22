@@ -37,7 +37,7 @@ class _LockedClsMeta(type):
     def _show(cls, name: str = "") -> str:
         return f"{cls._name}[{cls.__name__}{f'.{name}' if name else ''}]"
 
-    def __cabcall__(cls, *_, **__) -> _typing.Never:
+    def __call__(cls, *_, **__) -> _typing.Never:
         raise TypeError(f"{cls._show()} is Not available as Instance!")
 
     def __setattr__(cls, name: str, _value: Any) -> _typing.Never:
@@ -162,7 +162,7 @@ class _ArgCasting[T = Any](_typing.Protocol):
     # MOVE: maybe port.represent? @ArgCast cleanup
     """Cast, Coerce, Resolve and/or Validate Function Input"""
 
-    def __cabcall__(self, target: Any, /, *, default: MayBe[T] = VOID) -> T:
+    def __call__(self, target: Any, /, *, default: MayBe[T] = VOID) -> T:
         """Validate Target in ArgCast-Pipeline"""
 
 
@@ -203,5 +203,5 @@ class _RichView(_typing.Protocol):
 
 @_typing.runtime_checkable
 class _RichConsolable(_typing.Protocol):
-    def __rich_cabconsole__(self, console, options):
+    def __rich_console__(self, console, options):
         """Just extend the Renderable type"""

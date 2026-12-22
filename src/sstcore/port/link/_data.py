@@ -36,7 +36,7 @@ from typing import NamedTuple, Protocol
 from weakref import WeakKeyDictionary, WeakSet
 
 from ..primitives import LockedClsMeta
-from ._raise import PortLinkError  # TODO: use Raiser? yes, but MetaRaiser
+from ._define import LinkError  # TODO: use Raiser? yes, but MetaRaiser
 
 
 class LinkTypes(metaclass=LockedClsMeta):
@@ -255,7 +255,7 @@ class PortLinkCollect(PortLinkData):
     def __setitem__(self, access: LinkTypes.DocKey, value: Doc):
         """Simple Error free write access"""
         if not value.text:  # TODO: special error to easily filter at catch
-            raise PortLinkError(f"Reject Empty Doc! {access=}, {value=}")
+            raise LinkError(f"Reject Empty Doc! {access=}, {value=}")
         if access not in self.data:
             self.data[access] = value
 

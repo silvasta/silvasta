@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Self
 
 from ....port.link import portlink
-from ....port.normalize import NameParsing
+from ....port.naming import NameParsing
 from ....port.primitives import NameParser
 
 __all__: list[str] = [

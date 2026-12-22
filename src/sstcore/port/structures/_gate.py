@@ -24,7 +24,7 @@ from enum import Enum, auto
 from typing import Any, ClassVar, Literal, Self, Unpack
 from typing import Unpack as _U  # noqa: N814
 
-from .. import _error as _err
+from .. import raising as _error
 from .._types import _Stringable
 from .._zero import is_nullary
 from ..empty import VOID, MayBe, MayNot
@@ -338,52 +338,52 @@ class _TestEnum(Enum):
     FAILING = auto()
 
 
-class GateRaiser(metaclass=_err.RaiserMeta):
+class GateRaiser(metaclass=_error.RaiserMeta):
     """Explain Failures Meaningful"""
 
-    _error = _err.SstPortError
+    _erroror = _error.SstPortError
 
-    enum_member = _err.RaiserField[[str, _Stringable]](
+    enum_member = _error.RaiserField[[str, _Stringable]](
         KeyError,
         "{label}: Unknown Enum Member: {member!r}",
         test_input=("LABEL", _TestEnum.FAILING),
     )
-    enum_type = _err.RaiserField[[str, _Stringable, _Stringable]](
+    enum_type = _error.RaiserField[[str, _Stringable, _Stringable]](
         TypeError,
         "{label}: Expected {owner} but received {incoming}",
         test_input=("LABEL", _TestEnum, Enum),
     )
-    enum_extra = _err.RaiserField[[str, _Stringable]](
+    enum_extra = _error.RaiserField[[str, _Stringable]](
         KeyError,
         "{label}: Unexpected extra Enum Member(s): {extra}",
         test_input=("LABEL", "EXTRA_MEMBER"),
     )
-    enum_missing = _err.RaiserField[[str, _Stringable]](
+    enum_missing = _error.RaiserField[[str, _Stringable]](
         KeyError,
         "{label}: Missing value(s) for Enum Member(s): {missing}",
         test_input=("LABEL", "MISSING_MEMBER"),
     )
-    key_miss = _err.RaiserField[[_Stringable, _Stringable]](
+    key_miss = _error.RaiserField[[_Stringable, _Stringable]](
         KeyError,
         "Invalid {key!r} for {self}!",
         test_input=(423, Loader(default="data")),
     )
-    load_mode = _err.RaiserField[[_Stringable, _Stringable]](
+    load_mode = _error.RaiserField[[_Stringable, _Stringable]](
         ValueError,
         "Unknown load mode {mode!r} for {self}!",
         test_input=("invalid_mode", "LazyMap[0]"),
     )
-    source_type = _err.RaiserField[[_Stringable, str]](
+    source_type = _error.RaiserField[[_Stringable, str]](
         TypeError,
         "{self}: Bulk source must return a Mapping, got {actual_type}",
         test_input=("LazyMap[0]", "list"),
     )
 
-    @_err.RaiserField.deco(
+    @_error.RaiserField.deco(
         TypeError,
         "Expected {data}, got {other} ({type})",
         test_input=(str, 22.5),
     )
     def deco1(expected: type, actual: Any, /):  # noqa:N805
         _args = Args.absorb(expected.__name__, actual, type(actual).__name__)
-        return _err.RaiserParams.create(text_args=_args)
+        return _error.RaiserParams.create(text_args=_args)

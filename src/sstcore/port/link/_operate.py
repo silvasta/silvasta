@@ -34,9 +34,10 @@ from .._presets import LinkPresets as _LPs
 from ..empty import VOID, MayBe
 from ..primitives import DunderSet, Params
 from ..raising import SstPortError
+from . import _data
 from . import _define as _def
-from ._define import Doc, Docs, PlugDocs, PortDoc, PortDocs
-from ._raise import LinkRaiser
+from ._data import Doc, PortDoc
+from ._data import LinkTypes as _LT  # noqa:N814
 
 
 class EasyNote:
@@ -112,8 +113,11 @@ class Reflector[Core: Callable](EasyCatch):
     def __init_subclass__(cls, id: str, **kwargs):
         super().__init_subclass__(**kwargs)
         if id in cls._registry:
-            raise LinkRaiser.PipeLine(
-                f"Duplicated {cls}[{id}]", id=id, state=cls._registry
+            raise _def.LinkError(
+                # INFO: raise LinkRaiser.PipeLine(
+                f"Duplicated {cls}[{id}]",
+                id=id,
+                state=cls._registry,
             )
         else:
             cls._registry[id] = cls
@@ -299,10 +303,10 @@ class Collector(Reflector[_def.Collecting], id="collect"):
     ) -> _def.PortLinkCollect:
         self.nearest_target = None
         data = _def.PortLinkCollect()
-        self.walk_mro(data, attr, _def.Side.PLUG, plug, track_nearest=True)
+        self.walk_mro(data, attr, _data.Side.PLUG, plug, track_nearest=True)
         if self.nearest_target is None:
             self.emit(f"Missing implementation for {plug.__name__} and {attr=}")
-        self.walk_mro(data, attr, _def.Side.PORT, port, track_nearest=False)
+        self.walk_mro(data, attr, _data.Side.PORT, port, track_nearest=False)
         return data
 
     def stream(self, cls: type) -> Iterator[type]:
@@ -315,7 +319,7 @@ class Collector(Reflector[_def.Collecting], id="collect"):
         self,
         data: _def.PortLinkCollect,
         attr: str,
-        side: _def.Side,
+        side: _data.Side,
         /,
         cls: type,
         *,
@@ -343,8 +347,8 @@ class Collector(Reflector[_def.Collecting], id="collect"):
 class Redactor(Reflector, id="redact"):
     __call__: _def.Redacting
 
-    def __core__(self, docs: Docs, /) -> str:
-        sorted_docs: _def.SortedDocs = _def.Side.sort(docs)
+    def __core__(self, docs: _LT.Docs, /) -> str:
+        sorted_docs: _def.SortedDocs = _data.Side.sort(docs)
         self.tap.show_result(sorted_docs)
         lines: list[str] = self.tap.merge(*sorted_docs.port_and_plug())
         # LATER: show_merge_result(...)
@@ -352,13 +356,13 @@ class Redactor(Reflector, id="redact"):
         return "\n".join(lines)
 
 
-def schema1(port: PortDocs, plug: PlugDocs) -> list[str]:
+def schema1(port: _LT.PortDocs, plug: _LT.PlugDocs) -> list[str]:
     """Take Port- and Plug- Docs and Produce a Text"""
 
     def _format_port_header(first: PortDoc, lines: list[str]):
         lines.append(first.text.strip("\n"))
 
-    def _format_port_body(remaining: PortDocs, lines: list[str]):
+    def _format_port_body(remaining: _LT.PortDocs, lines: list[str]):
         for doc in remaining:
             lines.append("\n")
             attr_draw: str = f".{doc.attr}" if doc.attr else ""
@@ -368,7 +372,7 @@ def schema1(port: PortDocs, plug: PlugDocs) -> list[str]:
     def _format_separator(lines):
         lines.extend(["\n\n", "--- -- ---" * 8, "\n\n", "Implementation", "\n"])
 
-    def _format_plug_body(plug: PlugDocs, lines: list[str]):
+    def _format_plug_body(plug: _LT.PlugDocs, lines: list[str]):
         for doc in plug[::-1]:  # CHECK: reverse
             lines.append("\n")
             attr_draw: str = f".{doc.attr}" if doc.attr else ""

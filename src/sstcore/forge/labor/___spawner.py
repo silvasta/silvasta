@@ -2,7 +2,6 @@ import re
 from collections.abc import Callable
 from typing import Self
 
-from ...port._raise import LinkRaiser
 from ...port.link._operator import PortOperator
 
 type _PortEmit = Callable
@@ -19,7 +18,7 @@ class SpawnOperator[Core: Callable]:
         if not id:
             cls.port_emit(f"{cls.__name__}: Ignored...")
         elif id in cls._registry:
-            raise LinkRaiser.PipeLine(
+            raise RuntimeError(
                 f"Duplicated {cls}[{id}]", id=id, state=cls._registry
             )
 

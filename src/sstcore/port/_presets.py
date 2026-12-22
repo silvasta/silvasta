@@ -21,6 +21,7 @@ from .primitives import HashedTuple
 
 
 class PresetMeta(_LockedClsMeta):
+    # MOVE: back to ... ? (somewhere in primitives)
     def __new__(mcls, name: str, bases: _T.Bases, namespace: _T.NameSpace):
         """
         Convert Mutable Structures and lock everything possible
@@ -39,7 +40,7 @@ class PresetMeta(_LockedClsMeta):
         return super().__new__(mcls, name, bases, namespace)
 
 
-class LinkPresets(metaclass=PresetMeta):
+class LinkPresets(metaclass=PresetMeta):  # MOVE: back to link
     DUNDERS: set[str] = {
         "__doc__",
         "__func__",

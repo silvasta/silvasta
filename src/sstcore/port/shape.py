@@ -7,7 +7,7 @@ Define the Assembler that Shape the Objects of the Core
 
 ---
 
-Meta - Home: brick.forge.blueprint
+Meta - Home: brick.forge.engine
 
 - Meta: MetaClass Blueprint
 - MetaData: InputSpace DTO (and Guard?)

@@ -31,11 +31,11 @@ from collections.abc import Iterable, Iterator, Mapping
 from enum import Enum, EnumDict, EnumMeta, IntFlag
 from typing import Any, NamedTuple, Self
 
-from .._error import SstError
 from ..empty import MayNot
 from ..modulepath import ModulePath
 from ..primitives import FormatGate, Kwargs
 from ..primitives._zero import _rich_colorize as _c
+from ..raising import SstError
 from ._gate import GateRaiser, LazyMap, MapGate
 from ._loader import Loader, Loading
 
@@ -250,77 +250,6 @@ class EnumFieldLoader[E: Enum, Value: Any](_typing.Protocol):
         """Prepare Enum Data for Field"""
 
 
-class EnumMemberMap[E: Enum, V](LazyMap[E, V]):
-    """Store not shared Data for single Enum Member per Field or BoundField"""
-
-    def __init__(
-        self,
-        owner: type[E],
-        name: str = "",
-        *,
-        source: MayNot[Loading[[], Mapping[Any, V]]] = None,
-        fallback: MayNot[Loading[[E], V]] = None,
-        cache_fallback: bool = False,
-        **tkw: _typing.Unpack[Loader.Input[V]],
-    ) -> None:
-        super().__init__(
-            source=source,
-            fallback=fallback,
-            cache_fallback=cache_fallback,
-            **tkw,
-        )
-        self.owner: type[E] = owner
-        self.name: str = name
-        self.label: str = f"{owner.__name__}.{name}" if name else owner.__name__
-
-    def locksmith(self, key: Any) -> E:
-        if isinstance(key, self.owner):
-            return key
-        if isinstance(key, str):
-            try:
-                return self.owner._member_map_[key]  # ty:ignore
-            except KeyError as error:
-                raise GateRaiser.enum_member(self.label, key) from error
-        raise GateRaiser.enum_type(
-            self.label, self.owner.__name__, type(key).__name__
-        )
-
-    def bind_loader(self, fn: EnumFieldLoader[E, V]) -> EnumFieldLoader[E, V]:
-        """Attach or replace the bulk lazy loader (usable as a decorator)."""
-        return self.source.bind(fn)
-
-    def validate(self, *, strict: bool = False) -> None:
-        """
-        Hydrate and verify Member coverage - unknown keys always raise
-
-        - Missing members raise unless a fallback or default is configured
-          (pass strict=True to enforce 1-to-1 coverage).
-
-        """
-        self.hydrate()
-        allowed: set[E] = set(self.owner._member_map_.values())  # ty:ignore
-        actual: set[E] = set(self._data)
-
-        if extra := {
-            member
-            for member in (actual - allowed)
-            if not isinstance(member, self.owner)
-        }:
-            raise GateRaiser.enum_extra(self.label, _join(extra))
-
-        if strict or not self.fallback.is_ready:
-            required: set[E] = set(self.owner)
-            if missing := required - actual:
-                raise GateRaiser.enum_missing(
-                    self.label, _join(missing, lambda x: x.name or f"{x}")
-                )
-
-
-def _join(members: Iterable, fmt=lambda x: f"{x}", /) -> str:
-    # LATER: use __format__
-    return ", ".join(fmt(member) for member in members)
-
-
 class EnumField[T]:
     """Setup independent Descriptor per EnumCls with Lazy data binding"""
 
@@ -415,6 +344,77 @@ class EnumField[T]:
             cache_fallback=cache_fallback,
             **tkw,
         )
+
+
+class EnumMemberMap[E: Enum, V](LazyMap[E, V]):
+    """Store not shared Data for single Enum Member per Field or BoundField"""
+
+    def __init__(
+        self,
+        owner: type[E],
+        name: str = "",
+        *,
+        source: MayNot[Loading[[], Mapping[Any, V]]] = None,
+        fallback: MayNot[Loading[[E], V]] = None,
+        cache_fallback: bool = False,
+        **tkw: _typing.Unpack[Loader.Input[V]],
+    ) -> None:
+        super().__init__(
+            source=source,
+            fallback=fallback,
+            cache_fallback=cache_fallback,
+            **tkw,
+        )
+        self.owner: type[E] = owner
+        self.name: str = name
+        self.label: str = f"{owner.__name__}.{name}" if name else owner.__name__
+
+    def locksmith(self, key: Any) -> E:
+        if isinstance(key, self.owner):
+            return key
+        if isinstance(key, str):
+            try:
+                return self.owner._member_map_[key]  # ty:ignore
+            except KeyError as error:
+                raise GateRaiser.enum_member(self.label, key) from error
+        raise GateRaiser.enum_type(
+            self.label, self.owner.__name__, type(key).__name__
+        )
+
+    def bind_loader(self, fn: EnumFieldLoader[E, V]) -> EnumFieldLoader[E, V]:
+        """Attach or replace the bulk lazy loader (usable as a decorator)."""
+        return self.source.bind(fn)
+
+    def validate(self, *, strict: bool = False) -> None:
+        """
+        Hydrate and verify Member coverage - unknown keys always raise
+
+        - Missing members raise unless a fallback or default is configured
+          (pass strict=True to enforce 1-to-1 coverage).
+
+        """
+        self.hydrate()
+        allowed: set[E] = set(self.owner._member_map_.values())  # ty:ignore
+        actual: set[E] = set(self._data)
+
+        if extra := {
+            member
+            for member in (actual - allowed)
+            if not isinstance(member, self.owner)
+        }:
+            raise GateRaiser.enum_extra(self.label, _join(extra))
+
+        if strict or not self.fallback.is_ready:
+            required: set[E] = set(self.owner)
+            if missing := required - actual:
+                raise GateRaiser.enum_missing(
+                    self.label, _join(missing, lambda x: x.name or f"{x}")
+                )
+
+
+def _join(members: Iterable, fmt=lambda x: f"{x}", /) -> str:
+    # LATER: use __format__
+    return ", ".join(fmt(member) for member in members)
 
 
 class EnumFieldMap[E: Enum](MapGate[str, EnumMemberMap[E, Any]]):

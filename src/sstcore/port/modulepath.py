@@ -11,6 +11,7 @@ __all__: list[str] = [
     "DotStr",
     "DotPath",
     "ModulePath",
+    "ModuleParams",
 ]
 
 
@@ -51,7 +52,7 @@ class ModulePath(_ModulePathBase):
         return tuple.__new__(cls, (DotPath.rel(module), DotPath.abs(qualname)))
 
     @staticmethod
-    def accepts(target: str, /, **tkw: _U[_Definitions.RelQual]) -> bool:
+    def accepts(target: str, /, **tkw: _U[ModuleParams.RelQual]) -> bool:
         """Is the Syntax valid for ModulePaths?"""
         _module, _qual = DotPath.double_dot(
             target, allow_relative=tkw.get("allow_relative", True)
@@ -143,7 +144,7 @@ class ModulePath(_ModulePathBase):
 
         return self.evolve(module=self.module / extension)
 
-    def evolve(self, **tkw: _U[_Definitions.ModQual]) -> _Self:
+    def evolve(self, **tkw: _U[ModuleParams.ModQual]) -> _Self:
         """Update Module or Qualname on new ModulePath"""
         return type(self)(
             tkw.get("module", self.module), tkw.get("qualname", self.qualname)
@@ -166,7 +167,7 @@ class ModulePath(_ModulePathBase):
     def detect_project(self, *, raise_error=False) -> str:
         """Inspect root package name and compare with absolute module path"""
         detected: str = _z.caller_package(
-            depth=2, excludes=_Definitions.INTERNAL_MODULES
+            depth=2, excludes=ModuleParams.INTERNAL_MODULES
         ).partition(".")[0]
         if self.is_absolute and detected != (assigned := self.project):
             if raise_error:
@@ -258,12 +259,12 @@ class ModulePath(_ModulePathBase):
         return cls(_z.caller_package(depth + 1))
 
     @classmethod  # LATER: check by flag if it is importable?
-    def parse(cls, target: str, /, **tkw: _U[_Definitions.Rel]) -> _Self:
+    def parse(cls, target: str, /, **tkw: _U[ModuleParams.Rel]) -> _Self:
         """Parse 'pkg.mod:Cls.attr' or 'pkg.mod' into canonical ModulePath"""
         return cls(*DotPath.double_dot(target, **tkw))
 
 
-class _Definitions(metaclass=_LockedClsMeta):
+class ModuleParams(metaclass=_LockedClsMeta):  # RENAME:
     """Collect Internal Presets, Types, Kwargs..."""
 
     INTERNAL_MODULES: frozenset[str] = frozenset(
@@ -297,11 +298,9 @@ class _Definitions(metaclass=_LockedClsMeta):
 class DotPath(str):
     """Validate dotted Python identifier path (like pkg.mod or .sub.mod)"""
 
-    # AI_QUESTION: what about this as template but with like a suffix for a0,b0,...?
-
     __slots__ = ()
 
-    def __new__(cls, target: str, /, **tkw: _U[_Definitions.Rel]) -> _Self:
+    def __new__(cls, target: str, /, **tkw: _U[ModuleParams.Rel]) -> _Self:
         """Confirm input and create ...valid.dot.path (leading dots on flag)"""
 
         if target and not cls.accepts(target, **tkw):
@@ -369,12 +368,10 @@ class DotPath(str):
 
     @classmethod
     def double_dot(
-        cls, target: str, /, **tkw: _U[_Definitions.Rel]
+        cls, target: str, /, **tkw: _U[ModuleParams.Rel]
     ) -> tuple[_Self, _Self]:
         """Split to [module:qualname] or [module:""] or for invalid: ["":""]"""
         _module, _separator, _qualname = target.strip().partition(":")
-
-        # AI: maybe this is enough, although the ModulePath.identify normalization would be nice
 
         if not cls.accepts(_module, **tkw):
             return cls.empty(), cls.empty()

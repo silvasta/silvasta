@@ -26,13 +26,11 @@ __all__: list[str] = [
 from enum import auto
 from typing import Any, Protocol, Unpack
 
-from ...port import raising
 from ...port.attach import NamedDescriptor
 from ...port.empty import VOID, MayBe, MayNot
-from ...port.raising import Raiser
 from ..reflect import clsname
-
-# AI: probably harder to control than GateRaiser (or any other MetaRaiser)
+from . import _temp_raising as raising
+from ._temp_raising import Raiser
 
 
 class FieldError(raising.SstError):

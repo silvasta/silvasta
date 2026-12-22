@@ -10,9 +10,4 @@ Draw the Shape of the Core
 __all__: list[str] = [  # TODO: activate __getattr__ when StubWriter done
     # "SstSystem",
     # "CliSystem",
-    "SstError",
 ]
-
-
-# NEXT: from .system import CliSystem, SstSystem
-from ._error import SstError

@@ -25,7 +25,8 @@ from ..primitives import Args, CliChannel, Params, ScopeChannel
 from . import _define as _def
 from . import _func as _f
 from . import _render
-from ._define import FrameInput, LinkInputs, PortEmit, PortPrinter
+from ._define import LinkInputs as _LI  # noqa:N814
+from ._define import PortEmit, PortPrinter
 
 FLAG_TOGGLE = (  # PARAM: use for channel selection
     # "layouts",
@@ -133,7 +134,7 @@ class LinkConfig:
     def update_theme(self, **colors: _U[_def.RenderTheme]) -> Self:
         return replace(self, theme=replace(self.theme, **colors))
 
-    def evolve(self, **kwargs: _U[LinkInputs]) -> Self:  # FIX:
+    def evolve(self, **kwargs: _U[_LI.Config]) -> Self:
         """Spawn a new isolated LinkConfig with updated fields"""
         return replace(self, **kwargs)
 
@@ -148,13 +149,13 @@ class Tap:
 
     def __init__(self, config: LinkConfig, /):
         self.replace(config)
-        self.frame(config.limit, sender=self, scope="Setup")
+        # NEXT: self.frame(config.limit, sender=self, scope="Setup")
         _x = _f.format_frames(5)
 
-    def frame(self, limit: int = 8, /, **tkw: _U[FrameInput]) -> None:
+    def frame(self, limit: int = 8, /, **tkw: _U[_LI.FormatFrame]) -> None:
         """Emit the last `limit` call frames through the active Tap pipeline"""
         if self:
-            trace: str = _f.format_frames(limit, **tkw)
+            trace: str = _f.format_frames(limit, compose=True, **tkw)
             self.emit(
                 f"\n{trace}", sender=tkw.get("sender"), scope=tkw.get("scope")
             )
@@ -167,11 +168,11 @@ class Tap:
         _render.ensure_loguru_sink(active=bool(config.use_loguru))
         return self
 
-    def configure(self, **changes: _U[LinkInputs]) -> Self:
+    def configure(self, **changes: _U[_LI.Config]) -> Self:
         """Derive new LinkConfig with changes and update Tap in-place"""
         return self.replace(self.config.evolve(**changes))
 
-    def evolve(self, **changes: _U[LinkInputs]) -> Self:
+    def evolve(self, **changes: _U[_LI.Config]) -> Self:
         """Create an isolated new Tap with a evolved LinkConfig"""
         return type(self)(self.config.evolve(**changes))
 

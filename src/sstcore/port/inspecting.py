@@ -36,7 +36,7 @@ from .solid import ExplainedIntFlag as _ExplainedIntFlag
 class LspViolation(_ExplainedIntFlag):
     """Categorize different Levels of LSP Violations"""
 
-    explain = _structures.EnumField[_ExplainedTuple[_Any]].imports(
+    explain = _structures.EnumField[_ExplainedTuple].imports(
         path=_ModulePath.parse(
             "sstcore.brick.call.lsp._explain:explain_lsp_violation",
         ),
@@ -104,6 +104,37 @@ class LspViolation(_ExplainedIntFlag):
 
     SAFE = POS_ONLY_RENAMED | ADDED_PARAM_CONSTRAINT
     SPECIALIZED = SAFE | NARROWED_PARAM_TYPE
+
+
+class Binding(_solid.EnumZero):
+    """Govern Levels of Function Bindings"""
+
+    FUNC = _enum.auto()
+    METHOD = _enum.auto()
+    PROP = _enum.auto()
+    CLASS = _enum.auto()
+    STATIC = _enum.auto()
+
+    @property
+    def color(self) -> _Color:  # LATER: EnumField
+        return {
+            self.FUNC: _Color.ORANGE,
+            self.METHOD: _Color.AZURE,
+            self.PROP: _Color.YELLOW,
+            self.CLASS: _Color.FOREST,
+            self.STATIC: _Color.BLUE,
+        }[self]
+
+    def accepts(self, owner: object, /) -> bool:
+        """Is the target a reasonable bind parameter?"""
+        match self:
+            case self.STATIC | self.FUNC:
+                return False
+            case self.CLASS:
+                return True
+            case self.PROP | self.METHOD:
+                return not isinstance(owner, type)
+        raise _solid.EnumError(self, "Failed Dispatch in Match")
 
 
 class SigVariable(_typing.Protocol):
@@ -295,34 +326,3 @@ class InspectParams(metaclass=_LockedClsMeta):
         bind_to_self: bool
         tolerance: LspViolation
         include_extras: bool
-
-
-class Binding(_solid.EnumZero):
-    """Govern Levels of Function Bindings"""
-
-    FUNC = _enum.auto()
-    METHOD = _enum.auto()
-    PROP = _enum.auto()
-    CLASS = _enum.auto()
-    STATIC = _enum.auto()
-
-    @property
-    def color(self) -> _Color:
-        return {
-            self.FUNC: _Color.ORANGE,
-            self.METHOD: _Color.AZURE,
-            self.PROP: _Color.YELLOW,
-            self.CLASS: _Color.FOREST,
-            self.STATIC: _Color.BLUE,
-        }[self]
-
-    def accepts(self, owner: object, /) -> bool:
-        """Is the target a reasonable bind parameter?"""
-        match self:
-            case self.STATIC | self.FUNC:
-                return False
-            case self.CLASS:
-                return True
-            case self.PROP | self.METHOD:
-                return not isinstance(owner, type)
-        raise _solid.EnumError(self, "Failed Dispatch in Match")

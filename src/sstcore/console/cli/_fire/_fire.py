@@ -26,7 +26,7 @@ from ....brick.field._sync import SyncField
 from ....brick.format import text
 from ....forge.labor import AttrFilter
 from ....port._types import Types as _T  # noqa:N814  # noqa:N814
-from ....port.annoting import Visibility
+from ....port.annotate import Visibility
 from ....port.empty import VOID, MayBe
 from ....port.inspecting import Binding
 from ....port.inspecting import InspectParams as _IP  # noqa:N814  # noqa:N814

@@ -112,8 +112,6 @@ if __name__ == "__main__" or _TYPECHECKING and VOID:  # ty:ignore
         Recommendation, prepare it as toggle (# with comment) and overall,
         it will save time and it is harmless at runtime, but mocking the
         type checker to hard is not recommended.
-
-                                    DependencyLevel.sstcore.brick.none[0]
         """
 
         # NEXT: apply the idea with type(.,.,.) and alternating: see ParsedName

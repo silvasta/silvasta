@@ -29,7 +29,9 @@ __all__: list[str] = [
     "RenderTheme",
     "DefaultTheme",
     "LinkInputs",
-    #
+    # raise
+    "LinkRaiser",
+    "LinkError",
 ]
 
 
@@ -43,6 +45,7 @@ from ..empty import MayNot
 from ..primitives import LockedClsMeta
 from ..primitives._params import Args
 from ..primitives._set import CliChannel
+from ..raising import RaiserMeta, SstPortError
 from ._data import LinkRegistry, PortLinkCollect, SortedDocs
 from ._data import LinkTypes as _LT  # noqa:N814
 
@@ -205,3 +208,29 @@ class LinkInputs(metaclass=LockedClsMeta):
         theme: RenderTheme
         merge: DocMerging
         dunders: frozenset[str]
+
+
+#  LINE: -- Raiser: todo -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+class LinkRaiser(metaclass=RaiserMeta):
+    """Fast V2 Raiser for port.link operations."""
+
+
+class LinkError(SstPortError):
+    def __init__(
+        self,
+        message: str,
+        *args,
+        # TODO: remove all nones, make **tkw
+        text: str | None = None,
+        attr: str | None = None,
+        source: type | None = None,
+        **kwargs: Any,
+    ):
+        self.message: str = message
+        self.doc_text: str | None = text
+        self.attr: str | None = attr
+        self.source: type | None = source
+        self.kwargs: dict = kwargs
+        super().__init__(*args)

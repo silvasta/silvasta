@@ -25,15 +25,9 @@ from typing import Unpack as _U  # noqa:N814
 from ....brick.color import colorize
 from ....port import event as _event
 from ....port import functorial
+from ....port import represent as _rep
 from ....port.event import EventTypes as _ET  # noqa:N814
 from ....port.link import portlink
-from ....port.represent import (
-    CliSerializable,
-    LogSerializable,
-    PydanticModel,
-    RichConsolable,
-    RichView,
-)
 from ...func import SafeFunctor
 from ._table import TableViewDTO
 
@@ -62,11 +56,16 @@ class DtoProducer[DTO: _event.EventDTO = _event.EventDTO](
     def to_spec(cls, target: object, /) -> _ET.CliSpec:
         """Coerce any single Python object into a strict DTO-ready CliSpec."""
         match target:
-            case CliSerializable():
-                return target
-            case RichView() | RichConsolable() | str() | PydanticModel():
+            case _rep.CliSerializable():
+                return target  # ty:ignore FIX:
+            case (
+                _rep.RichView()  # TODO: unite earlier!
+                | _rep.RichConsolable()
+                | str()
+                | _rep.PydanticModel()
+            ):
                 return target  # ty: ignore
-            case LogSerializable():
+            case _rep.LogSerializable():
                 return target.__log__().message
             case Path() as path:
                 return colorize.path(path)
@@ -86,7 +85,8 @@ class DtoProducer[DTO: _event.EventDTO = _event.EventDTO](
             len(content) == 1
             and isinstance(content[0], Iterable)
             and not isinstance(
-                content[0], (str, bytes, Mapping, PydanticModel, RichView)
+                content[0],
+                (str, bytes, Mapping, _rep.PydanticModel, _rep.RichView),
             )
         ):
             return tuple(cls.to_spec(item) for item in content[0])

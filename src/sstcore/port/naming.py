@@ -5,7 +5,7 @@ Define the Shape of the Processing Pipelines
 - norm: fragile input -> stable output
 - labor: input and mission -> result
 
-                             DependencyLevel.sstcore.port.link[0:1]
+                             DependencyLevel.sstcore.port.link[0:0]
 """  # TODO: out-outdated...
 
 __all__: list[str] = [
@@ -16,39 +16,8 @@ __all__: list[str] = [
     "NameParsing",
 ]
 
-# from datetime import datetime
 from pathlib import Path
 from typing import Any, Protocol, overload
-from typing import runtime_checkable as _runtime_checkable
-
-from ._types import _Stringable
-
-#  LINE: -- Definitions -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-@_runtime_checkable  # LATER: check where used/needed
-class Normalizing(Protocol):
-    def __call__(self, text: Any) -> _Stringable:
-        """Forward text-like object after processing and ensuring string"""
-
-
-@_runtime_checkable  # LATER: check where used/needed
-class Sanitize[ExpectedT, UnexpectedT, TargeT](Protocol):
-    def __call__(self, target: ExpectedT | UnexpectedT) -> TargeT:
-        """Forward object after processing and ensuring types"""
-
-
-@_runtime_checkable  # LATER: check where used/needed
-class NormalizingMaybe[ExpectedT: _Stringable](
-    Sanitize[ExpectedT, Any, _Stringable], Protocol
-):
-    """Forward text after processing and ensuring string(able)"""
-
-
-#  LINE: -- ParsedName Normalizing Pipeline -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-# TASK: Parametrization
 
 
 class NamingPattern(Protocol):
