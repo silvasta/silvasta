@@ -28,7 +28,7 @@ __all__: list[str] = [
     "ExplainedTuple",
     # helper
     "get_slots",
-    "iter_slot_names",
+    "iter_slotnames",
     "stringed",
     "uniqued",
     "is_notext_iter",
@@ -39,4 +39,4 @@ from .._types import _LockedClsMeta as LockedClsMeta
 from ._explained import ExplainedTuple
 from ._frozen import frozendict
 from ._tupled import TupleBase
-from ._zero import get_slots, is_notext_iter, iter_slot_names, stringed, uniqued
+from ._zero import get_slots, is_notext_iter, iter_slotnames, stringed, uniqued

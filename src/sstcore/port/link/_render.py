@@ -24,7 +24,8 @@ from weakref import WeakSet
 
 from .._types import _RichView
 from ..primitives import Args, Kwargs, Params
-from ._define import Doc, LinkRegistry, PortPrinter, RenderTheme, SortedDocs
+from ._data import Doc, LinkRegistry
+from ._define import PortPrinter, RenderTheme, SortedDocs
 
 _LOGURU_READY: bool = False
 

@@ -11,6 +11,7 @@ __all__: list[str] = [
     "is_nullary",
     "string_ok",
     "is_dotted",
+    "portlink1",
     "caller_package",
     "module_exists",
     "modulename",
@@ -30,10 +31,6 @@ from typing import Any
 
 from .empty import MayNot
 
-_EXCLUDES = frozenset((__name__,))
-
-type Set = set | frozenset
-
 
 def is_private(attr: str, /) -> bool:
     return attr.startswith("_")
@@ -43,8 +40,7 @@ def is_dunder(attr: str, /) -> bool:
     return len(attr) > 4 and attr.startswith("__") and attr.endswith("__")
 
 
-def is_definition(target: Any, /) -> bool:
-    # TODO: explain
+def is_definition(target: Any, /) -> bool:  # TODO: explain __doc__
     return any(
         (
             inspect.isclass(target),
@@ -83,7 +79,20 @@ def is_dotted(target: str, /, *, allow_relative: bool = False) -> bool:
     return False
 
 
-def caller_package(depth: int = 1, excludes: Set = _EXCLUDES) -> str:
+def portlink1[C, P](_protocol: type[P], /) -> Callable[[type[C & P]], type[C]]:  # ty:ignore
+    """Anchor an Implementation to its Protocol - How everything began..."""
+
+    def wrapper(cls: type[C & P]) -> type[C]:  # ty:ignore (experimental-syntax)
+        """Accept class C iff C implements P and return C unchanged"""
+
+        return cls
+
+    return wrapper
+
+
+def caller_package(  # TASK: compare with (Frame-)Walker
+    depth: int = 1, excludes: set | frozenset = frozenset((__name__,))
+) -> str:
     """Walk stack frames past internal path modules to find caller's package"""
     frame: FrameType | None = sys._getframe(depth)
     while frame is not None:

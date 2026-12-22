@@ -5,49 +5,29 @@ Utils
 """
 
 __all__: list[str] = [
-    "get_slots",
-    "iter_slot_names",
     "stringed",
     "uniqued",
     "is_notext_iter",
+    "iter_slotnames",
+    "get_slots",
     "NameView",
-    "portlink1",
 ]
 
 import collections.abc as _cabc
 import typing as _typing
-from collections.abc import Callable
 
 from .._types import Types as _T  # noqa:N814
 
 
-def portlink1[C, P](_protocol: type[P], /) -> Callable[[type[C & P]], type[C]]:  # ty:ignore
-    """Anchor an Implementation to its Protocol - How everything began..."""
-
-    def wrapper(cls: type[C & P]) -> type[C]:  # ty:ignore (experimental-syntax)
-        """Accept class C iff C implements P and return C unchanged"""
-
-        return cls
-
-    return wrapper
-
-
-def get_slots(cls: type) -> _cabc.Iterable[str]:
-    _slots = cls.__dict__.get("__slots__", ())
-    return _slots if not isinstance(_slots, str) else (_slots,)
-
-
-def iter_slot_names(target: object) -> _cabc.Iterable[str]:
-    seen: set[str] = set()
-    for cls in type(target).__mro__:
-        for slot in get_slots(cls):
-            if slot in ("__dict__", "__weakref__"):
-                continue
-            if slot.startswith("__") and not slot.endswith("__"):
-                slot = f"_{cls.__name__.lstrip('_')}{slot}"
-            if slot not in seen and hasattr(target, slot):
-                seen.add(slot)
-                yield slot
+def stringed(val: object, /, *, verbose: bool = False) -> str:
+    """Format values cleanly (types and functions by name unless verbose)"""
+    if verbose:
+        return repr(val)
+    if isinstance(val, type):
+        return val.__name__
+    if callable(val) and hasattr(val, "__name__"):
+        return getattr(val, "__qualname__", getattr(val, "__name__", repr(val)))
+    return f"{val}"
 
 
 def uniqued(name: str, out: _T.StrDict | _T.StrSet):
@@ -61,20 +41,28 @@ def uniqued(name: str, out: _T.StrDict | _T.StrSet):
 
 
 def is_notext_iter(target: object, /) -> bool:
+    # CHECK: make this Type(Is|Guard) or directly str->(str,)??
     return isinstance(target, _cabc.Sequence) and not (
         isinstance(target, (str, bytes, bytearray))
     )
 
 
-def stringed(val: object, /, *, verbose: bool = False) -> str:
-    """Format values cleanly (types and functions by name unless verbose)"""
-    if verbose:
-        return repr(val)
-    if isinstance(val, type):
-        return val.__name__
-    if callable(val) and hasattr(val, "__name__"):
-        return getattr(val, "__qualname__", getattr(val, "__name__", repr(val)))
-    return f"{val}"
+def iter_slotnames(target: object) -> _T.StrIter:
+    seen: set[str] = set()  # TASK: Walker?
+    for cls in type(target).__mro__:
+        for slot in get_slots(cls):
+            if slot in ("__dict__", "__weakref__"):
+                continue
+            if slot.startswith("__") and not slot.endswith("__"):
+                slot = f"_{cls.__name__.lstrip('_')}{slot}"
+            if slot not in seen and hasattr(target, slot):
+                seen.add(slot)
+                yield slot
+
+
+def get_slots(cls: type) -> _T.StrIter:
+    _slots = cls.__dict__.get("__slots__", ())
+    return _slots if not isinstance(_slots, str) else (_slots,)
 
 
 #  LINE: -- Views -- -- - -- -- - -- -- - -- -- - -- -- - -- --

@@ -13,7 +13,6 @@ __all__: list[str] = [
     "who",
 ]
 
-import sys
 from collections.abc import Callable, Iterable
 from types import FrameType
 from typing import Any, Literal, overload
@@ -21,10 +20,10 @@ from typing import Unpack as _U  # noqa:N814
 
 from .._presets import LinkPresets as _LP  # noqa:N814
 from .._types import Types as _T  # noqa:N814
-from ..empty import MayNot
+from ..structures._walker import FrameWalker
 from . import _render
 from ._define import LinkConfiguring, LinkSupport, PortEmit
-from ._define import LinkInput as _LI  # noqa:N814
+from ._define import LinkInputs as _LI  # noqa:N814
 
 
 @overload
@@ -45,54 +44,40 @@ def format_frames(  # noqa:D418
 
 
 def format_frames(
-    limit: int = 8,
-    *,
-    compose: bool = True,
-    **tkw: _U[_LI.FormatFrame],
+    limit: int = 8, *, compose: bool = True, **tkw: _U[_LI.FormatFrame]
 ) -> str | list[str]:
-    """Walk the call stack and return a numbered multi-line trace."""
-    skip_internal: _T.Bool[str] = _skip_internal(tkw.get("skip_internal", True))
-    skip_frozen: _T.Bool[FrameType] = _skip_frozen(tkw.get("skip_frozen", True))
-    frames: list[str] = [
-        _render_frame(mod, frame)
-        for frame, mod in _get_frames(limit, tkw.get("depth", 2))
-        if not skip_internal(mod) and not skip_frozen(frame)
-    ]
-    return _compose_frames(frames, **tkw) if compose else frames
+    """Walk the call stack and provide the multi-line trace"""
+    skip_internal: _T.Bool[str] = _skip_internal(**tkw)
+    skip_frozen: _T.Bool[FrameType] = _skip_frozen(**tkw)
+
+    with FrameWalker(limit=limit, depth=tkw.get("depth", 2)) as walk:
+        for frame, mod in walk:
+            walk.markers.add(mod)
+            if not skip_internal(mod) and not skip_frozen(frame):
+                walk.frames.add(_render_frame(mod, frame))
+    items: list[str] = walk.frames.items
+
+    return _compose_frames(items, **tkw) if compose else items
 
 
-def _skip_internal(skip: bool, package: str = "", /) -> _T.Bool[str]:
-    if skip or not (pkg := package or __package__ or ""):
+def _skip_internal(skip_internal: bool, **_) -> _T.Bool[str]:
+    if skip_internal or not (pkg := __package__ or ""):
         return lambda _: False
     prefixed: str = f"{pkg}." if pkg else ""
     return lambda mod: mod == pkg or bool(mod.startswith(prefixed))
 
 
-def _skip_frozen(skip: bool, /) -> _T.Bool[FrameType]:
-    if skip:
+def _skip_frozen(skip_frozen: bool, **_) -> _T.Bool[FrameType]:
+    if skip_frozen:
         return lambda _: False
     return lambda frame: frame.f_code.co_filename.startswith("<frozen ")
-
-
-def _get_frames(limit: int, depth: int, /) -> _T.Yield2[FrameType, str]:
-    frame: FrameType = sys._getframe(depth)
-    frames: int = 0
-    while frame is not None and frames < limit:
-        mod: str = frame.f_globals.get("__name__", "<unknown>")
-        yield frame, mod
-        frames += 1
-        frame: MayNot[FrameType] = frame.f_back
 
 
 def _render_frame(mod: str, frame: FrameType, /) -> str:
     return f"{mod}.{frame.f_code.co_name}:{frame.f_lineno}"
 
 
-def _compose_frames(
-    frames: list[str],
-    reverse: bool = True,
-    **_,  # IDEA: tkw drop
-) -> str:
+def _compose_frames(frames: list[str], reverse: bool = True, **_) -> str:
     return "\n".join(
         f"  {i}. {step}"
         for i, step in enumerate(reversed(frames) if reverse else frames, 1)

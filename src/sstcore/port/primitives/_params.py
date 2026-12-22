@@ -198,9 +198,7 @@ class Args[S: _cabc.Sequence = _T.Tuple](
     def slots(cls, target: object, /) -> Self:
         """Build from __slots__ of Target"""
         return cls(
-            tuple(
-                Var.gettr(target, slot) for slot in _z.iter_slot_names(target)
-            )
+            tuple(Var.gettr(target, slot) for slot in _z.iter_slotnames(target))
         )
 
 
@@ -356,7 +354,7 @@ class Kwargs[M: _T.Map](SingleTuple[M], _Feedable, _tup.TupleBase):
         """Build from __slots__ of Target as a Mapping."""
         data: _T.StrDict = {
             name: val
-            for name in _z.iter_slot_names(target)
+            for name in _z.iter_slotnames(target)
             if (val := getattr(target, name, VOID)) is not VOID
         }
         return cls(frozendict(data) if frozen else data)
