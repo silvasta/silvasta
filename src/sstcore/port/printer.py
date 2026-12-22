@@ -1,7 +1,7 @@
 """
 Sketch the Structure of the Printer
 
-                                    DependencyLevel.sstcore.port[9]
+                                  DependencyLevel.sstcore.port[0:9]
 """
 
 __all__: list[str] = [

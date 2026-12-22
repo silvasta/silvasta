@@ -7,7 +7,7 @@ Define the Shape of the Filters
 - PathFiltering: Path specification
 - ProjectFiltering: Programming Project specification
 
-                                    DependencyLevel.sstcore.port[4]
+                                  DependencyLevel.sstcore.port[0:3]
 """
 
 __all__: list[str] = [

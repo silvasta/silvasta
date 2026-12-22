@@ -6,7 +6,7 @@ Specify SstError before SstError is ready
 - sstcore. port[L0] Generally No Errors needed, but...
   - port._raise contains LinkRaiser for port.link, open for others
 
-                                  DependencyLevel.sstcore.port[0.3]
+                                  DependencyLevel.sstcore.port[0:5]
 
 """
 

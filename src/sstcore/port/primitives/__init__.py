@@ -1,7 +1,7 @@
 """
 Draw the Shape of the Data Primitives
 
-                                  DependencyLevel.sstcore.port[0:1]
+                             DependencyLevel.sstcore.port.link[0:1]
 """
 
 from . import _explained, _field, _format, _hashed, _name, _params, _set

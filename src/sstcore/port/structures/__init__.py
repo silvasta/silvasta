@@ -1,7 +1,7 @@
 """
 Draw the Shape of the Core Data Structures
 
-                                  DependencyLevel.sstcore.port[0.1]
+                       DependencyLevel.sstcore.port.structures[0.3]
 """
 
 from . import _dataclass, _gate, _loader, _tkw

@@ -15,7 +15,7 @@ Extensions:
   - SafeFunctor: Ensure error handling with policy
   - HybridFunctor: Act on functions and methods
 
-                                    DependencyLevel.sstcore.port[1]+
+                                  DependencyLevel.sstcore.port[0.5]
 """
 
 __all__: list[str] = [

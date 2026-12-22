@@ -15,7 +15,7 @@ Define the Behaviour of DataClasses
         Mutating an instance post-creation corrupts the cached state for
         all subsequent retrievals.
 
-                     DependencyLevel.sstcore.port.structures[0.1.2]
+                     DependencyLevel.sstcore.port.structures[0.3:4]
 """
 
 __all__: list[str] = [

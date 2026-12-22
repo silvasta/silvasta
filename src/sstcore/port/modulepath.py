@@ -4,6 +4,7 @@ Support Handling of Python package.module:Object Paths
 - ModulePath: 'path.to.module:Optional.WithTarget'
 - DotPath: 'string.separated.with.dots'
 
+                             DependencyLevel.sstcore.port.link[0:1]
 """
 
 __all__: list[str] = [

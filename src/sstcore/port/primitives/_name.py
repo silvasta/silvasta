@@ -32,7 +32,8 @@ from pathlib import Path
 from typing import Any, overload
 
 from .. import normalize
-from ._zero import NameView, portlink1
+from .._zero import portlink1
+from ._zero import NameView
 
 type _Keys = tuple[str, ...]
 

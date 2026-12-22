@@ -1,7 +1,7 @@
 """
 Define the Configuration and Control Mechanics of PortLink
 
-                           DependencyLevel.sstcore.port.link[0.4:1]
+                           DependencyLevel.sstcore.port.link[0.4:2]
 """
 
 __all__: list[str] = [
@@ -19,9 +19,9 @@ from typing import Unpack as _U  # noqa:N814
 
 from .._presets import LinkPresets as _LP  # noqa:N814
 from .._types import Types as _T  # noqa:N814
+from .._zero import portlink1 as _portlink1
 from ..empty import MayNot
 from ..primitives import Args, CliChannel, Params, ScopeChannel
-from ..primitives._zero import portlink1 as _portlink1
 from . import _define as _def
 from . import _func as _f
 from . import _render

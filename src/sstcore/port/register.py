@@ -3,7 +3,7 @@ Define the Shape of the Core Register
 
 - 1 Interface for _Any type of Vaults -> enable independent data handling
 
-                                    DependencyLevel.sstcore.port[2]
+                                  DependencyLevel.sstcore.port[0.5]
 """
 
 __all__: list[str] = [

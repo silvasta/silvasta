@@ -4,7 +4,7 @@ Group PreSets as Classes and Merge them to Modules
 - bundle loose preset data for the different port modules
 - belongs to their corresponding port module, import from there, not from here!
 
-                                                 DependencyLevel[2]
+                                  DependencyLevel.sstcore.port[0:2]
 """  # TODO:
 
 __all__: list[str] = [

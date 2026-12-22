@@ -4,7 +4,7 @@ Adapt the SstError to PortLink
 - This is intends as the one and only Raiser Implementation in the port
 - Still experimental, like the setups outside the port
 
-                                  DependencyLevel.sstcore.port[0.4]
+                           DependencyLevel.sstcore.port.link[0.4:0]
 """
 
 # TASK: apply MetaRaiser, delete EnumRaiser

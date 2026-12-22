@@ -1,22 +1,28 @@
 """
 Iterate over the Target and Collect the Data
 
-- Walker
+- Walker: Iterate precisily
+- StopGuard: Interrupt as Field on Walker
+  - Collector
+     - Bucket: Walker Data
+  - Timeout
+- StopWalker: Exception
 
+                     DependencyLevel.sstcore.port.structures[0.3:0]
 """
 
 __all__: list[str] = [
-    "StopWalker",
-    "Bucket",
-    "UntilInput",
+    "Walker",
+    "FrameWalker",
     # guards
     "StopGuard",
     "StopGuards",
     "Collector",
     "Timeout",
-    # walker
-    "Walker",
-    "FrameWalker",
+    #
+    "StopWalker",
+    "Bucket",
+    "UntilInput",
 ]
 
 import sys

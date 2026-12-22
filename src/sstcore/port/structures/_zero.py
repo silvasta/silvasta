@@ -3,6 +3,7 @@ Utils
 
 - Use Ghost to type LoaderView
 
+                     DependencyLevel.sstcore.port.structures[0.3:0]
 """
 
 __all__: list[str] = [
@@ -23,7 +24,7 @@ def rich_colorize(target, color="bold cyan", /):
 _c = rich_colorize
 
 if _typing.TYPE_CHECKING:
-    from ._loader import Loader
+    from ._loader import Loader  # NOTE: support _LoaderView (if TYPE_CHECKING)
 
     _LoaderViewBase = Loader
 else:

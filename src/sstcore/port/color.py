@@ -15,7 +15,9 @@ Future Ideas:
 - ColorBus: global control of already distributed colors
 
 
-                                    DependencyLevel.sstcore.port[6]
+                                  DependencyLevel.sstcore.port[0:6]
+
+
 """
 
 __all__: list[str] = [

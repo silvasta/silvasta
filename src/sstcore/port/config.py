@@ -1,7 +1,7 @@
 """
 Define the Shape of the Config Pipeline and Management
 
-                                    DependencyLevel.sstcore.port[1]
+                             DependencyLevel.sstcore.port.link[0:1]
 """
 
 __all__: list[str] = [

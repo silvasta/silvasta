@@ -2,7 +2,7 @@
 Define the Shape of the Field Descriptors
 
 - Attach attributes to Classes
-                                    DependencyLevel.sstcore.port[3]
+                                  DependencyLevel.sstcore.port[0:8]
 """
 
 __all__: list[str] = [
@@ -34,9 +34,7 @@ import typing as _t
 from collections.abc import Callable as _Callable
 from typing import Any
 
-from typing_extensions import (
-    TypedDict as _TypedDict,
-)  # AI: maybe that as the issue?
+from typing_extensions import TypedDict as _TypedDict
 
 from ._types import _LockedClsMeta
 from .inspecting import LspViolation as _LspViolation

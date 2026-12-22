@@ -7,7 +7,7 @@ Group TypeDefs as Classes and Merge them to Modules
 Import like: (replace sstcore by ...relative dots)
     from sstcore.port._types import Types as _T # noqa:N814
 
-                                                 DependencyLevel[0]
+                             DependencyLevel.sstcore.port.link[0:0]
 """
 
 __all__: list[str] = [

@@ -5,7 +5,7 @@ Define the Shape of the Processing Pipelines
 - norm: fragile input -> stable output
 - labor: input and mission -> result
 
-                                    DependencyLevel.sstcore.port[0]
+                             DependencyLevel.sstcore.port.link[0:1]
 """  # TODO: out-outdated...
 
 __all__: list[str] = [

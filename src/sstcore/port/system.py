@@ -9,7 +9,7 @@ Combine Boot, Interface and Distribution:
 - Print: Nice UX and DX
 
 System: The sst Director
-                                   DependencyLevel.sstcore.port[10]
+                                 DependencyLevel.sstcore.port[0:10]
 """
 
 __all__: list[str] = [

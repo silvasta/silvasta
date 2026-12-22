@@ -4,7 +4,7 @@ Render the Output with Lazy Loaded external Libraries
 - rich.(Console.)print: direct feedback inside active terminal session
 - run_loguru: when it needs to be retained for longer than just one window
 
-                           DependencyLevel.sstcore.port.link[0.4.1]
+                           DependencyLevel.sstcore.port.link[0.4:2]
 """
 
 __all__: list[str] = [
