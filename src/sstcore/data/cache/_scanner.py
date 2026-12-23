@@ -15,7 +15,7 @@ from ...brick import reflect
 from ...forge.view import Cli, Rich, view
 from ...port.empty import MayNot
 from ...port.link import portlink
-from ...port.primitives import FormatSpec, _format
+from ...port.primitives import FormatSpec, addfmt
 from ...port.printer import Print
 from ...port.scanner import ScanCaching
 from ...util.print import Printer
@@ -27,7 +27,7 @@ type _RawValue = tuple[tuple[Path, ...], datetime]
 
 @portlink(ScanCaching)
 @view(Rich.MODULE, Cli.PATHSTAT)
-@_format.fmt(icon=" 󱃹", sep=", ", repr_spec="e")
+@addfmt(icon=" 󱃹", sep=", ", repr_spec="e")
 class DiskScanCache:
     """DiskCache for local Scanner storage"""
 

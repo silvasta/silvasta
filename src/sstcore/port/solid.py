@@ -38,10 +38,13 @@ __all__: list[str] = [
 import typing as _t
 
 from . import primitives as _prim
-from .structures import EnumField, EnumFieldLoader, EnumFieldMap, EnumMemberMap
-from .structures._enum import (
+from .structures import (
     EnumError,
+    EnumField,
+    EnumFieldLoader,
+    EnumFieldMap,
     EnumId,
+    EnumMemberMap,
     EnumRelation,
     EnumRepr,
     EnumStr,

@@ -4,7 +4,7 @@ from rich import print
 from rich.panel import Panel
 from rich.table import Table
 
-from sstcore.port.structures import Loader
+from sstcore.port.primitives import Loader
 
 
 def main() -> None:
@@ -58,14 +58,14 @@ def main() -> None:
     for column in ("case", "str", "T", "T from", "P", "P from", "also"):
         table.add_column(column)
     for case, loader in samples:
-        found = loader._type_args
+        found = loader.type_args
         table.add_row(
             case,
             str(loader),
             found.render().split(", ", 1)[-1],
-            found.value_source,
+            found.value.source,
             found.render().split(", ", 1)[0],
-            found.parameters_source,
+            found.params.source,
             found.extras(),
         )
     print(table)

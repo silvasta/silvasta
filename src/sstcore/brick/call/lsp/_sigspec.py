@@ -27,7 +27,7 @@ from ....port.inspecting import Binding, LspViolation, SigSpecting, SigVariable
 from ....port.inspecting import InspectParams as _IP  # noqa: N814
 from ....port.link import portlink
 from ....port.primitives import UnitField
-from ....port.primitives._tupled import _SigVar
+from ....port.primitives.tupled._base import _SigVar  # CHECK:
 from ... import reflect
 from . import _algebra, _rules
 

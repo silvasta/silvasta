@@ -29,7 +29,8 @@ from dataclasses import dataclass
 from typing import Any, Never, Self, TypedDict, Unpack
 
 from sstcore.port._types import Types as _T  # noqa:N814
-from sstcore.port.raising import RaiserField, RaiserMeta, SstError, SstPortError
+from sstcore.port.primitives import RaiserField, RaiserMeta
+from sstcore.port.raising import SstError, SstPortError
 from sstcore.port.solid import BaseEnum
 from sstcore.port.structures import ParamSpec
 

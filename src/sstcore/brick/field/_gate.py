@@ -14,7 +14,7 @@ from typing import Unpack as _U  # noqa:N814
 
 from ...port import attach
 from ...port.link import portlink
-from ...port.structures._gate import MapGate
+from ...port.structures import MapGate
 from ._base import DeleteField, ReadField, WriteField
 
 _FI = attach.FieldInputs

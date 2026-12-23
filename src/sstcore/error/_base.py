@@ -15,6 +15,7 @@ from ..brick.color.box import Colors
 from ..port.color import Color
 from ..port.event._dto import _ET, LogDTO, PanelDTO
 from ..port.event._param import FrameSpec
+from ..port.primitives import Params
 from ..port.raising import SstError
 
 c = Colors()
@@ -23,7 +24,12 @@ c = Colors()
 class SstCoreError(SstError):
     """Define the View and Behaviour of Custom Errors"""
 
-    # AI_TASK: something like a new __init__ that uses the `Params(Args,Kwargs) again`
+    def __init__(self, *args, **kwargs) -> None:
+        """Text the final Message and Capture all Arg/Kwargs"""
+        # TODO: maybe earlier?
+        super().__init__(*args, **kwargs)
+        self.params: Params = Params(self._args, self._kwargs)
+
     def __log__(self) -> LogDTO:
         """Provide Structured Data for Log"""
         return LogDTO(

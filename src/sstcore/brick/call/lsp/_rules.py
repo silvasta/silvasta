@@ -20,9 +20,9 @@ from collections.abc import Callable, Iterator, Mapping
 from inspect import _ParameterKind
 from typing import Any
 
-from ....port._presets import PresetMeta
 from ....port.empty import MayNot
 from ....port.inspecting import LspViolation, SigSpecting
+from ....port.primitives import PresetMeta
 from ... import reflect
 
 #  LINE: -- Atomic Predicates: Execution Semantics -- -- - -- -- - -- --
