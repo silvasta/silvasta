@@ -13,7 +13,6 @@ Iterate over the Target and Collect the Data
 
 __all__: list[str] = [
     "Walker",
-    "FrameWalker",
     # guards
     "StopGuard",
     "StopGuards",
@@ -25,26 +24,23 @@ __all__: list[str] = [
     "UntilInput",
 ]
 
-import sys
 import time
+import typing as _typing
 from collections.abc import Generator, Iterator
-from types import FrameType
-from typing import Any, ClassVar, Protocol, Self, overload, runtime_checkable
-from typing import Unpack as _U  # noqa:N814  # noqa:N814
+from typing import Any, ClassVar, Never, Self
+from typing import Unpack as _U  # noqa:N814
 
 from typing_extensions import TypedDict
 
-from .._types import (
-    Types as _T,  # noqa:N814  # noqa:N814  # noqa:N814  # noqa:N814
-)
-from .._zero import portlink1
-from ..empty import MayNot
+from ..._types import Types as _T  # noqa:N814
+from ..._zero import portlink1
+from ...empty import MayNot
 
 type StopGuards = tuple[StopGuard, ...]
 
 
-@runtime_checkable
-class StopGuard(Protocol):
+@_typing.runtime_checkable
+class StopGuard(_typing.Protocol):
     """Define the minimal Requirements for Fields on Walkers"""
 
     name: str
@@ -104,22 +100,26 @@ class Bucket[T]:  # TODO: @fmt, add __str__,__repr__
     def __len__(self) -> int:
         return len(self.items)
 
-    @overload
+    @_typing.overload
     def configure(
         self, *, limit: MayNot[int], immediate: MayNot[bool] = None
     ) -> None:
         """Interrupt by number of collected Items"""
 
-    @overload
+    @_typing.overload
     def configure(
         self, *, until: _T.Bool[list[T]], immediate: MayNot[bool] = None
     ) -> None:
         """Interrupt with custom Predicate acting on Bucket Items"""
 
-    @overload
+    @_typing.overload
     def configure(self, *, immediate: bool) -> None:
         """Use only the Flag for Immediate Interrupt"""
 
+    @_typing.overload
+    def configure(
+        self, *, immediate: MayNot[bool] = None, **tkw: _U[UntilInput[T]]
+    ) -> Never: ...
     def configure(
         self, *, immediate: MayNot[bool] = None, **tkw: _U[UntilInput[T]]
     ) -> None:
@@ -132,42 +132,48 @@ class Bucket[T]:  # TODO: @fmt, add __str__,__repr__
 
 class UntilInput[T](TypedDict, total=False, closed=True):
     limit: MayNot[int]
-    until: MayNot[_T.Bool[list[T]]]
+    until: _T.Bool[list[T]]
 
 
 def _make_until[T](**tkw: _U[UntilInput[T]]) -> MayNot[_T.Bool[list[T]]]:
-    # LATER: compare with ._loader.Loader, maybe replace
     if "limit" in tkw and "until" in tkw:
         raise TypeError("Specify either 'limit' or 'until', not both")
     if "until" in tkw:
         return tkw["until"]
     if "limit" in tkw:
-        if (limit := tkw["limit"]) is not None and limit > 0:
-            return lambda xs: len(xs) >= limit
+        return (
+            (lambda _: False)
+            if (limit := tkw["limit"]) is None
+            else (lambda xs: len(xs) >= limit)
+        )
 
 
 #  LINE: -- Guards -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-# IDEA: class NamedGuard as base with @fmt, SET_NAME_PREFIX,__set_name__?
-# - no is_tripped or reset, for that is the protocol
+class StopBase:  # TODO: @fmt, add __str__,__repr__
+    SET_NAME_PREFIX = "_timeout_"
+
+    def __set_name__(self, _owner: type, name: str):
+        self.name: str = name
+        self._slot = f"{self.SET_NAME_PREFIX}{name}"
 
 
-@portlink1(StopGuard)  # TODO: @fmt, add __str__,__repr__
-class Collector[T]:
+@portlink1(StopGuard)
+class Collector[T](StopBase):
     """Bind Data Bucket with Stop Rule to Walkers"""
 
     SET_NAME_PREFIX = "_collector_"
 
-    @overload
-    def __init__(self, *, limit: int, immediate: bool = False):
+    @_typing.overload
+    def __init__(self, *, limit: MayNot[int], immediate: bool = False):
         """Interrupt by number of collected Items"""
 
-    @overload
+    @_typing.overload
     def __init__(self, *, until: _T.Bool[list[T]], immediate: bool = False):
         """Interrupt with custom Predicate acting on Bucket Items"""
 
-    @overload
+    @_typing.overload
     def __init__(self, *, immediate: bool = False):
         """Use only the Flag for Immediate Interrupt"""
 
@@ -177,10 +183,6 @@ class Collector[T]:
         self._immediate: bool = immediate
         self.name: str = ""
         self._slot: str = ""
-
-    def __set_name__(self, _owner: type, name: str):
-        self.name: str = name
-        self._slot = f"{self.SET_NAME_PREFIX}{name}"
 
     def is_tripped(self, owner: Walker[Any]) -> bool:
         return (bucket := self._getbucket(owner)) is not None and bucket.is_full
@@ -195,11 +197,11 @@ class Collector[T]:
     def _makebucket(self, unit: Walker, /) -> Bucket[T]:
         return Bucket(unit, self.name, self._until, immediate=self._immediate)
 
-    @overload
+    @_typing.overload
     def __get__(self, unit: None, host: type) -> Self:
         """Provide Field on Cls access"""
 
-    @overload
+    @_typing.overload
     def __get__(self, unit: Walker, host: type) -> Bucket[T]:
         """Provide Bucket on Instance access"""
 
@@ -213,7 +215,7 @@ class Collector[T]:
 
 
 @portlink1(StopGuard)
-class Timeout:
+class Timeout(StopBase):
     """Event guard that stops the Walker after Seconds"""
 
     SET_NAME_PREFIX = "_timeout_"
@@ -222,10 +224,6 @@ class Timeout:
         self._seconds: float = seconds
         self.name: str = ""
         self._slot: str = ""
-
-    def __set_name__(self, _owner: type, name: str):
-        self.name: str = name
-        self._slot = f"{self.SET_NAME_PREFIX}{name}"
 
     def is_tripped(self, owner: Walker[Any]) -> bool:
         deadline: float | None = getattr(owner, self._slot, None)
@@ -238,8 +236,7 @@ class Timeout:
 #  LINE: -- main -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-# TODO: @fmt, add __str__,__repr__
-class Walker[Y]:
+class Walker[Y]:  # TODO: @fmt, add __str__,__repr__
     """Iterate over the Target and Collect the Data"""
 
     _guards: ClassVar[StopGuards] = ()
@@ -337,44 +334,3 @@ class Walker[Y]:
 
         self._gen: Generator[Y] = _run()
         return self._gen
-
-
-#  LINE: -- Implementation -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-class FrameWalker(Walker[tuple[FrameType, str]]):  # MOVE:?
-    """Provide and Collect System Frames"""
-
-    OFF_SET = 2  # mark hidden transformations clearly
-    frames: Collector[str] = Collector[str](limit=8)
-    markers: Collector[str] = Collector[str](
-        until=lambda mods: bool(mods and mods[-1].startswith("pytest")),
-        immediate=True,
-    )
-    budget = Timeout(seconds=0.05)
-
-    # FIX: still warning with this:
-    # @overload
-    # def __init__(self, depth: int = 2, *, limit: int):
-    #     """Interrupt by number of collected Items"""
-    # @overload
-    # def __init__(self, depth: int = 2, *, until: _T.Bool[list[str]]):
-    #     """Interrupt with custom Predicate acting on Bucket Items"""
-    # @overload
-    # def __init__(self, depth: int = 2):
-    #     """Use only the Flag for Immediate Interrupt"""
-    def __init__(self, depth: int = 2, **tkw: _U[UntilInput]):
-        """Set Frame Limit by Number, None for unbound or use default on Cls"""
-        super().__init__()
-        self._depth: int = depth
-        self.frames.configure(**tkw)  # ty:ignore FIX: adapt overload from Collector
-
-    def stream(self) -> Iterator[tuple[FrameType, str]]:
-        """Iterate upwards in call stack and provide (frame, module_name)"""
-        frame: FrameType = sys._getframe(self._depth + self.OFF_SET)
-        try:
-            while frame is not None:
-                yield frame, frame.f_globals.get("__name__", "<unknown>")
-                frame: MayNot[FrameType] = frame.f_back
-        finally:
-            del frame

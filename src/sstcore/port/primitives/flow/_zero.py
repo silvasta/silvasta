@@ -7,24 +7,17 @@ Utils
 """
 
 __all__: list[str] = [
-    "rich_colorize",
     "LoaderView",
 ]
 
 import typing as _typing
 from typing import ClassVar
 
-from ..empty import VOID, Ghost
-
-
-def rich_colorize(target, color="bold cyan", /):
-    return f"[{color}]{target}[/]" if color else target
-
-
-_c = rich_colorize
+from ...empty import VOID, Ghost
+from ..format._fmt import rich_colorize as _c
 
 if _typing.TYPE_CHECKING:
-    from ._loader import Loader  # NOTE: support _LoaderView (if TYPE_CHECKING)
+    from ._load import Loader  # NOTE: support _LoaderView (if TYPE_CHECKING)
 
     _LoaderViewBase = Loader
 else:
@@ -32,7 +25,7 @@ else:
 
 
 class _LoaderView(_LoaderViewBase):
-    _color: ClassVar[str] = "b steel_blue1"
+    _color: ClassVar[str] = "bold steel_blue1"
 
     @property
     def color(self) -> str:
@@ -47,7 +40,7 @@ class _LoaderView(_LoaderViewBase):
         is_ready: str = "👍️" if self.is_ready else "👎️"
         _in, _out = self.type_args.sig()
         _typearg = f"{_in} -> {_out}"
-        _source = self.type_args.parameters_source
+        _source = self.type_args.params.source
         return f"{name}[{is_ready}({self._value}) | {_typearg} via {_source}]"
 
     def __repr__(self) -> str:
@@ -67,7 +60,7 @@ class _LoaderView(_LoaderViewBase):
         _value = _c(self._value, _orange if self._value is VOID else "cyan")
         _in, _out = self.type_args.sig()
         _typearg = f"{_c(_in, 'steel_blue1')} -> {_c(_out, 'green')}"
-        _source = _c(self.type_args.parameters_source, "steel_blue1")
+        _source = _c(self.type_args.params.source, "steel_blue1")
         return f"{_name}[{_is_ready}({_value}) | {_typearg} via {_source}]"
 
 

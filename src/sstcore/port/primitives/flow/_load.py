@@ -6,58 +6,25 @@ Loader
 
 __all__: list[str] = [
     "Loader",
-    "Loading",
-    "LoadFunc",
-    "LoaderInput",
-    "LoaderClsInput",
-    "LoaderPreference",
+    "LoaderInputs",
 ]
 
-# TASK: resolve 2 approaches for typpe_args
-# - install minimal version here
-# - extended setups already started in bricks
 
 import typing as _t
 from collections.abc import Callable, Iterator
-from typing import Any, Literal, Self, TypedDict
+from typing import Literal, Self
 from typing import Unpack as _U  # noqa: N814
 
-from ..empty import VOID, MayBe, MayNot
-from ._typearg import TypeArg, TypeView, _LoaderAlias, type_view
+from typing_extensions import TypedDict
+
+from ..._types import _LockedClsMeta
+from ...empty import VOID, MayBe, MayNot
+from ._typearg import TypeArg
 from ._zero import LoaderView
-
-
-class LoadFunc[**P, Target](_t.Protocol):
-    def __call__(self, *args: P.args, **kwargs: P.kwargs) -> Target:
-        """Define the Typed and Parametrized Call of the Loader"""
-
-
-type Loading[**P, T] = Loader[P, T] | LoadFunc[P, T]
-type LoaderPreference = Literal["func", "default"]
-
-
-class LoaderInput[T](_t.TypedDict, total=False):
-    """Define the Base for the Typed Kwargs"""
-
-    default: MayBe[T]
-    prefer: LoaderPreference
-
-
-class _LoaderClsInput[P, T](_t.TypedDict, total=False):
-    loader: Loader[[P], T] | Loading[[P], T] | None
-
-
-class LoaderClsInput(_LoaderClsInput, LoaderInput, TypedDict):
-    """Extend the Base with the Loader Cls itself"""
 
 
 class Loader[**P, T](LoaderView):
     """Govern the tools and state for predefined Loading"""
-
-    # CHECK: naming proper and mounting useful?
-    Func = LoadFunc
-    Input = LoaderInput
-    ClsInput = LoaderClsInput
 
     @property
     def value(self) -> T:
@@ -81,11 +48,19 @@ class Loader[**P, T](LoaderView):
         """No Value loaded but Loader is Ready"""
         return self.is_ready and not bool(self)
 
-    def __init__(self, func: MayNot[Func[P, T]] = None, /, **tkw: _U[Input[T]]):
+    @property
+    def type_args(self) -> TypeArg:
+        return TypeArg.detect(
+            self, origin=Loader, func=self._func, default=self._default
+        )
+
+    def __init__(
+        self, func: MayNot[_LI.Func[P, T]] = None, /, **tkw: _U[_LI.Extras[T]]
+    ):
         """So far no check if Loader can complete, use Loader.__bool__"""
-        self._func: MayNot[Loader.Func[P, T]] = func
+        self._func: MayNot[_LI.Func[P, T]] = func
         self._default: MayBe[T] = tkw.get("default", VOID)
-        self._prefer: LoaderPreference = tkw.get("prefer", "func")
+        self._prefer: _LI.Preference = tkw.get("prefer", "func")
 
         self._counter: int = 0
         self._total_counter: int = 0
@@ -97,7 +72,7 @@ class Loader[**P, T](LoaderView):
         return self.value
 
     def load(self, *args: P.args, **kwargs: P.kwargs) -> MayBe[T]:
-        """Fetch Value or Assign from launched Loaders in LoaderPreferencered Order"""
+        """Fetch Value or Assign from launched Loaders in Preferencered Order"""
         if self:
             return self._value
         for maybe_loaded_value in self._load(*args, **kwargs):
@@ -107,7 +82,7 @@ class Loader[**P, T](LoaderView):
         return VOID
 
     def _load(self, *args, **kwargs) -> Iterator:
-        """Invoke Locations in LoaderPreferencered Order to Install new Value"""
+        """Invoke Locations in Preferencered Order to Install new Value"""
         match self._prefer:
             case "func":
                 yield self._call(*args, **kwargs)
@@ -137,16 +112,17 @@ class Loader[**P, T](LoaderView):
 
     def bind(self, func: Callable[P, T], /) -> Callable[P, T]:
         """Attach or replace the Loader function and reset execution state"""
-        self._func: Loader.Func[P, T] = func
+        self._func: _LI.Func[P, T] = func
         self.reset()
         return func
 
-    def update(self, **tkw: _t.Unpack[Input[T]]) -> Self:
+    def update(self, **tkw: _t.Unpack[_LI.Extras[T]]) -> Self:
         """Assign new Parameter to this Unit and return it"""
+        # NEXT: use "KEY" in tkw: self.attr=tkw[KEY]
         if (default := tkw.get("default", VOID)) is not VOID:
             self._default: T | VOID = default
         if (prefer := tkw.get("prefer", VOID)) is not VOID:
-            self._prefer: LoaderPreference = prefer
+            self._prefer: _LI.Preference = prefer
         return self
 
     def clone(self) -> Self:
@@ -157,7 +133,7 @@ class Loader[**P, T](LoaderView):
 
     @classmethod
     def loading(
-        cls, loading: MayNot[Loading[P, T]], /, **tkw: _U[Input[T]]
+        cls, loading: MayNot[_LI.Loading[P, T]], /, **tkw: _U[_LI.Extras[T]]
     ) -> Self:
         """Create Loader from Function, existing Loader or just by Kwargs"""
         return (
@@ -166,19 +142,28 @@ class Loader[**P, T](LoaderView):
             else cls(loading, **tkw)
         )
 
-    #  LINE: -- Experimental -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
-    def __class_getitem__(cls, params: Any) -> Any:
-        return _LoaderAlias(cls, params)
+class LoaderInputs(metaclass=_LockedClsMeta):
+    """Collect the PortLink TypeAlias Definitions"""
 
-    @property
-    def type_args(self) -> TypeArg:
-        return TypeArg.from_loader(self)
+    type Loading[**P, T] = Loader[P, T] | Func[P, T]
+    type Preference = Literal["func", "default"]
 
-    @property
-    def _type_args(self) -> TypeView:
-        return type_view(self, Loader)
+    class Func[**P, Target](_t.Protocol):
+        def __call__(self, *args: P.args, **kwargs: P.kwargs) -> Target:
+            """Define the Typed and Parametrized Call of the Loader"""
 
-    @property
-    def target_type(self) -> Any:
-        return self.type_args.value
+    #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+    class Extras[T](TypedDict, total=False):
+        default: MayBe[T]
+        prefer: LoaderInputs.Preference
+
+    class _Loader[**P, T](TypedDict, total=False):
+        loader: Loader[P, T] | LoaderInputs.Loading[P, T]
+
+    class Loaded[**P, T](_Loader[P, T], Extras):
+        """Extend the Base with the Loader Cls itself"""
+
+
+_LI = LoaderInputs
