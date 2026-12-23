@@ -4,39 +4,30 @@ Draw the Shape of the Data Primitives
                              DependencyLevel.sstcore.port.link[0:1]
 """
 
-from . import _explained, _field, _format, _hashed, _name, _params, _set
+from . import _field, _hashed, _presets, _set, flow, format, tupled
 from ._field import *
-from ._format import *
-from ._hashed import *
-from ._name import *
-from ._params import *
+from ._hashed import *  # CHECK: needed?
+from ._presets import *
 from ._set import *
+from .flow import *
+from .format import *
+from .tupled import *
 
-__all__: list[str] = [
+__all__: list[str] = [  # NEXT: flow
     "LockedClsMeta",
-    *_explained.__all__,
-    *_format.__all__,
-    *_hashed.__all__,
-    *_name.__all__,
-    *_params.__all__,
-    *_set.__all__,
     *_field.__all__,
+    *_hashed.__all__,
+    *_presets.__all__,
+    *_set.__all__,
+    *flow.__all__,
+    *format.__all__,
+    *tupled.__all__,
     "frozendict",
-    # tuple
-    "TupleBase",
-    "is_notext_iter",
-    "ExplainedTuple",
-    # helper
-    "get_slots",
-    "iter_slotnames",
-    "stringed",
-    "uniqued",
-    "is_notext_iter",
+    # "get_slots",
+    # "iter_slotnames",
 ]
 
 
 from .._types import _LockedClsMeta as LockedClsMeta
-from ._explained import ExplainedTuple
 from ._frozen import frozendict
-from ._tupled import TupleBase
-from ._zero import get_slots, is_notext_iter, iter_slotnames, stringed, uniqued
+# from ._zero import get_slots, iter_slotnames  # NEXT: remove
