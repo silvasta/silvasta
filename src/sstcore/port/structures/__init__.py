@@ -1,26 +1,18 @@
 """
-Draw the Shape of the Core Data Structures
+Define the early needed essential Data Structures
 
-                       DependencyLevel.sstcore.port.structures[0.3]
+                       DependencyLevel.sstcore.port.structures[0:3]
 """
 
-from . import _dataclass, _gate, _loader, _tkw
-from ._dataclass import *
-from ._gate import *
-from ._loader import *
-from ._tkw import *
+from . import _spec, cached, enum, map
+from ._spec import *
+from .cached import *
+from .enum import *
+from .map import *
 
 __all__: list[str] = [
-    "PresetMeta",
-    *_dataclass.__all__,
-    *_gate.__all__,
-    *_loader.__all__,
-    *_tkw.__all__,
-    "EnumFieldLoader",
-    "EnumMemberMap",
-    "EnumField",
-    "EnumFieldMap",
+    *_spec.__all__,
+    *cached.__all__,
+    *enum.__all__,
+    *map.__all__,
 ]
-
-from .._presets import PresetMeta
-from ._enum import EnumField, EnumFieldLoader, EnumFieldMap, EnumMemberMap
