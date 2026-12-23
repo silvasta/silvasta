@@ -1,166 +1,190 @@
 """
-Specify SstError before SstError is ready
+Install the Cached Mixing Setup for the SstError
 
-- sstcore.error[L2] Available for most of the Library
-- sstcore.brick[L1] Build essential parts of the Errors
-- sstcore. port[L0] Generally No Errors needed, but...
-  - port._raise contains LinkRaiser for port.link, open for others
+- SstError: root of all Errors
+- SstPortError: root of all Errors launched inside the port
 
-                                  DependencyLevel.sstcore.port[0:5]
+- Raiser: MetaClass with Fields to collect and distribute Error Definitions
+
+                                  DependencyLevel.sstcore.port[0:2]
 
 """
 
 __all__: list[str] = [
     "SstError",
-    "RaiserMeta",
-    "RaiserField",
-    "SstPortError",
+    "mix_cached_error",
+    "is_ssterror",
+    "is_ssterror_cls",
+    "is_porterror",
     #
-    "ErrorDTO",
-    "ErrorInput",
-    "ErrorSpec",
-    "Raiser",
+    "SstPortError",
+    "FailedHackError",
 ]
 
-from collections.abc import Mapping
-from dataclasses import dataclass
-from typing import Any, Never, Self, TypedDict, Unpack
+import copyreg
+import typing as _typing
+from collections.abc import Callable
+from functools import cache
+from typing import Any, Self, Unpack
 
-from ._error import RaiserField, RaiserMeta, SstError, SstPortError
-from ._types import Types as _T  # noqa:N814
-from .solid import BaseEnum
-from .structures import ParamSpec
-
-#  LINE: -- DTO, Input and Spec -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+from ._types import Types as _T  # noqa:N814 # AI: ok to drop for SstError
+from .empty import MayNotCls
 
 
-class ErrorSpec(ParamSpec, frozen=True):
-    """Define the Arg Space of the Internal Pipeline"""
+# TASK: ErrorTypes (as well for Raiser)
+class _ErrorNameInput(_typing.TypedDict, total=False):
+    prefix: str
+    middle: str
 
-    reason: Raiser
-    text: str = ""
-    expected: dict[str, Any] | None = None
-    received: dict[str, Any] | None = None
 
-    extra: dict[str, Any] | None = None  # CHECK: can here something change?
+class _WeaveInput(_ErrorNameInput, total=False):
+    module: str
 
-    __pos_fields__: tuple[str, ...] = ()
 
-    def __str__(self):
-        """Show Raiser"""
-        return f"{type(self).__name__}[{self.reason}]"
+# TASK: ErrorTypes (as well for Raiser)
+type _ErrorWeaver[
+    SE: SstError,
+    BE: Exception,
+] = Callable[[MayNotCls[BE]], type[_MixedError[SE, BE]]]
+type _WovenError[SE: SstError, BE: Exception] = SE & BE  # ty:ignore
+type _MixedError[SE: SstError, BE: Exception] = SE | _WovenError[SE, BE]
 
-    def get(self, key: str, /) -> Any:
-        """Extract from Extras"""
-        if self.extra is not None:
-            return self.extra.get(key)
+
+def is_ssterror_cls(target: object, /) -> _typing.TypeIs[type[SstError]]:
+    """Is the Target a Subclass of the SstError?"""
+    return isinstance(target, type) and issubclass(target, SstError)
+
+
+def is_ssterror(target: object, /) -> _typing.TypeIs[SstError]:
+    """Is the Target an Instance of the SstError?"""
+    return isinstance(target, SstError)
+
+
+def is_porterror(target: object, /) -> _typing.TypeIs[SstPortError]:
+    """Is the Target an Instance of the SstError?"""
+    return isinstance(target, SstPortError)
+
+
+class SstError(Exception):
+    """The Root of all sst Exceptions"""
+
+    def __init__(self, text: str = "", /, *args, **kwargs) -> None:
+        """Text the final Message and Capture all Arg/Kwargs"""
+        self._text: str = text  # TODO: check str??
+        self._args: tuple[Any, ...] = args
+        self._kwargs: dict[str, Any] = kwargs
+        # CHECK: what if first arg is no text(str)?
+        # CHECK: why forward at all?
+        super().__init__(text, *args) if text else super().__init__(*args)
+
+    @property
+    def name(self) -> str:
+        return type(self).__name__
+
+    __str__ = Exception.__str__  # avoid 'KeyError.__str__ brackets'
+
+    def __repr__(self) -> str:  # CHECK:
+        return f"{self.name}[({*self._args}){{{*self._kwargs}}}]"
+
+    @_typing.overload
+    @classmethod
+    def weave[BuiltinError: Exception](
+        cls, builtin: type[BuiltinError], **tkw: Unpack[_WeaveInput]
+    ) -> type[_WovenError[Self, BuiltinError]]: ...
+    @_typing.overload
+    @classmethod
+    def weave(cls, builtin: None, **tkw: Unpack[_WeaveInput]) -> type[Self]: ...
 
     @classmethod
-    def capture(
-        cls, reason: Raiser, /, *args, **kwargs: Unpack[ErrorInput]
-    ) -> Self:
-        """Extract the ErrorInput kwargs to form the ErrorSpec"""
+    def weave[BuiltinError: Exception](
+        cls, builtin: MayNotCls[BuiltinError] = None, **tkw: Unpack[_WeaveInput]
+    ) -> type[_MixedError[Self, BuiltinError]]:
+        """Mix the Error with a builtin Exception (cached and picklable)"""
 
-        _items = dict(zip(cls.__pos_fields__, args, strict=False))
-        _items.update(cls.field_names().pluck(kwargs, destroy=True))
-        _extra = dict(kwargs)
+        if builtin is None and not tkw.get("prefix"):
+            return cls
 
-        if len(args) > (n_positionals := len(cls.__pos_fields__)):
-            _extra["args"] = args[n_positionals:]
+        name: str = _error_name(cls, builtin, **tkw)
+        bases: tuple[type, ...] = (cls, builtin) if builtin else (cls,)
+        module: str = tkw.get("module", cls.__module__)
 
-        return cls(reason=reason, extra=_extra or None, **_items)
-
-
-@dataclass(frozen=True)
-class ErrorDTO:
-    """Define the Boundary of the Outgoing Message"""
-
-    error: type[SstError]
-    message: str = ""
-    args: tuple[Any, ...] = ()
-
-    def __call__(self, *args) -> SstError:
-        """Assemble Exception"""
-        return self.error(self.message, *self.args, *args)
-
-    def fire(self, *args) -> Never:
-        """Raise Exception"""
-        raise self(*args)
+        return mix_cached_error(name, bases, module)  # ty:ignore
 
 
-class ErrorInput(TypedDict, total=False):
-    # LATER: create better pairs, improve:
-    # - expected={"policy": PolicyEnum},
-    # - received={"policy": policy},
-    #   -> only 1 key for 2 values needed, avoid duplication and mismatches!
-    # - Build some kind of ErrorComparisonRegistry that accepts[ManyInput]
-    """Define the Kwarg Space of the Error Pipeline"""
+class _ErrorWeaverMeta(type):
+    """Give dynamically woven classes a tiny metaclass to register a reducer"""
 
-    text: str
-    expected: Mapping
-    received: Mapping
+    _weave_spec: tuple[str, _T.Errors, str]
 
 
-#  LINE: -- raise(r) -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+def _reduce_woven_cls(cls: _ErrorWeaverMeta) -> tuple[Any, ...]:
+    return (mix_cached_error, cls._weave_spec)
 
 
-class Raiser(BaseEnum, zero=True, walk=True):
-    """Assemble all data and throw it with panic"""
+copyreg.pickle(_ErrorWeaverMeta, _reduce_woven_cls)
 
-    def __call__(self, *args: Any, **kwargs: Unpack[ErrorInput]) -> SstError:
-        """Generate the DTO and instantiate the Exception"""
-        return self.dto(*args, **kwargs)()
 
-    def fire(self, *args: Any, **kwargs: Unpack[ErrorInput]) -> Never:
-        """Generate the DTO, assemble and directly throw the Exception"""
-        self.dto(*args, **kwargs).fire()
+@cache
+def mix_cached_error(
+    name: str, bases: _T.Errors, module: str = "", /
+) -> type[SstError]:
+    """Dynamically create and cache a picklable Exception Class"""
 
-    def dto(self, *args: Any, **kwargs: Unpack[ErrorInput]) -> ErrorDTO:
-        """Sanitize the Input, compose Error and Message and create the DTO"""
-        data: ErrorSpec = self.spec.capture(self, *args, **kwargs)
-        error: type[SstError] = self.compose()
-        message: str = f"{self.message(data)} {data.text}".strip()
-        return ErrorDTO(error, message=message, args=args)
+    def _reduce(self: Exception) -> tuple[Any, ...]:
+        state: dict[str, Any] | None = self.__dict__ or None
+        return (_rebuild, (name, bases, module, self.args), state)
 
-    @property
-    def spec(self) -> type[ErrorSpec]:
-        """Keep and Provide the internal Error Data Specification"""
-        return ErrorSpec
+    namespace: dict[str, Any] = {
+        "__module__": module or __name__,
+        "__qualname__": name,
+        "__reduce__": _reduce,
+        "_weave_spec": (name, bases, module),
+    }
+    return _ErrorWeaverMeta(name, bases, namespace)  # ty:ignore
 
-    @property
-    def custom(self) -> type[SstError]:
-        """Provide the custom Error defined for Topic and Raiser"""
-        return SstError
 
-    @property
-    def builtin(self) -> type[Exception] | None:
-        """Provide the builtin Error related to active Raiser"""
+def _rebuild(name: str, bases: _T.Errors, module: str, args: tuple) -> SstError:
+    """Top-level pickle hook to rebuild a dynamically mixed exception"""
+    cls: type[SstError] = mix_cached_error(name, bases, module)
+    error: SstError = cls.__new__(cls)
+    error.args = args
+    return error
 
-    @property
-    def error_name(self) -> str:
-        """Format the Name of the Error"""
-        match len(bases := self.bases):
-            case 1:
-                front = f"{bases[0].__name__}"
-            case 2:
-                front = f"{bases[0].__name__[0:-5]}{bases[-1].__name__}"
-        return f"{self.name}{front}"
 
-    def message(self, data: ErrorSpec) -> str:
-        """Format the Message of the Error"""
-        return repr(data)
+def _error_name(  # TODO: improve
+    custom: type[SstError],
+    root: MayNotCls[Exception] = None,
+    /,
+    **tkw: Unpack[_ErrorNameInput],
+) -> str:
+    """Create target Error Name out of 2 Exception Names"""
+    _prefix, _middle = tkw.get("prefix", ""), tkw.get("middle", "")
+    return (
+        f"{_prefix}{_error_stem(custom)}{_middle}{root.__name__}"
+        if root
+        else f"{_prefix}{custom.__name__}{_middle}"
+    )
 
-    @property
-    def bases(self) -> _T.Errors:
-        """Distribute the registered Errors [1 SstError, 0|1 Exception]"""
-        sst_error: type[SstError] = self.custom
-        exception: type[Exception] | None = self.builtin
-        return (sst_error,) if exception is None else (sst_error, exception)
 
-    def compose(self) -> type[SstError]:
-        """Mix custom Error (MRO-left) to Builtin Exception via cached picklable weaver"""
-        return self.custom.weave(
-            self.builtin,
-            prefix=self.name,
-            module=type(self).__module__,
-        )
+def _error_stem(cls: type[Exception], /) -> str:
+    """Extract Error Name Part"""
+    return cls.__name__[:-5] if cls.__name__.endswith("Error") else cls.__name__
+
+
+#  LINE: -- Implementations -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+class SstPortError(SstError):
+    """Match and Catch all Errors in the lowest Port Layers"""
+
+
+class FailedHackError(SstError):
+    """
+    It was a nice try, but...
+
+    (I hope I don't have to  explain that this is mostly for internal tests...)
+    """
+
+    def __init__(self, *args) -> None:
+        """Forward Args to Exception"""
+        super().__init__("...I told you it will fail!", *args)

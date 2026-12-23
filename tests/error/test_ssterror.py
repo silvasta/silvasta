@@ -9,8 +9,8 @@ import pickle
 import pytest
 from loguru import logger
 
-from sstcore.port._error import SstError, SstPortError
 from sstcore.port.primitives import Args, Kwargs, Params, Var
+from sstcore.port.raising import SstError, SstPortError
 
 # --- 1. SstError Init Cases ---
 

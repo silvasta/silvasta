@@ -19,6 +19,7 @@ __all__: list[str] = [
     "resolve_relative",
 ]
 
+# NEXT: move this into structures!
 
 import importlib.util
 import inspect

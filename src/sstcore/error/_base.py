@@ -23,6 +23,7 @@ c = Colors()
 class SstCoreError(SstError):
     """Define the View and Behaviour of Custom Errors"""
 
+    # AI_TASK: something like a new __init__ that uses the `Params(Args,Kwargs) again`
     def __log__(self) -> LogDTO:
         """Provide Structured Data for Log"""
         return LogDTO(

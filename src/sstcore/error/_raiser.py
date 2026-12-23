@@ -20,17 +20,10 @@ from dataclasses import dataclass
 from enum import auto
 from typing import Any, Protocol, Unpack
 
-from ..port.raising import (
-    ErrorInput,
-    ErrorSpec,
-    Raiser,
-)
+from ..brick.field._temp_raising import ErrorInput, ErrorSpec, Raiser
 from ._base import SstCoreError
 from ._data import RegistrySyncError
-from ._general import (
-    NotImplementedDispatchError,
-    TuiSelectorError,
-)
+from ._general import NotImplementedDispatchError, TuiSelectorError
 from ._pathguard import PathGuardError
 
 # TASK: compare with all internal errors
