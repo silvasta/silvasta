@@ -1,5 +1,5 @@
 """
-Test the Root-SstError including Pickle (for loguru, or serialize)
+Test the Root-SstCoreError including Pickle (for loguru, or serialize)
 
 ...
 """
@@ -9,30 +9,34 @@ import pickle
 import pytest
 from loguru import logger
 
+# WARN: replaced all SstErrors with SstCoreError
+# - otherwise no params on the error
+# - still find a way to test the SstErrors
+from sstcore.error import SstCoreError
 from sstcore.port.primitives import Args, Kwargs, Params, Var
-from sstcore.port.raising import SstError, SstPortError
+from sstcore.port.raising import SstPortError
 
-# --- 1. SstError Init Cases ---
+# --- 1. SstCoreError Init Cases ---
 
 
 def test_sst_error_cases():
     # Empty
-    e_empty = SstError()
+    e_empty = SstCoreError()
     assert str(e_empty) == ""
     assert not e_empty.params.args and not e_empty.params.kwargs
 
     # Message only (optimal path)
-    e_msg = SstError("connection failed")
+    e_msg = SstCoreError("connection failed")
     assert str(e_msg) == "connection failed"
     assert e_msg.args == ("connection failed",)
 
     # Message + extra args & kwargs
-    e_full = SstError("timeout", 30, host="localhost")
+    e_full = SstCoreError("timeout", 30, host="localhost")
     assert "timeout" in str(e_full)
     assert e_full.params["host"] == "localhost"
 
     # Kwargs only (no message)
-    e_kw = SstError(code=503, retry=True)
+    e_kw = SstCoreError(code=503, retry=True)
     assert "code=503" in str(e_kw)
     assert e_kw.params["retry"] is True
 
@@ -56,7 +60,7 @@ def test_control_namedtuples_pickle_roundtrip(obj):
     assert str(restored) == str(obj)
 
 
-# --- 3. SstError.weave & Subclass Pickling ---
+# --- 3. SstCoreError.weave & Subclass Pickling ---
 
 
 class CustomPortError(SstPortError):

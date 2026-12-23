@@ -84,7 +84,7 @@ class SstError(Exception):
     __str__ = Exception.__str__  # avoid 'KeyError.__str__ brackets'
 
     def __repr__(self) -> str:  # CHECK:
-        return f"{self.name}[({*self._args}){{{*self._kwargs}}}]"
+        return f"{self.name}[({self._args}){{{self._kwargs}}}]"
 
     @_typing.overload
     @classmethod
