@@ -1,19 +1,18 @@
 from typing import Any, Concatenate, ParamSpec, TypeVar
 
 import pytest
-from sstcore.empty import VOID
-from sstcore.port.structures._typearg import (
+
+from sstcore.port.empty import VOID
+from sstcore.port.primitives import Loader
+from sstcore.port.primitives.flow._typearg import (
     ParamSource,
     Sourced,
     TypeArg,
     ValueSource,
-    format_params,
-    format_type,
     is_concrete,
     resolve_type_args,
 )
-
-from sstcore.port.structures import Loader
+from sstcore.port.primitives.format import _fmt
 
 # -- Test Fixtures & Helper Types --------------------------------------------
 
@@ -26,15 +25,15 @@ def _untyped(a, b):
     return a + b
 
 
-def _fwd_param(x: MissingType) -> int:  # noqa: F821
+def _fwd_param(x: MissingType) -> int:  # noqa: F821  # ty:ignore FIX:
     return 1
 
 
-def _fwd_return(x: int) -> MissingRet:  # noqa: F821
+def _fwd_return(x: int) -> MissingRet:  # noqa: F821  # ty:ignore FIX:
     return x
 
 
-def _fwd_param_no_return(x: MissingType):  # noqa: F821
+def _fwd_param_no_return(x: MissingType):  # noqa: F821  # ty:ignore FIX:
     return x
 
 
@@ -151,7 +150,7 @@ def test_loader_generic_paramspec_list() -> None:
 
 
 def test_loader_generic_precedence_over_func_and_default() -> None:
-    loader = Loader[[str], bool](_add, default=99)
+    loader = Loader[[str], bool](_add, default=99)  # ty:ignore FIX:
     ta = TypeArg.detect(loader, origin=Loader)
 
     assert ta.value == Sourced(bool, ValueSource.GENERIC)
@@ -175,7 +174,7 @@ def test_loader_concatenate_paramspec() -> None:
 
     assert ta.value == Sourced(str, ValueSource.GENERIC)
     assert ta.params.source is ParamSource.GENERIC
-    assert "Concatenate" in format_params(ta.params.value)
+    assert "Concatenate" in _fmt.params(ta.params.value)
 
 
 # -- 4. Generic Subclasses & Multi-Hop Substitution --------------------------
@@ -206,7 +205,7 @@ def test_unbound_generic_subclass() -> None:
 
 
 def test_unbound_subclass_falls_back_to_func_return() -> None:
-    ta = TypeArg.detect(_UnboundLoader(_add), origin=Loader)
+    ta = TypeArg.detect(_UnboundLoader(_add), origin=Loader)  # ty:ignore FIX:
 
     assert ta.value == Sourced(str, ValueSource.FUNC)
     assert ta.params == Sourced([str], ParamSource.GENERIC)
@@ -284,9 +283,9 @@ def test_typevartuple_alignment() -> None:
         ([int, str], True),
         (VOID, False),
         (Ellipsis, False),
-        (TypeVar("T"), False),
-        (ParamSpec("P"), False),
-        ((int, TypeVar("T")), False),
+        (TypeVar("T"), False),  # ty:ignore FIX:
+        (ParamSpec("P"), False),  # ty:ignore FIX:
+        ((int, TypeVar("T")), False),  # ty:ignore FIX:
         ([int, VOID], False),
     ],
 )
@@ -295,9 +294,9 @@ def test_is_concrete(target: object, expected: bool) -> None:
 
 
 def test_format_helpers() -> None:
-    assert format_params(VOID) == "(...)"
-    assert format_params(Ellipsis) == "(...)"
-    assert format_params([int, str]) == "(int, str)"
-    assert format_type(None) == "None"
-    assert format_type(VOID) == "VOID"
-    assert format_type(Ellipsis) == "..."
+    assert _fmt.params(VOID) == "(...)"
+    assert _fmt.params(Ellipsis) == "(...)"
+    assert _fmt.params([int, str]) == "(int, str)"
+    assert _fmt.types(None) == "None"
+    assert _fmt.types(VOID) == "VOID"
+    assert _fmt.types(Ellipsis) == "..."

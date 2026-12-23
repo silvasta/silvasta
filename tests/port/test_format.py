@@ -6,19 +6,20 @@ from typing import NamedTuple
 
 import pytest
 
-from sstcore.port.primitives import TupleBase, UnitField
-from sstcore.port.primitives._explained import ExplainedTuple
-from sstcore.port.primitives._format import (
+from sstcore.port.primitives import (
     EXPLAIN_GATE,
     FORMAT_GATE,
     INT_FLAG_GATE,
+    ExplainedTuple,
     FlagStr,
     FormatFrame,
     FormatMixin,
     FormatSpec,
     StrFlag,
-    fmt,
-    named_value,
+    TupleBase,
+    UnitField,
+    addfmt,
+    format_named_value,
 )
 
 #  LINE: -- StrFlag & FlagStr Tests -- -- - -- -- - -- -- - -- -- - -- --
@@ -263,8 +264,8 @@ class TestRenderingPipeline:
             f"{Perm.READ:v}" == "Read Access — Allow reading payload | Safe op"
         )
 
-    def test_fmt_decorator_and_mixin_and_named_value(self) -> None:
-        @fmt(icon="★", sep=" | ", frame=FormatFrame.BADGE)
+    def test_fmt_decorator_and_mixin_and_format_named_value(self) -> None:
+        @addfmt(icon="★", sep=" | ", frame=FormatFrame.BADGE)
         class TagList:
             def __init__(self, *tags: str) -> None:
                 self.tags = tags
@@ -293,7 +294,7 @@ class TestRenderingPipeline:
             value = Pair(1, 2)
 
             def __format__(self, spec: str, /) -> str:
-                return named_value(self, spec)
+                return format_named_value(self, spec)
 
         v = DummyVar()
         assert f"{v:b}" == "cfg=1, 2"
