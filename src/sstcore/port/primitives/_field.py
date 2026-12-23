@@ -1,7 +1,7 @@
 """
-Utils
+Define the Fields required for the Primitives
 
-                     DependencyLevel.sstcore.port.structures[0.1:0]
+                     DependencyLevel.sstcore.port.primitives[0.1:0]
 """
 
 __all__: list[str] = [
@@ -32,29 +32,6 @@ from ..empty import VOID, MayBe, MayNot
 class EvalFunc[Unit: Any = Any, Value: Any = Any](_typing.Protocol):
     def __call__(self, unit: Unit, /) -> Value:
         """Calculate the based on the Instance State"""
-
-
-def looks_like_evalfunc(func: object, /) -> _typing.TypeIs[EvalFunc]:
-    """
-    Evaluate basic Parameters to confirm EvalFunc
-
-    - Is the target callable, has len==1 and is positional only?
-    - Desired signature is only: unit = self = host = instance
-
-    """
-    if not isinstance(func, EvalFunc):
-        raise TypeError(f"Function has no __call__! {func=}")
-
-    sig: _inspect.Signature = _inspect.signature(func)
-    if (num_params := len(sig.parameters)) != 1:
-        raise TypeError(f"Only 1 Positional Param allowed! {num_params=}")
-
-    _P = _inspect.Parameter  # noqa:N806
-    param: _P = next(iter(sig.parameters.values()))
-    if param.kind not in (_P.POSITIONAL_ONLY, _P.POSITIONAL_OR_KEYWORD):
-        raise TypeError(f"Only 1 Positional Param allowed! {param.kind=}")
-
-    return True
 
 
 class _Field[Key: Hashable, Value: Any, Result: Any]:
@@ -138,17 +115,6 @@ class UnitField[Value, Result = Value](_Field[str, Value, Result]):
         self[unit] = value
 
 
-class EvalField[Unit, Result](UnitField[EvalFunc[Unit, Result], Result]):
-    """Apply Unit into Callable Value"""
-
-    def _apply(self, value: EvalFunc[Unit, Result], unit: Unit, /) -> Result:
-        return value(unit)
-
-    def __setitem__(self, target: object, value: Any) -> None:
-        if looks_like_evalfunc(value):  # raises otherwise
-            super().__setitem__(target, value)
-
-
 class ClsField[Value](_Field[type, Value, Value]):
     """Use WeakRef Dics as Cache and CallerCls as Key"""
 
@@ -171,3 +137,37 @@ class ClsField[Value](_Field[type, Value, Value]):
             if base in self._data():
                 return self._data()[base]
         return self.default
+
+
+class EvalField[Unit, Result](UnitField[EvalFunc[Unit, Result], Result]):
+    """Apply Unit into Callable Value"""
+
+    def _apply(self, value: EvalFunc[Unit, Result], unit: Unit, /) -> Result:
+        return value(unit)
+
+    def __setitem__(self, target: object, value: Any) -> None:
+        if looks_like_evalfunc(value):  # raises otherwise
+            super().__setitem__(target, value)
+
+
+def looks_like_evalfunc(func: object, /) -> _typing.TypeIs[EvalFunc]:
+    """
+    Evaluate basic Parameters to confirm EvalFunc
+
+    - Is the target callable, has len==1 and is positional only?
+    - Desired signature is only: unit = self = host = instance
+
+    """
+    if not isinstance(func, EvalFunc):
+        raise TypeError(f"Function has no __call__! {func=}")
+
+    sig: _inspect.Signature = _inspect.signature(func)
+    if (num_params := len(sig.parameters)) != 1:
+        raise TypeError(f"Only 1 Positional Param allowed! {num_params=}")
+
+    _P = _inspect.Parameter  # noqa:N806
+    param: _P = next(iter(sig.parameters.values()))
+    if param.kind not in (_P.POSITIONAL_ONLY, _P.POSITIONAL_OR_KEYWORD):
+        raise TypeError(f"Only 1 Positional Param allowed! {param.kind=}")
+
+    return True
