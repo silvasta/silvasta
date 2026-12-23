@@ -1,0 +1,1292 @@
+error[missing-module-member]: Module `sstcore.port.structures` has no member `CacheGate`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/examples/_dataclass.py:13:58
+   |
+13 | from sstcore.port.structures import CachedDataclassMeta, CacheGate
+   |                                                          ^^^^^^^^^
+
+error[missing-module-member]: Module `sstcore.port.structures` has no member `Loader`
+ --> /home/silvan/PolyBox/Code/sstcore/latest/examples/_loader2.py:7:37
+  |
+7 | from sstcore.port.structures import Loader
+  |                                     ^^^^^^
+
+warning[unused-ignore-comment]: Unused blanket `ty: ignore` directive
+  --> /home/silvan/PolyBox/Code/sstcore/latest/examples/_loader2.py:52:72
+   |
+52 |         ("explicit beats both", IntLoader(load_str, default="nope")),  # ty:ignore FIX:
+   |                                                                        ^^^^^^^^^^^^^^^^
+help: Remove the unused suppression comment
+   |
+51 |         ("func beats default", Loader(load_str, default=5)),
+   -         ("explicit beats both", IntLoader(load_str, default="nope")),  # ty:ignore FIX:
+52 +         ("explicit beats both", IntLoader(load_str, default="nope")),
+53 |         ("loaded", ready),
+   |
+
+error[invalid-argument-type]: Argument to bound method `SigSpec.allows` is incorrect
+   --> /home/silvan/PolyBox/Code/sstcore/latest/examples/_sigspecting.py:114:68
+    |
+114 |         f"  Allowed with POS_ONLY_RENAMED: {s_base.allows(s_valid, tolerance=LspViolation.POS_ONLY_RENAMED)}"
+    |                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected `MayNot[LspViolation]`, found `auto`
+info: Method defined here
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_sigspec.py:134:9
+    |
+134 |     def allows(
+    |         ^^^^^^
+135 |         self, other: SigSpec, tolerance: MayNot[LspViolation] = None
+    |                               -------------------------------------- Parameter declared here
+
+error[missing-attribute]: Object of type `Literal[Severity.badge]` has no attribute `bind_loader`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/examples/show_enum.py:24:2
+   |
+24 | @Severity.badge.bind_loader
+   |  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[invalid-explicit-return]: Return type does not match returned value
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_explain.py:23:12
+    |
+ 23 |       return ExplainedTuple.table(
+    |  ____________^
+ 24 | |         ExplainedTuple(
+ 25 | |             LspViolation.ZERO,
+ 26 | |             "No violation",
+ 27 | |             "Replacement signature is strictly LSP-compliant; not even positional-only parameter renaming is permitted.",
+ 28 | |         ),
+ 29 | |         #
+ 30 | |         #  LINE: -- Positional -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+ 31 | |         #
+ 32 | |         ExplainedTuple(
+ 33 | |             LspViolation.POS_ONLY_RENAMED,
+ 34 | |             "Positional-only parameter renamed",
+ 35 | |             "Callers cannot pass positional-only parameters by keyword, so runtime calls never break, though strict reflection or s…
+ 36 | |         ),
+ 37 | |         ExplainedTuple(
+ 38 | |             LspViolation.DROPPED_VAR_POS,
+ 39 | |             "Variadic positional absorption lost",
+ 40 | |             "Baseline promised infinite positional argument absorption via *args; replacement caps positional arity.",
+ 41 | |         ),
+ 42 | |         ExplainedTuple(
+ 43 | |             LspViolation.REDUCED_MAX_POS,
+ 44 | |             "Finite positional capacity reduced",
+ 45 | |             "Baseline accepted a larger finite number of positional arguments than replacement; fails when optional positional argu…
+ 46 | |         ),
+ 47 | |         ExplainedTuple(
+ 48 | |             LspViolation.INCREASED_MIN_POS,
+ 49 | |             "Minimum required positional arguments increased",
+ 50 | |             "Replacement demands more positional arguments than baseline's minimum (by removing a default or adding a required para…
+ 51 | |         ),
+ 52 | |         #
+ 53 | |         #  LINE: -- Keyword / Binding Vectors -- -- - -- -- - -- -- - -- --
+ 54 | |         #
+ 55 | |         ExplainedTuple(
+ 56 | |             LspViolation.DROPPED_VAR_KW,
+ 57 | |             "Keyword absorption lost",
+ 58 | |             "Baseline absorbed arbitrary keyword arguments; replacement rejects unknown keys with TypeError.",
+ 59 | |         ),
+ 60 | |         ExplainedTuple(
+ 61 | |             LspViolation.LOST_KW_ACCESS,
+ 62 | |             "Keyword access vector removed",
+ 63 | |             "Parameter still exists at the same position, but changed from positional-or-keyword to positional-only (/); callers pa…
+ 64 | |         ),
+ 65 | |         ExplainedTuple(
+ 66 | |             LspViolation.LOST_POS_ACCESS,
+ 67 | |             "Positional access vector removed",
+ 68 | |             "Parameter still exists with the same name, but changed from positional-or-keyword to keyword-only (*); callers passing…
+ 69 | |         ),
+ 70 | |         ExplainedTuple(
+ 71 | |             LspViolation.DROPPED_KW_NAME,
+ 72 | |             "Named keyword parameter removed",
+ 73 | |             "A specific keyword parameter accepted by baseline no longer exists and cannot be absorbed by **kwargs.",
+ 74 | |         ),
+ 75 | |         ExplainedTuple(
+ 76 | |             LspViolation.ADDED_REQUIRED_KW,
+ 77 | |             "Mandatory keyword parameter added",
+ 78 | |             "Replacement introduces a new keyword-only parameter without a default value; standard callers fail with TypeError.",
+ 79 | |         ),
+ 80 | |         ExplainedTuple(
+ 81 | |             LspViolation.POS_KW_COLLISION,
+ 82 | |             "Positional/keyword binding collision",
+ 83 | |             "Replacement places a positional-or-keyword parameter where a "
+ 84 | |             "valid baseline call can supply both that positional slot and "
+ 85 | |             "that keyword name, raising TypeError for multiple values.",
+ 86 | |         ),
+ 87 | |         #
+ 88 | |         #  LINE: -- Parameter Types (Contravariance) -- -- - -- -- - -- --
+ 89 | |         #
+ 90 | |         ExplainedTuple(
+ 91 | |             LspViolation.ADDED_PARAM_CONSTRAINT,
+ 92 | |             "Parameter type annotation added",
+ 93 | |             "Baseline accepted Any (untyped), while replacement declares an explicit type constraint; safe in plain Python, fails u…
+ 94 | |         ),
+ 95 | |         ExplainedTuple(
+ 96 | |             LspViolation.NARROWED_PARAM_TYPE,
+ 97 | |             "Parameter type narrowed (contravariance break)",
+ 98 | |             "Replacement accepts a strict subtype of baseline's input; fails whenever a valid supertype or union branch from baseli…
+ 99 | |         ),
+100 | |         ExplainedTuple(
+101 | |             LspViolation.DISJOINT_PARAM_TYPE,
+102 | |             "Incompatible parameter type",
+103 | |             "Replacement parameter type has zero overlap with baseline's parameter type; guaranteed failure for any valid baseline …
+104 | |         ),
+105 | |         #
+106 | |         #  LINE: -- Return Types (Covariance) -- -- - -- -- - -- -- - -- --
+107 | |         #
+108 | |         ExplainedTuple(
+109 | |             LspViolation.WIDENED_RETURN_SUPERSET,
+110 | |             "Return type widened to superset (covariance break)",
+111 | |             "Original return type remains included as a subtype or union member of the new return type; callers checking types dyna…
+112 | |         ),
+113 | |         ExplainedTuple(
+114 | |             LspViolation.OVERLAPPING_RETURN_UNION,
+115 | |             "Return type partially shifted",
+116 | |             "Intersection exists between baseline and replacement return types, but some baseline return types disappear while unex…
+117 | |         ),
+118 | |         ExplainedTuple(
+119 | |             LspViolation.DISJOINT_RETURN_TYPE,
+120 | |             "Incompatible return type",
+121 | |             "Replacement return type shares zero overlap with baseline's return type; safe only for sinks where the caller discards…
+122 | |         ),
+123 | |         #
+124 | |         #  LINE: -- Execution Semantics -- -- - -- -- - -- -- - -- -- - --
+125 | |         #
+126 | |         ExplainedTuple(
+127 | |             LspViolation.SYNC_ASYNC_MISMATCH,
+128 | |             "Sync/async calling convention mismatch",
+129 | |             "Switching between def and async def breaks the coroutine protocol: sync callers receive an unawaited coroutine, or asy…
+130 | |         ),
+131 | |         ExplainedTuple(
+132 | |             LspViolation.GENERATOR_MISMATCH,
+133 | |             "Generator/eager execution mismatch",
+134 | |             "Switching between a standard return and yield changes immediate execution into lazy iterator creation.",
+135 | |         ),
+136 | |         ExplainedTuple(
+137 | |             LspViolation.DESCRIPTOR_BINDING_SHIFT,
+138 | |             "Descriptor binding convention changed",
+139 | |             "Changing between bound method, @classmethod, and @staticmethod alters implicit receiver (self/cls) injection and shift…
+140 | |         ),
+141 | |         #
+142 | |         #  LINE: -- Presets -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+143 | |         #
+144 | |         ExplainedTuple(
+145 | |             LspViolation.HOOK_PLUGIN,
+146 | |             "Plugin/hook extension preset",
+147 | |             "Allows narrowing open *args/**kwargs extension points into concrete typed parameters while permitting positional-only …
+148 | |         ),
+149 | |         ExplainedTuple(
+150 | |             LspViolation.SINK_CALLBACK,
+151 | |             "Fire-and-forget sink callback preset",
+152 | |             "Ignores return type changes completely and allows dropping unused variadic or optional keyword arguments.",
+153 | |         ),
+154 | |         ExplainedTuple(
+155 | |             LspViolation.MORPHING_INCLUSIVE,
+156 | |             "Inclusive return-morphing preset",
+157 | |             "Allows widening the return type as long as the baseline return type remains a valid subtype or member of the new retur…
+158 | |         ),
+159 | |         ExplainedTuple(
+160 | |             LspViolation.MORPHING_ANY_RETURN,
+161 | |             "Unrestricted return-morphing preset",
+162 | |             "Allows replacing the return type with any type while preserving strict input call compatibility.",
+163 | |         ),
+164 | |     )
+    | |_____^ expected `dict[LspViolation, ExplainedTuple[LspViolation]]`, found `dict[Any, ExplainedTuple[Any] | ExplainedTuple[int | Any] | ExplainedTuple[auto | Any]]`
+    |
+   ::: /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_explain.py:16:32
+    |
+ 16 |   def explain_lsp_violation() -> dict[LspViolation, ExplainedTuple[LspViolation]]:
+    |                                  ------------------------------------------------ Expected `dict[LspViolation, ExplainedTuple[LspViolation]]` because of return type
+info: element `ExplainedTuple[int | Any]` of union `ExplainedTuple[Any] | ExplainedTuple[int | Any] | ExplainedTuple[auto | Any]` is not assignable to `ExplainedTuple[LspViolation]`
+info: └── element `int` of union `int | Any` is not assignable to `LspViolation`
+
+error[import-not-found]: Cannot resolve imported module `....port._presets`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:23:10
+   |
+23 | from ....port._presets import PresetMeta
+   |          ^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[invalid-explicit-return]: Return type does not match returned value
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:173:16
+    |
+173 |         return LspViolation.ZERO
+    |                ^^^^^^^^^^^^^^^^^ expected `LspViolation`, found `int`
+    |
+   ::: /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:169:54
+    |
+169 | def check_param_variance(base_t: Any, new_t: Any) -> LspViolation:
+    |                                                      ------------ Expected `LspViolation` because of return type
+
+error[invalid-explicit-return]: Return type does not match returned value
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:176:16
+    |
+176 |         return LspViolation.ADDED_PARAM_CONSTRAINT
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `LspViolation`, found `auto`
+    |
+   ::: /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:169:54
+    |
+169 | def check_param_variance(base_t: Any, new_t: Any) -> LspViolation:
+    |                                                      ------------ Expected `LspViolation` because of return type
+
+error[invalid-explicit-return]: Return type does not match returned value
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:179:16
+    |
+179 |         return LspViolation.ZERO
+    |                ^^^^^^^^^^^^^^^^^ expected `LspViolation`, found `int`
+    |
+   ::: /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:169:54
+    |
+169 | def check_param_variance(base_t: Any, new_t: Any) -> LspViolation:
+    |                                                      ------------ Expected `LspViolation` because of return type
+
+error[invalid-explicit-return]: Return type does not match returned value
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:182:16
+    |
+182 |         return LspViolation.NARROWED_PARAM_TYPE
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `LspViolation`, found `auto`
+    |
+   ::: /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:169:54
+    |
+169 | def check_param_variance(base_t: Any, new_t: Any) -> LspViolation:
+    |                                                      ------------ Expected `LspViolation` because of return type
+
+error[invalid-explicit-return]: Return type does not match returned value
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:184:12
+    |
+184 |     return LspViolation.DISJOINT_PARAM_TYPE
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `LspViolation`, found `auto`
+    |
+   ::: /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:169:54
+    |
+169 | def check_param_variance(base_t: Any, new_t: Any) -> LspViolation:
+    |                                                      ------------ Expected `LspViolation` because of return type
+
+error[invalid-explicit-return]: Return type does not match returned value
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:191:16
+    |
+191 |         return LspViolation.ZERO
+    |                ^^^^^^^^^^^^^^^^^ expected `LspViolation`, found `int`
+    |
+   ::: /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:187:55
+    |
+187 | def check_return_variance(base_r: Any, new_r: Any) -> LspViolation:
+    |                                                       ------------ Expected `LspViolation` because of return type
+
+error[invalid-explicit-return]: Return type does not match returned value
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:194:16
+    |
+194 |         return LspViolation.WIDENED_RETURN_SUPERSET
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `LspViolation`, found `auto`
+    |
+   ::: /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:187:55
+    |
+187 | def check_return_variance(base_r: Any, new_r: Any) -> LspViolation:
+    |                                                       ------------ Expected `LspViolation` because of return type
+
+error[invalid-explicit-return]: Return type does not match returned value
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:197:16
+    |
+197 |         return LspViolation.ZERO
+    |                ^^^^^^^^^^^^^^^^^ expected `LspViolation`, found `int`
+    |
+   ::: /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:187:55
+    |
+187 | def check_return_variance(base_r: Any, new_r: Any) -> LspViolation:
+    |                                                       ------------ Expected `LspViolation` because of return type
+
+error[invalid-explicit-return]: Return type does not match returned value
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:200:16
+    |
+200 |         return LspViolation.WIDENED_RETURN_SUPERSET
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `LspViolation`, found `auto`
+    |
+   ::: /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:187:55
+    |
+187 | def check_return_variance(base_r: Any, new_r: Any) -> LspViolation:
+    |                                                       ------------ Expected `LspViolation` because of return type
+
+error[invalid-explicit-return]: Return type does not match returned value
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:203:16
+    |
+203 |         return LspViolation.OVERLAPPING_RETURN_UNION
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `LspViolation`, found `auto`
+    |
+   ::: /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:187:55
+    |
+187 | def check_return_variance(base_r: Any, new_r: Any) -> LspViolation:
+    |                                                       ------------ Expected `LspViolation` because of return type
+
+error[invalid-explicit-return]: Return type does not match returned value
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:205:12
+    |
+205 |     return LspViolation.DISJOINT_RETURN_TYPE
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `LspViolation`, found `auto`
+    |
+   ::: /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:187:55
+    |
+187 | def check_return_variance(base_r: Any, new_r: Any) -> LspViolation:
+    |                                                       ------------ Expected `LspViolation` because of return type
+
+error[invalid-assignment]: Object of type `int` is not assignable to `LspViolation`
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:259:27
+    |
+259 |     found: LspViolation = LspViolation.ZERO
+    |            ------------   ^^^^^^^^^^^^^^^^^ Incompatible value of type `int`
+    |            |
+    |            Declared type
+
+error[invalid-assignment]: Object of type `dict[auto, (base: SigSpecting, new: SigSpecting) -> bool]` is not assignable to `Mapping[LspViolation, Predicate]`
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:289:52
+    |
+289 |       PREDICATES: Mapping[LspViolation, Predicate] = {
+    |  _________________--------------------------------___^
+    | |                 |
+    | |                 Declared type
+290 | |         # Execution Semantics
+291 | |         LspViolation.SYNC_ASYNC_MISMATCH: _sync_async_mismatch,
+292 | |         LspViolation.GENERATOR_MISMATCH: _generator_mismatch,
+293 | |         LspViolation.DESCRIPTOR_BINDING_SHIFT: _descriptor_binding_shift,
+294 | |         # Positional
+295 | |         LspViolation.POS_ONLY_RENAMED: _pos_only_renamed,
+296 | |         LspViolation.DROPPED_VAR_POS: _dropped_var_pos,
+297 | |         LspViolation.REDUCED_MAX_POS: _reduced_max_pos,
+298 | |         LspViolation.INCREASED_MIN_POS: _increased_min_pos,
+299 | |         # Keyword / Binding Vectors
+300 | |         LspViolation.DROPPED_VAR_KW: _dropped_var_kw,
+301 | |         LspViolation.LOST_KW_ACCESS: _lost_kw_access,
+302 | |         LspViolation.LOST_POS_ACCESS: _lost_pos_access,
+303 | |         LspViolation.DROPPED_KW_NAME: _dropped_kw_name,
+304 | |         LspViolation.ADDED_REQUIRED_KW: _added_required_kw,
+305 | |         LspViolation.POS_KW_COLLISION: _pos_kw_collision,
+306 | |     }
+    | |_____^ Incompatible value of type `dict[auto, (base: SigSpecting, new: SigSpecting) -> bool]`
+
+error[invalid-assignment]: Object of type `dict[auto, (base: SigSpecting, new: SigSpecting) -> LspViolation]` is not assignable to `Mapping[LspViolation, Evaluator]`
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:308:52
+    |
+308 |       EVALUATORS: Mapping[LspViolation, Evaluator] = {
+    |  _________________--------------------------------___^
+    | |                 |
+    | |                 Declared type
+309 | |         _PARAM_MASK: _eval_param_variance,
+310 | |         _RETURN_MASK: _eval_return_variance,
+311 | |     }
+    | |_____^ Incompatible value of type `dict[auto, (base: SigSpecting, new: SigSpecting) -> LspViolation]`
+
+error[invalid-parameter-default]: Default value of type `int` is not assignable to annotated parameter type `LspViolation`
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:318:5
+    |
+318 |     ignore: LspViolation = LspViolation.ZERO,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[invalid-assignment]: Object of type `int` is not assignable to `LspViolation`
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:322:27
+    |
+322 |     found: LspViolation = LspViolation.ZERO
+    |            ------------   ^^^^^^^^^^^^^^^^^ Incompatible value of type `int`
+    |            |
+    |            Declared type
+
+error[invalid-parameter-default]: Default value of type `int` is not assignable to annotated parameter type `LspViolation`
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_rules.py:338:5
+    |
+338 |     tolerance: LspViolation = LspViolation.ZERO,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `....port.primitives._tupled`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_sigspec.py:30:10
+   |
+30 | from ....port.primitives._tupled import _SigVar
+   |          ^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[invalid-assignment]: Object of type `int` is not assignable to `LspViolation`
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_sigspec.py:130:31
+    |
+130 |     tolerance: LspViolation = LspViolation.ZERO
+    |                ------------   ^^^^^^^^^^^^^^^^^ Incompatible value of type `int`
+    |                |
+    |                Declared type
+
+error[invalid-parameter-default]: Default value of type `int` is not assignable to annotated parameter type `LspViolation`
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_sigspec.py:141:34
+    |
+141 |         self, other: SigSpec, *, ignore: LspViolation = LspViolation.ZERO
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument is incorrect
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/call/lsp/_sigspec.py:322:13
+    |
+322 |             tolerance=tkw.get("tolerance", LspViolation.ZERO),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected `LspViolation`, found `LspViolation | int`
+info: element `int` of union `LspViolation | int` is not assignable to `LspViolation`
+
+error[missing-module-member]: Module `sstcore.port.structures` has no member `TypedKwargs`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/field/_decorate.py:21:32
+   |
+21 | from ...port.structures import TypedKwargs
+   |                                ^^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `...port.structures._gate`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/field/_gate.py:17:9
+   |
+17 | from ...port.structures._gate import MapGate
+   |         ^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[incompatible-attribute-override]: Invalid override of attribute `__call__`
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/field/_raise.py:110:5
+    |
+110 |     __call__: FieldRaiseCall
+    |     ^^^^^^^^ Type `FieldRaiseCall` is not assignable to inherited type `(*args: Any, expected: Mapping[Unknown, Unknown] = ..., received: Mapping[Unknown, Unknown] = ..., text: str = ..., **kwargs: object) -> SstError`
+
+error[missing-module-member]: Module `sstcore.port.structures` has no member `TypedKwargs`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/field/_strategy.py:25:32
+   |
+25 | from ...port.structures import TypedKwargs
+   |                                ^^^^^^^^^^^
+
+error[invalid-assignment]: Object of type `LspViolation | int` is not assignable to `LspViolation`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/field/_strategy.py:75:40
+   |
+75 |         self.tolerance: LspViolation = tkw.pop("tolerance", LspViolation.ZERO)
+   |                         ------------   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Incompatible value of type `LspViolation | int`
+   |                         |
+   |                         Declared type
+
+error[invalid-explicit-return]: Return type does not match returned value
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/field/_strategy.py:264:20
+    |
+261 |     def violation(self) -> LspViolation:
+    |                            ------------ Expected `LspViolation` because of return type
+262 |         """LSP violation flags of the active callable relative to the field baseline."""
+263 |         if self.field.signature is None:
+264 |             return LspViolation.ZERO
+    |                    ^^^^^^^^^^^^^^^^^ expected `LspViolation`, found `int`
+
+error[missing-module-member]: Module `sstcore.port.raising` has no member `RaiserField`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/field/_temp_raising.py:32:34
+   |
+32 | from sstcore.port.raising import RaiserField, RaiserMeta, SstError, SstPortError
+   |                                  ^^^^^^^^^^^
+
+error[missing-module-member]: Module `sstcore.port.raising` has no member `RaiserMeta`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/field/_temp_raising.py:32:47
+   |
+32 | from sstcore.port.raising import RaiserField, RaiserMeta, SstError, SstPortError
+   |                                               ^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `...port.primitives._tupled`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/reflect/_check.py:40:9
+   |
+40 | from ...port.primitives._tupled import (
+   |         ^^^^^^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[missing-module-member]: Module `sstcore.port.structures` has no member `is_typed_dict`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/reflect/_check.py:46:32
+   |
+46 | from ...port.structures import is_typed_dict
+   |                                ^^^^^^^^^^^^^
+
+error[missing-module-member]: Module `sstcore.port.structures` has no member `TypedKwargs`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/reflect/_sig.py:36:32
+   |
+36 | from ...port.structures import TypedKwargs as _TypedKwargs
+   |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[missing-module-member]: Module `sstcore.port.structures` has no member `is_typed_dict`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/reflect/_typehint.py:20:32
+   |
+20 | from ...port.structures import is_typed_dict
+   |                                ^^^^^^^^^^^^^
+
+error[missing-module-member]: Module `sstcore.port.structures` has no member `MapGate`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/console/cli/_fire/_fire.py:34:33
+   |
+34 | from ....port.structures import MapGate
+   |                                 ^^^^^^^
+
+error[missing-module-member]: Module `sstcore.port.primitives` has no member `_format`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/data/cache/_scanner.py:18:44
+   |
+18 | from ...port.primitives import FormatSpec, _format
+   |                                            ^^^^^^^
+
+error[missing-attribute]: Object of type `Self@__log__` has no attribute `params`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/error/_base.py:32:30
+   |
+32 |             metrics={"args": self.params.args, "kwargs": self.params.kwargs},
+   |                              ^^^^^^^^^^^
+
+error[missing-attribute]: Object of type `Self@__log__` has no attribute `params`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/error/_base.py:32:58
+   |
+32 |             metrics={"args": self.params.args, "kwargs": self.params.kwargs},
+   |                                                          ^^^^^^^^^^^
+
+error[missing-attribute]: Object of type `Self@__cli__` has no attribute `params`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/error/_base.py:46:36
+   |
+46 |             f"{c.c('args')}    {f'{self.params.args:b}' or 'nothing attached'}",
+   |                                    ^^^^^^^^^^^
+
+error[missing-attribute]: Object of type `Self@__cli__` has no attribute `params`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/error/_base.py:48:36
+   |
+48 |             f"{c.c('kwargs')}  {f'{self.params.kwargs:b}' or 'nothing attached'}",
+   |                                    ^^^^^^^^^^^
+
+error[invalid-argument-type]: Argument to `StrategyField.__init__` is incorrect
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/forge/func/_tor.py:70:39
+   |
+70 |     @StrategyField(bind_to_self=True, tolerance=LspViolation.SPECIALIZED)
+   |                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected `LspViolation`, found `auto`
+info: Matching overload defined here
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/field/_strategy.py:64:9
+   |
+64 |       def __init__(
+   |  _________^^^^^^^^-
+65 | |         self, func: None = None, /, **tkw: _U[_FI.Strategy]
+66 | |     ) -> None: ...
+   | |_____- Parameter declared here
+info: Non-matching overloads for bound method `__init__`:
+info:   (self, func: SelfBound[In@StrategyField, Out@StrategyField], /, *, bind_to_self: Literal[True] = True, abstract: bool = ..., default: Any = ..., frozen: bool = ..., store: StoreSpec = ..., tolerance: LspViolation = ...) -> None
+info:   (self, func: (**In@StrategyField) -> Out@StrategyField, /, *, bind_to_self: Literal[False], abstract: bool = ..., default: Any = ..., frozen: bool = ..., store: StoreSpec = ..., tolerance: LspViolation = ...) -> None
+
+error[missing-module-member]: Module `sstcore.port.structures` has no member `TypedKwargs`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/forge/labor/_filter.py:27:5
+   |
+27 |     TypedKwargs,
+   |     ^^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `._presets`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/annotate.py:26:7
+   |
+26 | from ._presets import PresetMeta
+   |       ^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[invalid-parameter-default]: Default value of type `int` is not assignable to annotated parameter type `LspViolation`
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/inspecting.py:238:32
+    |
+238 |         self, other: _Self, *, ignore: LspViolation = LspViolation.ZERO
+    |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `.._presets`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/link/_control.py:20:8
+   |
+20 | from .._presets import LinkPresets as _LP  # noqa:N814
+   |        ^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `..primitives._params`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/link/_define.py:46:8
+   |
+46 | from ..primitives._params import Args
+   |        ^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[missing-module-member]: Module `sstcore.port.raising` has no member `RaiserMeta`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/link/_define.py:48:23
+   |
+48 | from ..raising import RaiserMeta, SstPortError
+   |                       ^^^^^^^^^^
+
+error[unresolved-reference]: Name `PresetMeta` used when not defined
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/link/_define.py:220:29
+    |
+220 | class LinkPresets(metaclass=PresetMeta):  # MOVE: back to link
+    |                             ^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `.._presets`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/link/_func.py:21:8
+   |
+21 | from .._presets import LinkPresets as _LP  # noqa:N814
+   |        ^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `..structures._walker`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/link/_func.py:23:8
+   |
+23 | from ..structures._walker import FrameWalker
+   |        ^^^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `.._presets`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/link/_operate.py:33:8
+   |
+33 | from .._presets import LinkPresets as _LPs
+   |        ^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `..empty`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/flow/_loader.py:25:8
+   |
+25 | from ..empty import VOID, MayBe, MayNot
+   |        ^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[missing-module-member]: Module `sstcore.port.primitives.flow._zero` has no member `LoaderView`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/flow/_loader.py:27:20
+   |
+27 | from ._zero import LoaderView
+   |                    ^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `.._types`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/flow/_tkw.py:25:8
+   |
+25 | from .._types import Types as _T  # noqa:N814
+   |        ^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `..empty`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/flow/_tkw.py:26:8
+   |
+26 | from ..empty import VOID, MayNot
+   |        ^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `..primitives`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/flow/_tkw.py:27:8
+   |
+27 | from ..primitives import Kwargs, TupleBase, UnitField, fmt, frozendict
+   |        ^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `._dataclass`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/flow/_tkw.py:28:7
+   |
+28 | from ._dataclass import CachedDataclassMeta, computed_dataclass_field
+   |       ^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+warning[unused-ignore-comment]: Unused blanket `ty: ignore` directive
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/flow/_tkw.py:194:21
+    |
+194 |         return tkw  # ty:ignore
+    |                     ^^^^^^^^^^^
+help: Remove the unused suppression comment
+    |
+193 |             # CHECK: remove too much keys here?
+    -         return tkw  # ty:ignore
+194 +         return tkw
+195 |
+    |
+
+error[import-not-found]: Cannot resolve imported module `..empty`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/flow/_typearg.py:27:8
+   |
+27 | from ..empty import VOID
+   |        ^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `.._types`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/flow/_walker.py:37:8
+   |
+37 | from .._types import (
+   |        ^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `.._zero`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/flow/_walker.py:40:8
+   |
+40 | from .._zero import portlink1
+   |        ^^^^^
+help: The module can be resolved if the number of leading dots is reduced
+help: Did you mean `._zero`?
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `..empty`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/flow/_walker.py:41:8
+   |
+41 | from ..empty import MayNot
+   |        ^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `.._types`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/flow/_zero.py:13:8
+   |
+13 | from .._types import Types as _T  # noqa:N814
+   |        ^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[missing-module-member]: Module `sstcore.port.primitives.format` has no member `named_value`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/tupled/_base.py:42:35
+   |
+42 | from ..format import FormatMixin, named_value
+   |                                   ^^^^^^^^^^^
+
+error[missing-module-member]: Module `sstcore.port.primitives.format` has no member `explain_body`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/tupled/_explained.py:15:60
+   |
+15 | from ..format import EXPLAIN_GATE, FormatGate, FormatSpec, explain_body
+   |                                                            ^^^^^^^^^^^^
+
+error[missing-module-member]: Module `sstcore.port.primitives` has no member `_zero`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/tupled/_params.py:25:16
+   |
+25 | from .. import _zero as _z
+   |                ^^^^^^^^^^^
+
+error[missing-module-member]: Module `sstcore.port.primitives.format` has no member `is_notext_iter`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/tupled/_params.py:28:22
+   |
+28 | from ..format import is_notext_iter, uniqued
+   |                      ^^^^^^^^^^^^^^
+
+error[missing-module-member]: Module `sstcore.port.primitives.format` has no member `uniqued`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/tupled/_params.py:28:38
+   |
+28 | from ..format import is_notext_iter, uniqued
+   |                                      ^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `.structures._enum`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/solid.py:42:7
+   |
+42 | from .structures._enum import (
+   |       ^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[missing-module-member]: Module `sstcore.port.structures` has no member `_gate`
+ --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/__init__.py:7:27
+  |
+7 | from . import _dataclass, _gate, _loader, _tkw
+  |                           ^^^^^
+
+error[missing-module-member]: Module `sstcore.port.structures` has no member `_loader`
+ --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/__init__.py:7:34
+  |
+7 | from . import _dataclass, _gate, _loader, _tkw
+  |                                  ^^^^^^^
+
+error[missing-module-member]: Module `sstcore.port.structures` has no member `_tkw`
+ --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/__init__.py:7:43
+  |
+7 | from . import _dataclass, _gate, _loader, _tkw
+  |                                           ^^^^
+
+error[import-not-found]: Cannot resolve imported module `._gate`
+ --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/__init__.py:9:7
+  |
+9 | from ._gate import *
+  |       ^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `._loader`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/__init__.py:10:7
+   |
+10 | from ._loader import *
+   |       ^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `._tkw`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/__init__.py:11:7
+   |
+11 | from ._tkw import *
+   |       ^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `.._presets`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/__init__.py:25:8
+   |
+25 | from .._presets import PresetMeta
+   |        ^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `._enum`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/__init__.py:26:7
+   |
+26 | from ._enum import EnumField, EnumFieldLoader, EnumFieldMap, EnumMemberMap
+   |       ^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `._gate`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/_dataclass.py:42:7
+   |
+42 | from ._gate import CacheGate
+   |       ^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `..empty`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/cached/_loader.py:25:8
+   |
+25 | from ..empty import VOID, MayBe, MayNot
+   |        ^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `._zero`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/cached/_loader.py:27:7
+   |
+27 | from ._zero import LoaderView
+   |       ^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `.._types`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/cached/_tkw.py:25:8
+   |
+25 | from .._types import Types as _T  # noqa:N814
+   |        ^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `..empty`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/cached/_tkw.py:26:8
+   |
+26 | from ..empty import VOID, MayNot
+   |        ^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `..primitives`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/cached/_tkw.py:27:8
+   |
+27 | from ..primitives import Kwargs, TupleBase, UnitField, fmt, frozendict
+   |        ^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `._dataclass`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/cached/_tkw.py:28:7
+   |
+28 | from ._dataclass import CachedDataclassMeta, computed_dataclass_field
+   |       ^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+warning[unused-ignore-comment]: Unused blanket `ty: ignore` directive
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/cached/_tkw.py:194:21
+    |
+194 |         return tkw  # ty:ignore
+    |                     ^^^^^^^^^^^
+help: Remove the unused suppression comment
+    |
+193 |             # CHECK: remove too much keys here?
+    -         return tkw  # ty:ignore
+194 +         return tkw
+195 |
+    |
+
+error[import-not-found]: Cannot resolve imported module `..empty`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/cached/_typearg.py:27:8
+   |
+27 | from ..empty import VOID
+   |        ^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `.._types`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/cached/_walker.py:37:8
+   |
+37 | from .._types import (
+   |        ^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `.._zero`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/cached/_walker.py:40:8
+   |
+40 | from .._zero import portlink1
+   |        ^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `..empty`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/cached/_walker.py:41:8
+   |
+41 | from ..empty import MayNot
+   |        ^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `..empty`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/enum/_enum.py:34:8
+   |
+34 | from ..empty import MayNot
+   |        ^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `..modulepath`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/enum/_enum.py:35:8
+   |
+35 | from ..modulepath import ModulePath
+   |        ^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `..primitives`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/enum/_enum.py:36:8
+   |
+36 | from ..primitives import FormatGate, Kwargs
+   |        ^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `..primitives._zero`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/enum/_enum.py:37:8
+   |
+37 | from ..primitives._zero import _rich_colorize as _c
+   |        ^^^^^^^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `..raising`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/enum/_enum.py:38:8
+   |
+38 | from ..raising import SstError
+   |        ^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `._gate`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/enum/_enum.py:39:7
+   |
+39 | from ._gate import GateRaiser, LazyMap, MapGate
+   |       ^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `._loader`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/enum/_enum.py:40:7
+   |
+40 | from ._loader import Loader, Loading
+   |       ^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[invalid-explicit-return]: Return type does not match returned value
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/enum/_enum.py:292:16
+    |
+291 |       def _make_slot[E: Enum](self, owner: type[E]) -> EnumMemberMap[E, T]:
+    |                                                        ------------------- Expected `EnumMemberMap[E@_make_slot, T@EnumField]` because of return type
+292 |           return EnumMemberMap(
+    |  ________________^
+293 | |             owner=owner,
+294 | |             name=self._name,
+295 | |             source=self._source.clone(),
+296 | |             fallback=self._fallback.clone(),
+297 | |             cache_fallback=self._cache_fallback,
+298 | |         )
+    | |_________^ expected `EnumMemberMap[E@_make_slot, T@EnumField]`, found `EnumMemberMap[E@EnumMemberMap | E@_make_slot, V@EnumMemberMap | T@EnumField]`
+info: element `E@EnumMemberMap` of union `E@EnumMemberMap | E@_make_slot` is not assignable to `E@_make_slot`
+
+warning[unused-ignore-comment]: Unused blanket `ty: ignore` directive
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/enum/_enum.py:377:54
+    |
+377 |                 return self.owner._member_map_[key]  # ty:ignore
+    |                                                      ^^^^^^^^^^^
+help: Remove the unused suppression comment
+    |
+376 |             try:
+    -                 return self.owner._member_map_[key]  # ty:ignore
+377 +                 return self.owner._member_map_[key]
+378 |             except KeyError as error:
+    |
+
+warning[unused-ignore-comment]: Unused blanket `ty: ignore` directive
+   --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/enum/_enum.py:397:66
+    |
+397 |         allowed: set[E] = set(self.owner._member_map_.values())  # ty:ignore
+    |                                                                  ^^^^^^^^^^^
+help: Remove the unused suppression comment
+    |
+396 |         self.hydrate()
+    -         allowed: set[E] = set(self.owner._member_map_.values())  # ty:ignore
+397 +         allowed: set[E] = set(self.owner._member_map_.values())
+398 |         actual: set[E] = set(self._data)
+    |
+
+error[missing-module-member]: Module `sstcore.port.structures` has no member `raising`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/map/_gate.py:27:16
+   |
+27 | from .. import raising as _error
+   |                ^^^^^^^^^^^^^^^^^
+
+error[import-not-found]: Cannot resolve imported module `.._types`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/map/_gate.py:28:8
+   |
+28 | from .._types import _Stringable
+   |        ^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `.._zero`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/map/_gate.py:29:8
+   |
+29 | from .._zero import is_nullary
+   |        ^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `..empty`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/map/_gate.py:30:8
+   |
+30 | from ..empty import VOID, MayBe, MayNot
+   |        ^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `..primitives`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/map/_gate.py:31:8
+   |
+31 | from ..primitives import Args, Kwargs, Var
+   |        ^^^^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[import-not-found]: Cannot resolve imported module `._loader`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/map/_gate.py:32:7
+   |
+32 | from ._loader import Loader, Loading
+   |       ^^^^^^^
+info: Searched in the following paths during module resolution:
+info:   1. /home/silvan/PolyBox/Code/sstcore/latest/src (first-party code)
+info:   2. /home/silvan/PolyBox/Code/sstcore/latest (first-party code)
+info:   3. vendored://stdlib (stdlib typeshed stubs vendored by ty)
+info:   4. /home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages (site-packages)
+info: make sure your Python environment is properly configured: https://docs.astral.sh/ty/modules/#python-environment
+
+error[invalid-argument-type]: Argument to `StrategyField.__init__` is incorrect
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/util/path/guard/_operate.py:91:39
+   |
+91 |     @StrategyField(bind_to_self=True, tolerance=LspViolation.ZERO)
+   |                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^ Expected `LspViolation`, found `int`
+info: Matching overload defined here
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/brick/field/_strategy.py:64:9
+   |
+64 |       def __init__(
+   |  _________^^^^^^^^-
+65 | |         self, func: None = None, /, **tkw: _U[_FI.Strategy]
+66 | |     ) -> None: ...
+   | |_____- Parameter declared here
+info: Non-matching overloads for bound method `__init__`:
+info:   (self, func: SelfBound[In@StrategyField, Out@StrategyField], /, *, bind_to_self: Literal[True] = True, abstract: bool = ..., default: Any = ..., frozen: bool = ..., store: StoreSpec = ..., tolerance: LspViolation = ...) -> None
+info:   (self, func: (**In@StrategyField) -> Out@StrategyField, /, *, bind_to_self: Literal[False], abstract: bool = ..., default: Any = ..., frozen: bool = ..., store: StoreSpec = ..., tolerance: LspViolation = ...) -> None
+
+error[invalid-type-form]: Variable of type `type[Unknown]` is not allowed in a type expression
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/util/path/guard/_pathguard.py:40:20
+   |
+40 |     SyncMode: type[SyncMode] = SyncMode
+   |                    ^^^^^^^^
+
+Found 113 diagnostics

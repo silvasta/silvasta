@@ -13,29 +13,64 @@ Format and Parse Names in both directions
                      DependencyLevel.sstcore.port.structures[0.1:1]
 """
 
-# TASK: Parametrization
-
 __all__: list[str] = [
     "NamePattern",
     "FormatNormalizer",
     "ExtractNormalizer",
     "BidirectionalName",
+    "MissingDispatchTypeError",
     "NameParser",
 ]
 
+# TASK: Parametrization
 
 import re
 import string
 from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
-from typing import Any, overload
+from typing import Any, ClassVar, overload
 
-from .. import naming
-from .._zero import portlink1
-from ._zero import NameView
+from ... import naming
+from ..._types import Types as _T  # noqa:N814
+from ..._zero import portlink1
+from ...raising import SstPortError
+from ._fmt import rich_colorize
 
-type _Keys = tuple[str, ...]
+type Keys = tuple[str, ...]  # IDEA: move reflect.clsname here!!
+
+
+class NameView:  # NOTE: only internally used, do Not place in __all__
+    pattern: str
+    keys: _T.Tuple[str]
+
+    _color: ClassVar[str] = "cyan"
+
+    @property
+    def color(self) -> str:
+        return self._color
+
+    @color.setter
+    def color(self, color: str, /) -> None:
+        type(self)._color = color
+
+    @property
+    def _short(self) -> str:
+        return f"{len(self.keys)}:"
+
+    def __str__(self):
+        return f"{type(self).__name__}[{self._short}]"
+
+    def __repr__(self):
+        _name = s[0:-1] if (s := f"{self}").endswith("]") else ""
+        _keys = ", ".join(self.keys)
+        return f"{_name} | '{self.pattern}' -> {{{_keys}}}]"
+
+    def __rich__(self):
+        """Final goal: all keys in pattern same color as extracted"""
+        _name = rich_colorize(type(self).__name__, self.color)
+        _keys = ", ".join(rich_colorize(k, self.color) for k in self.keys)
+        return f"{_name}[{self._short} | '{self.pattern}' -> {{{_keys}}}]"
 
 
 @portlink1(naming.NamingPattern)
@@ -44,10 +79,11 @@ class NamePattern(NameView):
         self.update(pattern)
 
     def update(self, pattern: str) -> None:
-        self._regex, self.keys = self._compile_pattern(pattern)
-        self.pattern = pattern
+        self._regex, self.keys = self.compile(pattern)
+        self.pattern: str = pattern
 
-    def _compile_pattern(self, pattern: str, /) -> tuple[re.Pattern, _Keys]:
+    @staticmethod
+    def compile(pattern: str, /) -> tuple[re.Pattern, Keys]:
 
         keys: list[str] = []
         regex_parts: list[str] = ["^"]
@@ -155,7 +191,7 @@ class BidirectionalName(NamePattern):
     def safe(self, target: Any, /) -> dict[str, str] | str | None:
         try:
             return self(target)
-        except ValueError, _DispatchTypeError:
+        except ValueError, MissingDispatchTypeError:
             return None
 
     @overload
@@ -168,14 +204,15 @@ class BidirectionalName(NamePattern):
                 return self.extract(target)
             case dict() | list() | tuple():
                 return self.render(target)
-        raise _DispatchTypeError(target)
+        raise MissingDispatchTypeError(target)
 
 
-class _DispatchTypeError(TypeError):
+class MissingDispatchTypeError[T](SstPortError, TypeError):
+    # TASK: use TypeVar[T] for better message!
     def __init__(self, target: Any, *args: Any, types: tuple[type, ...] = ()):
         self.target = target
         self.available_types: tuple[type, ...] = types
-        msg = f"No Dispatch available for {target}[{type(target).__name__}]"
+        msg = f"No Dispatch available for {target}[{type(target).__name__}]"  # use T
         super().__init__(msg, *(target, *args))
 
 
