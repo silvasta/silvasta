@@ -31,17 +31,19 @@ from collections.abc import Iterable, Iterator, Mapping
 from enum import Enum, EnumDict, EnumMeta, IntFlag
 from typing import Any, NamedTuple, Self
 
-from ..empty import MayNot
-from ..modulepath import ModulePath
-from ..primitives import FormatGate, Kwargs
-from ..primitives._zero import _rich_colorize as _c
-from ..raising import SstError
-from ._gate import GateRaiser, LazyMap, MapGate
-from ._loader import Loader, Loading
+from ...empty import MayNot
+from ...modulepath import ModulePath
+from ...primitives import FormatGate, Kwargs, Loader
+from ...primitives.flow import LoaderInputs as _LI  # noqa:N814
+from ...primitives.format import fmt
+from ...raising import SstError
+from ..map import GateRaiser, LazyMap, MapGate
 
 type EnumId[EnumT: Enum] = EnumT | str | int
 
 type EnumRelation[E: Enum] = tuple[type[E], E] | tuple[type[E]] | tuple[()]
+
+_c = fmt.rich_colorize
 
 
 class SstEnumMeta(EnumMeta):
@@ -261,9 +263,9 @@ class EnumField[T]:
         source: MayNot[
             Loader[[], Mapping[Any, T]] | EnumFieldLoader[Any, T]
         ] = None,
-        fallback: MayNot[Loading[[Any], T]] = None,
+        fallback: MayNot[_LI.Loading[[Any], T]] = None,
         cache_fallback: bool = False,
-        **tkw: _typing.Unpack[Loader.Input[T]],
+        **tkw: _typing.Unpack[_LI.Extras[T]],
     ) -> None:
         self._source: Loader[[], Mapping[Any, T]] = Loader.loading(source)
         self._fallback: Loader[[Any], T] = Loader.loading(fallback, **tkw)
@@ -316,9 +318,9 @@ class EnumField[T]:
         path: ModulePath,
         *,
         call_it: bool = True,
-        fallback: MayNot[Loading[[Any], T]] = None,
+        fallback: MayNot[_LI.Loading[[Any], T]] = None,
         cache_fallback: bool = False,
-        **tkw: _typing.Unpack[Loader.Input[T]],
+        **tkw: _typing.Unpack[_LI.Extras[T]],
     ) -> Self:
         """Create lazy field via deferred 'module.path:Attr' resolution."""
         return cls.lazy(
@@ -333,9 +335,9 @@ class EnumField[T]:
         cls,
         loader: Loader[[], Mapping[Any, T]] | EnumFieldLoader[Any, T],
         *,
-        fallback: MayNot[Loading[[Any], T]] = None,
+        fallback: MayNot[_LI.Loading[[Any], T]] = None,
         cache_fallback: bool = False,
-        **tkw: _typing.Unpack[Loader.Input[T]],
+        **tkw: _typing.Unpack[_LI.Extras],
     ) -> Self:
         """Create lazy field backed by a zero-arg bulk table loader."""
         return cls(
@@ -354,10 +356,10 @@ class EnumMemberMap[E: Enum, V](LazyMap[E, V]):
         owner: type[E],
         name: str = "",
         *,
-        source: MayNot[Loading[[], Mapping[Any, V]]] = None,
-        fallback: MayNot[Loading[[E], V]] = None,
+        source: MayNot[_LI.Loading[[], Mapping[Any, V]]] = None,
+        fallback: MayNot[_LI.Loading[[E], V]] = None,
         cache_fallback: bool = False,
-        **tkw: _typing.Unpack[Loader.Input[V]],
+        **tkw: _typing.Unpack[_LI.Extras],
     ) -> None:
         super().__init__(
             source=source,
