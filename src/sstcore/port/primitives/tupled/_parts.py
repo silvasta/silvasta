@@ -19,7 +19,7 @@ __all__: list[str] = [
 import builtins as _b
 import collections.abc as _cabc
 import typing as _typing
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from typing import Any, Literal, Self
 
 from ..._types import Types as _T  # noqa:N814
@@ -27,17 +27,12 @@ from ...empty import VOID, MayNot
 from .._field import EvalField, UnitField
 from .._frozen import frozendict
 from ..flow._iter import iter_slotnames
-from ..format._fmt import _TEXT_OR_MAP, uniqued
+from ..format import _fmt
 from . import _catalog as _cat
 from ._base import TupleBase
 
 type VarsView = _typing.Literal["live", "dict", "frozen"]
 type KeyFilter = _cabc.Set[str] | _cabc.Mapping[str, Any] | Kwargs[Any]
-
-
-def is_notext_seq(target: object, /) -> _typing.TypeGuard[Sequence]:
-    """True for non-text, non-mapping iterables (lists, tuples, sets, generators)."""
-    return isinstance(target, Sequence) and not isinstance(target, _TEXT_OR_MAP)
 
 
 class KeyFormatting(_typing.Protocol):
@@ -133,7 +128,7 @@ class Args[S: _cabc.Sequence = _T.Tuple](
         match other:
             case _ if isinstance(other, type(self)):
                 other_seq: _T.Seq = other.data
-            case _ if is_notext_seq(other):
+            case _ if _fmt.is_notext_seq(other):
                 other_seq: _T.Seq = tuple(other)
             case _:
                 return NotImplemented
@@ -142,7 +137,7 @@ class Args[S: _cabc.Sequence = _T.Tuple](
     def __radd__[Seq: _cabc.Sequence](self, other: Seq) -> Seq:
         return (
             _cat.merge_into_sequence(other, self.data)  # ty:ignore FIX:
-            if is_notext_seq(other)
+            if _fmt.is_notext_seq(other)
             else NotImplemented
         )
 
@@ -158,7 +153,7 @@ class Args[S: _cabc.Sequence = _T.Tuple](
                 if not isinstance(item, Var)
                 else item
             )
-            out[uniqued(name, out)] = val
+            out[_fmt.uniqued(name, out)] = val
         return Kwargs(**out)
 
     def feed[R](self, func: Callable[..., R], /) -> R:

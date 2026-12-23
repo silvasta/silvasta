@@ -7,16 +7,19 @@ Loader
 __all__: list[str] = [
     "Loader",
     "LoaderInputs",
+    "is_nullary",
 ]
 
 
 import typing as _t
 from collections.abc import Callable, Iterator
+from inspect import Parameter, signature
 from typing import Literal, Self
 from typing import Unpack as _U  # noqa: N814
 
 from typing_extensions import TypedDict
 
+from ..._types import Types as _T  # noqa:N814
 from ..._types import _LockedClsMeta
 from ...empty import VOID, MayBe, MayNot
 from ._typearg import TypeArg
@@ -167,3 +170,19 @@ class LoaderInputs(metaclass=_LockedClsMeta):
 
 
 _LI = LoaderInputs
+
+
+def is_nullary(func: MayNot[_T.Call], /) -> bool:
+    """Is this Function callable without any Input?"""
+    if func is None:
+        return False
+    try:
+        _params = signature(func).parameters.values()
+    except TypeError, ValueError:
+        return False
+    return not any(
+        param.kind
+        in (Parameter.POSITIONAL_ONLY, Parameter.POSITIONAL_OR_KEYWORD)
+        and param.default is Parameter.empty
+        for param in _params
+    )

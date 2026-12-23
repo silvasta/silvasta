@@ -16,6 +16,7 @@ __all__: list[str] = [
 import sys
 import typing as _typing
 from types import FrameType
+from typing import Any
 from typing import Unpack as _U  # noqa:N814
 
 from ..._types import Types as _T  # noqa:N814
@@ -56,12 +57,6 @@ class FrameWalker(Walker[tuple[FrameType, str]]):  # MOVE: ?
 
     def stream(self) -> _T.Yield[tuple[FrameType, str]]:
         """Iterate upwards in call stack and provide (frame, module_name)"""
-        # AI_TASK: explain how to get different variations of that
-        # - instead of 1 Walker 1 output, how to do it more efficient?
-        # - or just use FrameWalker as base, then FrameWalkerX(FrameWalker):...?
-        # - overwriting stream would still trigger warnings for changed output
-        # - if all the stuff above should kept, then the first FrameWalker should ignore stream()
-        # - what else could be done?
         frame: FrameType = sys._getframe(self._depth + self.OFF_SET)
         try:
             while frame is not None:
@@ -71,9 +66,40 @@ class FrameWalker(Walker[tuple[FrameType, str]]):  # MOVE: ?
             del frame
 
 
-# AI_TASK: like the same for this, the idea would be to get some iteration with different collection or rendering
-def iter_slotnames(target: object) -> _T.StrIter:  # NEXT: close to walker
-    seen: set[str] = set()  # TASK: Walker?
+class SlotWalker(Walker[tuple[type, str]]):
+    seen: Collector[str] = Collector[str]()
+
+    def __init__(self, target: object, *, include_unset: bool = False) -> None:
+        super().__init__()
+        self._target = target
+        self._include_unset = include_unset
+
+    def stream(self) -> _T.Yield[tuple[type, str]]:
+        seen: set[str] = set()
+        for cls in type(self._target).__mro__:
+            for slot in get_slots(cls):
+                if slot in ("__dict__", "__weakref__"):
+                    continue
+                if slot.startswith("__") and not slot.endswith("__"):
+                    slot = f"_{cls.__name__.lstrip('_')}{slot}"
+                if slot not in seen and (
+                    self._include_unset or hasattr(self._target, slot)
+                ):
+                    seen.add(slot)
+                    yield cls, slot
+
+    def names(self) -> _T.Yield[str]:
+        for _, name in self:
+            yield name
+
+    def items(self) -> _T.Yield[tuple[str, Any]]:
+        for _, name in self:
+            yield name, getattr(self._target, name)
+
+
+# TODO: replace in tupled._parts by SlotWalker setup
+def iter_slotnames(target: object) -> _T.StrIter:
+    seen: set[str] = set()
     for cls in type(target).__mro__:
         for slot in get_slots(cls):
             if slot in ("__dict__", "__weakref__"):

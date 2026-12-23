@@ -25,9 +25,10 @@ import copyreg
 import typing as _typing
 from collections.abc import Callable
 from functools import cache
-from typing import Any, Self, Unpack
+from typing import Any, Self
+from typing import Unpack as _U  # noqa:N814
 
-from ._types import Types as _T  # noqa:N814 # AI: ok to drop for SstError
+from ._types import Types as _T  # noqa:N814
 from .empty import MayNotCls
 
 
@@ -89,15 +90,15 @@ class SstError(Exception):
     @_typing.overload
     @classmethod
     def weave[BuiltinError: Exception](
-        cls, builtin: type[BuiltinError], **tkw: Unpack[_WeaveInput]
+        cls, builtin: type[BuiltinError], /, **tkw: _U[_WeaveInput]
     ) -> type[_WovenError[Self, BuiltinError]]: ...
     @_typing.overload
     @classmethod
-    def weave(cls, builtin: None, **tkw: Unpack[_WeaveInput]) -> type[Self]: ...
+    def weave(cls, builtin: None, /, **tkw: _U[_WeaveInput]) -> type[Self]: ...
 
     @classmethod
     def weave[BuiltinError: Exception](
-        cls, builtin: MayNotCls[BuiltinError] = None, **tkw: Unpack[_WeaveInput]
+        cls, builtin: MayNotCls[BuiltinError] = None, /, **tkw: _U[_WeaveInput]
     ) -> type[_MixedError[Self, BuiltinError]]:
         """Mix the Error with a builtin Exception (cached and picklable)"""
 
@@ -155,7 +156,7 @@ def _error_name(  # TODO: improve
     custom: type[SstError],
     root: MayNotCls[Exception] = None,
     /,
-    **tkw: Unpack[_ErrorNameInput],
+    **tkw: _U[_ErrorNameInput],
 ) -> str:
     """Create target Error Name out of 2 Exception Names"""
     _prefix, _middle = tkw.get("prefix", ""), tkw.get("middle", "")

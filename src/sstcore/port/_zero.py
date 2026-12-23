@@ -8,29 +8,26 @@ __all__: list[str] = [
     "is_dunder",
     "is_private",
     "is_definition",
-    "is_nullary",
-    "string_ok",
-    "is_dotted",
     "portlink1",
     "caller_package",
     "module_exists",
-    "modulename",
-    "qualname",
     "resolve_relative",
 ]
-
-# TODO: resolve
-
+import importlib as _importlib
 import importlib.util
 import inspect
+import inspect as _inspect
+import pkgutil as _pkgutil
 import sys
 from collections.abc import Callable
-from inspect import Parameter, signature
-from keyword import iskeyword
-from types import FrameType
-from typing import Any
+from types import FrameType, ModuleType
+from typing import Any, TypeIs
 
+from ._types import Types as _T  # noqa: N814
+from ._types import _Stringable
 from .empty import MayNot
+from .primitives.format import _fmt
+from .raising import SstPortError
 
 
 def is_private(attr: str, /) -> bool:
@@ -39,45 +36,6 @@ def is_private(attr: str, /) -> bool:
 
 def is_dunder(attr: str, /) -> bool:
     return len(attr) > 4 and attr.startswith("__") and attr.endswith("__")
-
-
-def is_definition(target: Any, /) -> bool:  # TODO: explain __doc__
-    return any(
-        (
-            inspect.isclass(target),
-            inspect.isfunction(target),
-            inspect.ismethod(target),
-            inspect.isbuiltin(target),
-        )
-    )
-
-
-def is_nullary(func: MayNot[Callable[..., Any]], /) -> bool:
-    """Is this Function callable without any Input?"""
-    if func is None:
-        return False
-    try:
-        _params = signature(func).parameters.values()
-    except TypeError, ValueError:
-        return False
-    return not any(
-        param.kind
-        in (Parameter.POSITIONAL_ONLY, Parameter.POSITIONAL_OR_KEYWORD)
-        and param.default is Parameter.empty
-        for param in _params
-    )
-
-
-def string_ok(part: str) -> bool:
-    """Is the String a valid Python Identifier but not a reserved Keyword?"""
-    return part.isidentifier() and not iskeyword(part)
-
-
-def is_dotted(target: str, /, *, allow_relative: bool = False) -> bool:
-    """Is the Target a legal dotted Python identifier Path?"""
-    if path := target.lstrip(".") if allow_relative else target:
-        return all(string_ok(part) for part in path.split("."))
-    return False
 
 
 def portlink1[C, P](_protocol: type[P], /) -> Callable[[type[C & P]], type[C]]:  # ty:ignore
@@ -91,10 +49,61 @@ def portlink1[C, P](_protocol: type[P], /) -> Callable[[type[C & P]], type[C]]: 
     return wrapper
 
 
-# AI_TASK: here it looks like the `FrameWalker` might be useful, at least if everything is prepared
-# - some features on the ModulePath that inspect, iterate and collect live frames sounds definitely powerful
-# - so far there are no limits what should belong on ModulePath and what not, come up with ideas
-def caller_package(
+#  LINE: -- modulpath helper -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+def is_definition(target: Any, /) -> bool:  # TODO: explain __doc__
+    return any(
+        (
+            inspect.isclass(target),
+            inspect.isfunction(target),
+            inspect.ismethod(target),
+            inspect.isbuiltin(target),
+        )
+    )
+
+
+def is_module(target: Any, /) -> TypeIs[ModuleType]:
+    return _inspect.ismodule(target)
+
+
+class ModulePathError(SstPortError): ...
+
+
+def missing_error(module_exists: bool) -> type[ModulePathError & ImportError]:  # ty:ignore
+    _prefix = "MissingQualname" if module_exists else "MissingModule"
+    return ModulePathError.weave(ImportError, prefix=_prefix)
+
+
+def normalize_anchor(cls, anchor) -> str:
+    match anchor:
+        case cls():
+            return anchor.module
+        case str():
+            return anchor
+        case _:
+            # raise TypeError(f"Need ModulePath or str, but: {anchor=}")
+            _error = ModulePathError.weave(TypeError, middle="Normalize")
+            raise _error(f"Received: {type(anchor)}::{anchor=}")
+
+
+def mod_qual_of_cls(target: object) -> tuple[str, str]:
+    _obj = target if is_definition(target) else type(target)
+    return _fmt.modulename(_obj), _fmt.qualname(_obj)
+
+
+def trim_to_next_public(modules: _T.StrSeq) -> _T.StrSeq:
+    parts: list[str] = list(modules)
+    while len(parts) > 1 and parts[-1].startswith("_"):
+        parts.pop()
+    return parts
+
+
+#  LINE: -- ModulePath Importing -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+# NEXT: this executed by FrameWalker?
+def caller_package(  # AI_QUESTION: hot to apply FrameWalker here?
     depth: int = 1, excludes: set | frozenset = frozenset((__name__,))
 ) -> str:
     """Walk stack frames past internal path modules to find caller's package"""
@@ -111,30 +120,32 @@ def caller_package(
     return (__package__ or __name__).partition(".")[0]
 
 
-# MOVE: format.fmt
-def modulename(target: Any, /, default: str = "builtins") -> str:
-    if isinstance(mod := getattr(target, "__module__", None), str) and mod:
-        return mod
-    return default
-
-
-# MOVE: format.fmt
-def qualname(target: Any, /, default: str = "") -> str:
-    for attr in ("__qualname__", "__name__"):
-        if isinstance(val := getattr(target, attr, None), str) and val:
-            if "<locals>." in val:
-                val: Any = val.rpartition("<locals>.")[2]
-            if is_dotted(val, allow_relative=False):
-                return val
-    return default
-
-
-def module_exists(module: str, /, package: str | None = None) -> bool:
+def module_exists(module: str, /, package: MayNot[str] = None) -> bool:
     """Check if the module spec exists without executing the leaf module"""
     try:
         return importlib.util.find_spec(module, package=package) is not None
     except ImportError, ValueError, TypeError:
         return False
+
+
+def get_module(module: str, /, **kwargs) -> ModuleType:
+    return _importlib.import_module(module, kwargs.get("package"))
+
+
+def get_module_by_name(module: _Stringable, /) -> ModuleType:
+    return _pkgutil.resolve_name(f"{module}")
+
+
+def extract_from_module(
+    module: str,
+    parts: _T.StrIter,
+    package: MayNot[str] = None,
+) -> Any:
+    module: ModuleType = _importlib.import_module(module, package)
+    extracted: Any = module
+    for next_part in parts:
+        extracted: Any = getattr(extracted, next_part)
+    return extracted
 
 
 def resolve_relative(
