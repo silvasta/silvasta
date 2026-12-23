@@ -20,16 +20,16 @@ from ._frozen import frozendict
 type HashIter = tuple | frozenset | frozendict
 
 
-def is_hashiter(target, /) -> TypeIs[HashIter]:
-    """Ensure and Annotate Target to be Hashable Iterable"""
-    return isinstance(target, HashIter.__value__)
-
-
 class _HashedTupleBase(NamedTuple):
     """Assign Attrs and Unlock __new__ for subclasses"""
 
     name: str
     value: Hashable
+
+
+def is_hashiter(target, /) -> TypeIs[HashIter]:
+    """Ensure and Annotate Target to be Hashable Iterable"""
+    return isinstance(target, HashIter.__value__)
 
 
 class HashedTuple(_HashedTupleBase):

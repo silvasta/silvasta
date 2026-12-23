@@ -1,7 +1,7 @@
 """
 ExplainedTuple
 
-                           DependencyLevel.sstcore.port.link[0.1:3]
+            DependencyLevel.sstcore.port.primitives.tupled[0.1.2:1]
 """
 
 __all__: list[str] = [
@@ -11,10 +11,9 @@ __all__: list[str] = [
 from collections.abc import Iterable, Mapping
 from typing import Any, ClassVar, Self
 
-from . import _format
-from ._field import UnitField
-from ._format import EXPLAIN_GATE, FormatGate, FormatSpec
-from ._tupled import TupleBase, _ExplainBase
+from .._field import UnitField
+from ..format import EXPLAIN_GATE, FormatGate, FormatSpec, format_explain_body
+from ._base import TupleBase, _ExplainBase
 
 
 class ExplainedTuple[T: Any = Any](_ExplainBase[T], TupleBase):
@@ -42,7 +41,7 @@ class ExplainedTuple[T: Any = Any](_ExplainBase[T], TupleBase):
         return Group(_header, _body)
 
     def format_body(self, spec: FormatSpec, /) -> str:
-        return _format.explain_body(self, spec)
+        return format_explain_body(self, spec)
 
     @classmethod
     def table(cls, *items: Self) -> dict[T, Self]:

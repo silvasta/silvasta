@@ -4,7 +4,7 @@ Most basic parts
 - Keep Attr Definition
 - Assign general methods and dunders
 
-                     DependencyLevel.sstcore.port.structures[0.1:2]
+            DependencyLevel.sstcore.port.primitives.tupled[0.1.2:0]
 """
 
 __all__: list[str] = [
@@ -32,14 +32,16 @@ from functools import cache
 from inspect import _ParameterKind
 from pathlib import Path
 from types import NotImplementedType, UnionType
-from typing import Any, NamedTuple, Protocol, Self, overload
+from typing import Any, NamedTuple, Self, overload
 
-from .. import empty as _empty
-from .._types import Types as _T  # noqa:N814
-from ..empty import VOID
-from . import _format
-from ._field import UnitField
-from ._hashed import HashedTuple
+from ... import empty as _empty
+from ..._types import Types as _T  # noqa:N814
+from ...empty import VOID
+from .._field import UnitField
+from .._hashed import HashedTuple
+from ..format import FormatMixin, format_named_value
+
+# NEXT: split split split split
 
 
 class _NamedValue[T: Any = Any](_typing.NamedTuple):
@@ -82,7 +84,7 @@ class NamedValue[T: Any = Any](_NamedValue[T]):
         return bool(self.value)
 
     def __format__(self, spec: str) -> str:
-        return _format.named_value(self, spec)
+        return format_named_value(self, spec)
 
     def __getitem__(self, key: str | int) -> T | str:  # ty: ignore
         """Hardcore Encode Default Behaviour plus Var()[name]=value access"""
@@ -159,7 +161,7 @@ def iter_tuplefields(target: NamedTuple, /) -> _cabc.Iterator[tuple[str, Any]]:
 #  LINE: -- TupleBase -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class TupleBase(_format.FormatMixin):
+class TupleBase(FormatMixin):
     """Inject Behaviour into NamedTuples"""
 
     __iter__: Any
@@ -310,7 +312,7 @@ def _named_tuple_from_json[T: TupleBase](_cls: type[T], raw: Any) -> list[T]:
     return [_from_json(_cls, item) for item in raw]
 
 
-class JsonTypeError(TypeError):
+class JsonTypeError(TypeError):  # TODO: integrate SstError
     def __init__(self, cls: type, fail: Any, /, expected: str = "object"):
         tup: str = cls.__name__
         other: str = type(fail).__name__
@@ -436,12 +438,11 @@ def get_named_value_item[T](self, key: str | int) -> T | str:
             raise TypeError(f"{self}: Unknown {type(key)}[{key=}]")
 
 
-class _FromMapping(Protocol):
-    def __init__(self, data: _T.Map, /) -> None: ...
-
-
-class _FromIterable(Protocol):
-    def __init__(self, data: _T.Seq, /) -> None: ...
+# REMOVE: if purpose not anymore discovered
+# class _FromMapping(Protocol):
+#     def __init__(self, data: _T.Map, /) -> None: ...
+# class _FromIterable(Protocol):
+#     def __init__(self, data: _T.Seq, /) -> None: ...
 
 
 @overload

@@ -1,7 +1,7 @@
 """
 Tuples assembled to Params
 
-                     DependencyLevel.sstcore.port.structures[0.1:3]
+            DependencyLevel.sstcore.port.primitives.tupled[0.1.2:1]
 """
 
 __all__: list[str] = [
@@ -17,18 +17,38 @@ __all__: list[str] = [
 import builtins as _b
 import collections.abc as _cabc
 import typing as _typing
-from collections.abc import Callable
-from typing import Any, Literal, Self, SupportsIndex, TypeIs, overload
+from collections.abc import Callable, Sequence
+from typing import (
+    Any,
+    Literal,
+    Self,
+    SupportsIndex,
+    TypeGuard,
+    TypeIs,
+    overload,
+)
 
-from .._types import Types as _T  # noqa:N814
-from ..empty import VOID, MayNot
-from . import _tupled as _tup
-from . import _zero as _z
-from ._field import EvalField, UnitField
-from ._frozen import frozendict
-from ._tupled import NamedValue, SingleTuple, _Variadics
+from ..._types import Types as _T  # noqa:N814
+from ...empty import VOID, MayNot
+from .._field import EvalField, UnitField
+from .._frozen import frozendict
+from ..flow._iter import iter_slotnames
+from ..format._fmt import _TEXT_OR_MAP, uniqued
+from ._base import (
+    NamedValue,
+    SingleTuple,
+    TupleBase,
+    _Variadics,
+    merge_into_mapping,
+    merge_into_sequence,
+)
 
 type VarsView = _typing.Literal["live", "dict", "frozen"]
+
+
+def is_notext_seq(target: object, /) -> TypeGuard[Sequence]:
+    """True for non-text, non-mapping iterables (lists, tuples, sets, generators)."""
+    return isinstance(target, Sequence) and not isinstance(target, _TEXT_OR_MAP)
 
 
 class KeyFormatting(_typing.Protocol):
@@ -62,7 +82,7 @@ class _Feedable:
         return self.feed(func) if callable(func) else NotImplemented
 
 
-class Var[T: Any = Any](NamedValue[T], _Feedable, _tup.TupleBase):
+class Var[T: Any = Any](NamedValue[T], _Feedable, TupleBase):
     """Variable with Name and Value"""
 
     sep = UnitField[str]("=")
@@ -104,14 +124,12 @@ class Var[T: Any = Any](NamedValue[T], _Feedable, _tup.TupleBase):
         return cls(name, getattr(target, name))
 
 
-class Args[S: _cabc.Sequence = _T.Tuple](
-    SingleTuple[S], _Feedable, _tup.TupleBase
-):
+class Args[S: _cabc.Sequence = _T.Tuple](SingleTuple[S], _Feedable, TupleBase):
     """Capture and Visualize Positional Parameter"""
 
-    sep = _tup.UnitField[str](", ")
-    icon = _tup.UnitField[str]("*")
-    keyformat = _tup.UnitField[KeyFormatting](lambda v: f"{v}")
+    sep = UnitField[str](", ")
+    icon = UnitField[str]("*")
+    keyformat = UnitField[KeyFormatting](lambda v: f"{v}")
 
     @_typing.overload
     def __new__(cls) -> Args: ...
@@ -149,16 +167,16 @@ class Args[S: _cabc.Sequence = _T.Tuple](
         match other:
             case _ if isinstance(other, type(self)):
                 other_seq: _T.Seq = other.data
-            case _ if _z.is_notext_iter(other):
-                other_seq: _T.Seq = other
+            case _ if is_notext_seq(other):
+                other_seq: _T.Seq = tuple(other)
             case _:
                 return NotImplemented
         return type(self)((*self.data, *other_seq))
 
     def __radd__[Seq: _cabc.Sequence](self, other: Seq) -> Seq:
         return (
-            _tup.merge_into_sequence(other, self.data)
-            if _z.is_notext_iter(other)
+            merge_into_sequence(other, self.data)  # ty:ignore FIX:
+            if is_notext_seq(other)
             else NotImplemented
         )
 
@@ -174,7 +192,7 @@ class Args[S: _cabc.Sequence = _T.Tuple](
                 if not isinstance(item, Var)
                 else item
             )
-            out[_z.uniqued(name, out)] = val
+            out[uniqued(name, out)] = val
         return Kwargs(**out)
 
     def feed[R](self, func: Callable[..., R], /) -> R:
@@ -198,18 +216,18 @@ class Args[S: _cabc.Sequence = _T.Tuple](
     def slots(cls, target: object, /) -> Self:
         """Build from __slots__ of Target"""
         return cls(
-            tuple(Var.gettr(target, slot) for slot in _z.iter_slotnames(target))
+            tuple(Var.gettr(target, slot) for slot in iter_slotnames(target))
         )
 
 
 type _KeyFilter = _cabc.Set[str] | _cabc.Mapping[str, Any] | Kwargs[Any]
 
 
-class Kwargs[M: _T.Map](SingleTuple[M], _Feedable, _tup.TupleBase):
+class Kwargs[M: _T.Map](SingleTuple[M], _Feedable, TupleBase):
     """Capture and Visualize Keyword Parameter"""
 
-    sep = _tup.UnitField[str](", ")
-    icon = _tup.UnitField[str]("**")
+    sep = UnitField[str](", ")
+    icon = UnitField[str]("**")
 
     @property
     def frozen(self):
@@ -269,7 +287,7 @@ class Kwargs[M: _T.Map](SingleTuple[M], _Feedable, _tup.TupleBase):
     def __or__(self, other: Self | _T.Map, /) -> Self:
         if (other_map := self._normalize(other)) is VOID:
             return NotImplemented
-        _merged = _tup.merge_into_mapping(self.data, other_map)
+        _merged = merge_into_mapping(self.data, other_map)
         if _merged is NotImplemented:
             _merged: _T.Map = {**self.data, **other_map}
         return type(self)(_merged)
@@ -284,7 +302,7 @@ class Kwargs[M: _T.Map](SingleTuple[M], _Feedable, _tup.TupleBase):
         if _typing.TYPE_CHECKING:
             other: Any = other
         return (
-            _tup.merge_into_mapping(other, self.data)
+            merge_into_mapping(other, self.data)
             if isinstance(other, _cabc.Mapping)
             else NotImplemented
         )
@@ -354,7 +372,7 @@ class Kwargs[M: _T.Map](SingleTuple[M], _Feedable, _tup.TupleBase):
         """Build from __slots__ of Target as a Mapping."""
         data: _T.StrDict = {
             name: val
-            for name in _z.iter_slotnames(target)
+            for name in iter_slotnames(target)
             if (val := getattr(target, name, VOID)) is not VOID
         }
         return cls(frozendict(data) if frozen else data)
@@ -365,12 +383,12 @@ _EMPTY_KWARGS: Kwargs = Kwargs()
 
 
 class Params[A: _cabc.Sequence[Any] = _T.Tuple, K: _T.Map = _T.StrDict](
-    _Variadics[Args[A], Kwargs[K]], _Feedable, _tup.TupleBase
+    _Variadics[Args[A], Kwargs[K]], _Feedable, TupleBase
 ):
     """Capture and Visualize 1 Signature"""
 
-    sep = _tup.UnitField[str](", ")
-    icon = _tup.UnitField[str]("***")
+    sep = UnitField[str](", ")
+    icon = UnitField[str]("***")
 
     @_typing.overload
     def __new__(cls, args: Self, /) -> Self: ...
@@ -413,13 +431,13 @@ class Params[A: _cabc.Sequence[Any] = _T.Tuple, K: _T.Map = _T.StrDict](
         return NotImplemented
 
     def __add__(self, other: Args[Any] | _cabc.Sequence[Any], /) -> Self:
-        if _z.is_notext_iter(other):
+        if is_notext_seq(other):
             return type(self)(self.args + other, self.kwargs)
         return NotImplemented
 
     def __radd__(self, other: Args[Any] | _cabc.Sequence[Any], /) -> Self:
         if isinstance(other, Args) or (
-            not isinstance(other, _tup.TupleBase) and _z.is_notext_iter(other)
+            not isinstance(other, TupleBase) and is_notext_seq(other)
         ):
             return type(self)(Args(other) + self.args, self.kwargs)
         return NotImplemented
