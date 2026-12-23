@@ -75,7 +75,7 @@ pythonpath = ["src"]
 include = [
   "src",
   "examples",
-  # "tests",    # toggle
+  "tests",    # toggle
 ]
 
 exclude = [ # Match Rules:

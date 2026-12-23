@@ -13,10 +13,11 @@ from typing import Any, ClassVar, Self
 
 from .._field import UnitField
 from ..format import EXPLAIN_GATE, FormatGate, FormatSpec, format_explain_body
-from ._base import TupleBase, _ExplainBase
+from ._base import TupleBase
+from ._catalog import ExplainedData
 
 
-class ExplainedTuple[T: Any = Any](_ExplainBase[T], TupleBase):
+class ExplainedTuple[T: Any = Any](ExplainedData[T], TupleBase):
     """Hold explanation data and formatting rules for an origin object or Enum/IntFlag."""
 
     format_gate: ClassVar[FormatGate] = EXPLAIN_GATE
@@ -29,10 +30,6 @@ class ExplainedTuple[T: Any = Any](_ExplainBase[T], TupleBase):
         return self.__format__("t" if brief or not self.detail else "vn")
 
     def __rich__(self) -> Any:
-        # if self.render is not None:
-        #     return self.render(self)
-
-        # def render(self) -> Any:
         from rich.console import Group
         from rich.panel import Panel
 

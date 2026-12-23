@@ -27,7 +27,7 @@ from ....port.inspecting import Binding, LspViolation, SigSpecting, SigVariable
 from ....port.inspecting import InspectParams as _IP  # noqa: N814
 from ....port.link import portlink
 from ....port.primitives import UnitField
-from ....port.primitives.tupled._base import _SigVar  # CHECK:
+from ....port.primitives.tupled import catalog
 from ... import reflect
 from . import _algebra, _rules
 
@@ -38,7 +38,7 @@ type _SigVars = tuple[SigVar, ...]
 
 
 @portlink(SigVariable)
-class SigVar(_SigVar):
+class SigVar(catalog.SigVarData):
     icon = UnitField[str]("λ")
     sep = UnitField[str](": ")
 
