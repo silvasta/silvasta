@@ -24,12 +24,20 @@ from enum import Enum, auto
 from typing import Any, ClassVar, Literal, Self, Unpack
 from typing import Unpack as _U  # noqa: N814
 
-from .. import raising as _error
-from .._types import _Stringable
-from .._zero import is_nullary
-from ..empty import VOID, MayBe, MayNot
-from ..primitives import Args, Kwargs, Var
-from ._loader import Loader, Loading
+from ..._types import _Stringable
+from ..._zero import is_nullary
+from ...empty import VOID, MayBe, MayNot
+from ...primitives import (
+    Args,
+    Kwargs,
+    Loader,
+    RaiserField,
+    RaiserMeta,
+    RaiserParams,
+    Var,
+)
+from ...primitives.flow import LoaderInputs as _LI  # noqa:N814
+from ...raising import SstPortError
 
 type LazyLoadMode = Literal["auto", "item", "table"]
 
@@ -162,21 +170,21 @@ class LazyMap[K: Hashable, V](MapGate[K, V]):
 
     def __init__(
         self,
-        loader: MayNot[Loading[..., Any]] = None,
+        loader: MayNot[_LI.Loading[..., Any]] = None,
         /,
         *,
-        source: MayNot[Loading[[], Mapping[Any, V]]] = None,
-        fallback: MayNot[Loading[[K], V]] = None,
+        source: MayNot[_LI.Loading[[], Mapping[Any, V]]] = None,
+        fallback: MayNot[_LI.Loading[[K], V]] = None,
         mode: LazyLoadMode = "auto",
         cache_fallback: bool = True,
         data: Mapping[K, V] | None = None,
-        **tkw: Unpack[Loader.Input[V]],
+        **tkw: Unpack[_LI.Extras[V]],
     ) -> None:
         super().__init__(data)
         if mode not in ("auto", "item", "table"):
             raise GateRaiser.load_mode(mode, self)
 
-        item_loader: MayNot[Loading[[K], V]] = fallback
+        item_loader: MayNot[_LI.Loading[[K], V]] = fallback
 
         if loader is not None:
             _raw_fn = loader._func if isinstance(loader, Loader) else loader
@@ -187,9 +195,9 @@ class LazyMap[K: Hashable, V](MapGate[K, V]):
                 and is_nullary(_raw_fn)
             )
             if is_table and source is None:
-                source: Loader.Func = loader
+                source: _LI.Func = loader
             elif item_loader is None:
-                item_loader: Loader.Func = loader
+                item_loader: _LI.Func = loader
 
         self.source: Loader[[], Mapping[Any, V]] = Loader.loading(source)
         self.fallback: Loader[[K], V] = Loader.loading(item_loader, **tkw)
@@ -244,7 +252,7 @@ class CacheGate[K: Hashable, V](MapGate[K, V]):
         self,
         owner: type[V] | None = None,
         max_size: int | None = None,
-        **tkw: _U[Loader.ClsInput],
+        **tkw: _U[_LI.Loaded],
     ):
         super().__init__()
         _raw_loader = tkw.pop("loader", None)
@@ -338,52 +346,52 @@ class _TestEnum(Enum):
     FAILING = auto()
 
 
-class GateRaiser(metaclass=_error.RaiserMeta):
+class GateRaiser(metaclass=RaiserMeta):
     """Explain Failures Meaningful"""
 
-    _erroror = _error.SstPortError
+    _erroror = SstPortError
 
-    enum_member = _error.RaiserField[[str, _Stringable]](
+    enum_member = RaiserField[[str, _Stringable]](
         KeyError,
         "{label}: Unknown Enum Member: {member!r}",
         test_input=("LABEL", _TestEnum.FAILING),
     )
-    enum_type = _error.RaiserField[[str, _Stringable, _Stringable]](
+    enum_type = RaiserField[[str, _Stringable, _Stringable]](
         TypeError,
         "{label}: Expected {owner} but received {incoming}",
         test_input=("LABEL", _TestEnum, Enum),
     )
-    enum_extra = _error.RaiserField[[str, _Stringable]](
+    enum_extra = RaiserField[[str, _Stringable]](
         KeyError,
         "{label}: Unexpected extra Enum Member(s): {extra}",
         test_input=("LABEL", "EXTRA_MEMBER"),
     )
-    enum_missing = _error.RaiserField[[str, _Stringable]](
+    enum_missing = RaiserField[[str, _Stringable]](
         KeyError,
         "{label}: Missing value(s) for Enum Member(s): {missing}",
         test_input=("LABEL", "MISSING_MEMBER"),
     )
-    key_miss = _error.RaiserField[[_Stringable, _Stringable]](
+    key_miss = RaiserField[[_Stringable, _Stringable]](
         KeyError,
         "Invalid {key!r} for {self}!",
         test_input=(423, Loader(default="data")),
     )
-    load_mode = _error.RaiserField[[_Stringable, _Stringable]](
+    load_mode = RaiserField[[_Stringable, _Stringable]](
         ValueError,
         "Unknown load mode {mode!r} for {self}!",
         test_input=("invalid_mode", "LazyMap[0]"),
     )
-    source_type = _error.RaiserField[[_Stringable, str]](
+    source_type = RaiserField[[_Stringable, str]](
         TypeError,
         "{self}: Bulk source must return a Mapping, got {actual_type}",
         test_input=("LazyMap[0]", "list"),
     )
 
-    @_error.RaiserField.deco(
+    @RaiserField.deco(
         TypeError,
         "Expected {data}, got {other} ({type})",
         test_input=(str, 22.5),
     )
     def deco1(expected: type, actual: Any, /):  # noqa:N805
         _args = Args.absorb(expected.__name__, actual, type(actual).__name__)
-        return _error.RaiserParams.create(text_args=_args)
+        return RaiserParams.create(text_args=_args)
