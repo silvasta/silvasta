@@ -25,6 +25,7 @@ from typing_extensions import TypedDict
 from ..._types import Types as _T  # noqa:N814
 from ...empty import VOID, MayNot
 from ...primitives import Kwargs, TupleBase, UnitField, addfmt, frozendict
+from ...primitives.tupled import catalog
 from ._meta import CachedDataclassMeta, computed_dataclass_field
 
 QUALIFIERS: tuple = (
@@ -53,14 +54,7 @@ def is_typed_dict(target: object, /) -> _t.TypeIs[TypingDict]:
     return _te.is_typeddict(target)
 
 
-class _TypedVar(_t.NamedTuple):  # MOVE: to TupleCentral?
-    name: str
-    annotation: Any = VOID
-    required: bool = True
-    readonly: bool = False
-
-
-class TypedVar(_TypedVar, TupleBase):
+class TypedVar(catalog.TypedVarData, TupleBase):
     """Represent one TypedDict Item"""
 
     icon = UnitField[str]("κ")
@@ -314,12 +308,3 @@ if __name__ == "__main__":
         )
         _ = tkw
         _test: TypedKwargs[_Test] = TypedKwargs(_Test)
-
-        TypedKwargs(_TypedVar)  # ty:ignore -
-        # reveal_type(_test)
-        # reveal_type(TypedKwargs.__call__)
-        #
-        # reveal_type(tkw["new"])
-        # y = _test.cast(tkw)
-        # reveal_type(y["param"])
-        # reveal_type(y["new"])
