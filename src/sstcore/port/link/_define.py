@@ -42,10 +42,8 @@ from typing import Any, Protocol
 from typing_extensions import TypedDict
 
 from ..empty import MayNot
-from ..primitives import LockedClsMeta
-from ..primitives._params import Args
-from ..primitives._set import CliChannel
-from ..raising import RaiserMeta, SstPortError
+from ..primitives import Args, CliChannel, LockedClsMeta, PresetMeta, RaiserMeta
+from ..raising import SstPortError
 from ._data import LinkRegistry, PortLinkCollect, SortedDocs
 from ._data import LinkTypes as _LT  # noqa:N814
 
@@ -215,6 +213,20 @@ class LinkInputs(metaclass=LockedClsMeta):
 
 class LinkRaiser(metaclass=RaiserMeta):
     """Fast V2 Raiser for port.link operations."""
+
+
+class LinkPresets(metaclass=PresetMeta):  # MOVE: back to link
+    DUNDERS: set[str] = {
+        "__doc__",
+        "__func__",
+        "__portlinks__",
+    }
+    REFLECT: set[str] = {"detect", "collect", "project", "redact"}
+    INIT: list[str] = ["__post_init__", "__init__"]
+
+    # RENAME: config flags
+    META_FLAGS = ("log", "report", "init", "rich", "printer", "merge")
+    LINK_FLAGS = ("link", "port.link")
 
 
 class LinkError(SstPortError):

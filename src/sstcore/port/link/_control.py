@@ -17,7 +17,6 @@ from functools import wraps
 from typing import Any, Self
 from typing import Unpack as _U  # noqa:N814
 
-from .._presets import LinkPresets as _LP  # noqa:N814
 from .._types import Types as _T  # noqa:N814
 from .._zero import portlink1 as _portlink1
 from ..empty import MayNot
@@ -26,6 +25,7 @@ from . import _define as _def
 from . import _func as _f
 from . import _render
 from ._define import LinkInputs as _LI  # noqa:N814
+from ._define import LinkPresets as _LP  # noqa:N814
 from ._define import PortEmit, PortPrinter
 
 FLAG_TOGGLE = (  # PARAM: use for channel selection

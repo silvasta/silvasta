@@ -18,12 +18,12 @@ from types import FrameType
 from typing import Any, Literal, overload
 from typing import Unpack as _U  # noqa:N814
 
-from .._presets import LinkPresets as _LP  # noqa:N814
 from .._types import Types as _T  # noqa:N814
-from ..structures._walker import FrameWalker
+from ..primitives.flow._iter import FrameWalker  # CHECK:
 from . import _render
 from ._define import LinkConfiguring, LinkSupport, PortEmit
 from ._define import LinkInputs as _LI  # noqa:N814
+from ._define import LinkPresets as _LP  # noqa:N814
 
 
 @overload

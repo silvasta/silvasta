@@ -30,7 +30,6 @@ from functools import cached_property, partial
 from inspect import cleandoc
 from typing import TYPE_CHECKING, Any, Generic, Literal, Protocol, Self
 
-from .._presets import LinkPresets as _LPs
 from ..empty import VOID, MayBe
 from ..primitives import DunderSet, Params
 from ..raising import SstPortError
@@ -38,6 +37,7 @@ from . import _data
 from . import _define as _def
 from ._data import Doc, PortDoc
 from ._data import LinkTypes as _LT  # noqa:N814
+from ._define import LinkPresets as _LP  # noqa:N814
 
 
 class EasyNote:
@@ -104,7 +104,7 @@ class Reflector[Core: Callable](EasyCatch):
     _registry: dict[str, type[Self]] = {}
 
     def __init__(self, tap: _def.LinkSupport):
-        if missing := _LPs.REFLECT - (registry := self._registry.keys()):
+        if missing := _LP.REFLECT - (registry := self._registry.keys()):
             raise RuntimeError(f"Missing Operators! [{missing}]({registry=})")
 
         self.tap: _def.LinkSupport = tap
