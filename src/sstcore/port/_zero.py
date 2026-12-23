@@ -19,7 +19,7 @@ __all__: list[str] = [
     "resolve_relative",
 ]
 
-# NEXT: move this into structures!
+# TODO: resolve
 
 import importlib.util
 import inspect
@@ -91,7 +91,10 @@ def portlink1[C, P](_protocol: type[P], /) -> Callable[[type[C & P]], type[C]]: 
     return wrapper
 
 
-def caller_package(  # TASK: compare with (Frame-)Walker
+# AI_TASK: here it looks like the `FrameWalker` might be useful, at least if everything is prepared
+# - some features on the ModulePath that inspect, iterate and collect live frames sounds definitely powerful
+# - so far there are no limits what should belong on ModulePath and what not, come up with ideas
+def caller_package(
     depth: int = 1, excludes: set | frozenset = frozenset((__name__,))
 ) -> str:
     """Walk stack frames past internal path modules to find caller's package"""
@@ -108,12 +111,14 @@ def caller_package(  # TASK: compare with (Frame-)Walker
     return (__package__ or __name__).partition(".")[0]
 
 
+# MOVE: format.fmt
 def modulename(target: Any, /, default: str = "builtins") -> str:
     if isinstance(mod := getattr(target, "__module__", None), str) and mod:
         return mod
     return default
 
 
+# MOVE: format.fmt
 def qualname(target: Any, /, default: str = "") -> str:
     for attr in ("__qualname__", "__name__"):
         if isinstance(val := getattr(target, attr, None), str) and val:
