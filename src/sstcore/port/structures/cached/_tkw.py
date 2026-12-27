@@ -185,7 +185,7 @@ class TypedKwargs[TD](metaclass=CachedTypedKwargsMeta):
             if self.closed and strict:
                 raise LookupError(f"{extra_keys=} for {self:v} and {tkw=}")
             # CHECK: remove too much keys here?
-        return tkw  # ty:ignore
+        return tkw  # ty:ignore NEXT: filter keys here!!!
 
     def split(
         self, data: _T.StrMap | Kwargs, /, strict: bool = True

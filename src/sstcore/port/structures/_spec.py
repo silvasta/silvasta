@@ -1,19 +1,5 @@
 """
-Define the Behaviour of DataClasses
-
-- ParamSpec: Root for Input Parsing
-
-- CachedDataclassMeta: Flyweight Cache
-
-    Warning: Limitations & Future Pipeline Pitfalls
-
-     1. Non-Deterministic Factories: Avoid random, UUID, or timestamp
-        factories. They execute during cache key generation and again on
-        instantiation, causing permanent misses and silent cache bloat.
-
-     2. Immutability (Shared State): Fetched instances are globally shared.
-        Mutating an instance post-creation corrupts the cached state for
-        all subsequent retrievals.
+ParamSpec: Root for Input Parsing
 
                      DependencyLevel.sstcore.port.structures[0.3:4]
 """
