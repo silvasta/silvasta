@@ -4,10 +4,7 @@ Install the Cached Mixing Setup for the SstError
 - SstError: root of all Errors
 - SstPortError: root of all Errors launched inside the port
 
-- Raiser: MetaClass with Fields to collect and distribute Error Definitions
-
-                                  DependencyLevel.sstcore.port[0:2]
-
+                                  DependencyLevel.sstcore.port[0:0]
 """
 
 __all__: list[str] = [
@@ -16,39 +13,22 @@ __all__: list[str] = [
     "is_ssterror",
     "is_ssterror_cls",
     "is_porterror",
+    "ErrorParams",
     #
     "SstPortError",
     "FailedHackError",
 ]
 
 import copyreg
+import functools as _functools
 import typing as _typing
-from collections.abc import Callable
-from functools import cache
+from collections.abc import Callable as _Callable
 from typing import Any, Self
 from typing import Unpack as _U  # noqa:N814
 
 from ._types import Types as _T  # noqa:N814
+from ._types import _LockedClsMeta
 from .empty import MayNotCls
-
-
-# TASK: ErrorTypes (as well for Raiser)
-class _ErrorNameInput(_typing.TypedDict, total=False):
-    prefix: str
-    middle: str
-
-
-class _WeaveInput(_ErrorNameInput, total=False):
-    module: str
-
-
-# TASK: ErrorTypes (as well for Raiser)
-type _ErrorWeaver[
-    SE: SstError,
-    BE: Exception,
-] = Callable[[MayNotCls[BE]], type[_MixedError[SE, BE]]]
-type _WovenError[SE: SstError, BE: Exception] = SE & BE  # ty:ignore
-type _MixedError[SE: SstError, BE: Exception] = SE | _WovenError[SE, BE]
 
 
 def is_ssterror_cls(target: object, /) -> _typing.TypeIs[type[SstError]]:
@@ -71,12 +51,10 @@ class SstError(Exception):
 
     def __init__(self, text: str = "", /, *args, **kwargs) -> None:
         """Text the final Message and Capture all Arg/Kwargs"""
-        self._text: str = text  # TODO: check str??
+        self._text: str = text
         self._args: tuple[Any, ...] = args
         self._kwargs: dict[str, Any] = kwargs
-        # CHECK: what if first arg is no text(str)?
-        # CHECK: why forward at all?
-        super().__init__(text, *args) if text else super().__init__(*args)
+        super().__init__(text) if text else super().__init__(*args)
 
     @property
     def name(self) -> str:
@@ -84,22 +62,22 @@ class SstError(Exception):
 
     __str__ = Exception.__str__  # avoid 'KeyError.__str__ brackets'
 
-    def __repr__(self) -> str:  # CHECK:
+    def __repr__(self) -> str:  # CHECK: output
         return f"{self.name}[({self._args}){{{self._kwargs}}}]"
 
     @_typing.overload
     @classmethod
     def weave[BuiltinError: Exception](
-        cls, builtin: type[BuiltinError], /, **tkw: _U[_WeaveInput]
-    ) -> type[_WovenError[Self, BuiltinError]]: ...
+        cls, builtin: type[BuiltinError], /, **tkw: _U[_EP.Weave]
+    ) -> type[_EP.Woven[Self, BuiltinError]]: ...
     @_typing.overload
     @classmethod
-    def weave(cls, builtin: None, /, **tkw: _U[_WeaveInput]) -> type[Self]: ...
+    def weave(cls, builtin: None, /, **tkw: _U[_EP.Weave]) -> type[Self]: ...
 
     @classmethod
     def weave[BuiltinError: Exception](
-        cls, builtin: MayNotCls[BuiltinError] = None, /, **tkw: _U[_WeaveInput]
-    ) -> type[_MixedError[Self, BuiltinError]]:
+        cls, builtin: MayNotCls[BuiltinError] = None, /, **tkw: _U[_EP.Weave]
+    ) -> type[_EP.Mixed[Self, BuiltinError]]:
         """Mix the Error with a builtin Exception (cached and picklable)"""
 
         if builtin is None and not tkw.get("prefix"):
@@ -125,7 +103,7 @@ def _reduce_woven_cls(cls: _ErrorWeaverMeta) -> tuple[Any, ...]:
 copyreg.pickle(_ErrorWeaverMeta, _reduce_woven_cls)
 
 
-@cache
+@_functools.cache
 def mix_cached_error(
     name: str, bases: _T.Errors, module: str = "", /
 ) -> type[SstError]:
@@ -152,11 +130,11 @@ def _rebuild(name: str, bases: _T.Errors, module: str, args: tuple) -> SstError:
     return error
 
 
-def _error_name(  # TODO: improve
+def _error_name(
     custom: type[SstError],
     root: MayNotCls[Exception] = None,
     /,
-    **tkw: _U[_ErrorNameInput],
+    **tkw: _U[_EP.Name],
 ) -> str:
     """Create target Error Name out of 2 Exception Names"""
     _prefix, _middle = tkw.get("prefix", ""), tkw.get("middle", "")
@@ -189,3 +167,23 @@ class FailedHackError(SstError):
     def __init__(self, *args) -> None:
         """Forward Args to Exception"""
         super().__init__("...I told you it will fail!", *args)
+
+
+class ErrorParams(metaclass=_LockedClsMeta):
+    """Collect the Error Type Definitions and Inputs"""
+
+    type Woven[SE: SstError, BE: Exception] = SE & BE  # ty:ignore
+    type Mixed[SE: SstError, BE: Exception] = SE | Woven[SE, BE]
+    type Weaver[SE: SstError, BE: Exception] = _Callable[
+        [MayNotCls[BE]], type[Mixed[SE, BE]]
+    ]
+
+    class Name(_typing.TypedDict, total=False):
+        prefix: str
+        middle: str
+
+    class Weave(Name, total=False):
+        module: str
+
+
+_EP = ErrorParams
