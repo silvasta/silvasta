@@ -7,8 +7,8 @@ The Main Parts for Application
 """
 
 __all__: list[str] = [
-    "addfmt",
     "FormatMixin",
+    "addfmt",
 ]
 
 
@@ -16,21 +16,21 @@ from collections.abc import Callable
 from typing import Any, ClassVar, overload
 from typing import Unpack as _U  # noqa:N814
 
-from typing_extensions import TypedDict
-
-from ._func import FormatBase, render
-from ._spec import FORMAT_GATE, FormatFrame, FormatGate
+from ...empty import MayNot
+from ._define import FormatBase, FormatFrame
+from ._func import _RenderInput, render_format_spec
+from ._spec import FORMAT_GATE, FormatGate, FormatSpec
 
 
 class FormatMixin(FormatBase):
-    """Shared __format__ Mixin: subclasses implemente joins() or format_body()"""
+    """Shared __format__ Mixin: Implement joins() or format_body()"""
 
     __slots__ = ()
 
     icon: Any = "◈"
     sep: Any = ", "
     format_gate: ClassVar[FormatGate] = FORMAT_GATE
-    format_frame: ClassVar[FormatFrame | None] = None
+    format_frame: ClassVar[MayNot[FormatFrame]] = None
 
     @property
     def joined(self) -> str:
@@ -41,25 +41,14 @@ class FormatMixin(FormatBase):
         return self.__format__("")
 
     def __format__(self, spec: str, /) -> str:
-        return render(self, spec)
+        return render_format_spec(self, spec)
 
 
-def _bind_format_dunder(name: str, default_spec: str) -> Callable[[Any], str]:
-    def _method(self: Any) -> str:
-        return self.__format__(default_spec)
-
-    _method.__name__ = name
-    _method.__qualname__ = name
-    return _method
-
-
-class FmtInput(TypedDict, total=False, closed=True):
+class FmtInput(_RenderInput, total=False, closed=True):
     icon: str
     sep: str
-    gate: FormatGate
-    frame: FormatFrame
-    str_spec: str | None
-    repr_spec: str | None
+    str_spec: str
+    repr_spec: str
 
 
 @overload
@@ -74,42 +63,36 @@ def addfmt[C: type](
     cls: C | None = None, /, **tkw: _U[FmtInput]
 ) -> C | Callable[[C], C]:
     """Attach universal __format__ to class without altering its MRO"""
-    icon: str | None = tkw.get("icon")
-    sep: str | None = tkw.get("sep")
-    gate: FormatGate = tkw.get("gate", FORMAT_GATE)
-    frame: FormatFrame | None = tkw.get("frame")
-    str_spec: str | None = tkw.get("str_spec", "")
-    repr_spec: str | None = tkw.get("repr_spec")
 
-    def inject(target: C) -> C:
+    def format_inject(target: C, /) -> C:
         _vars = vars(target)
 
         _temp_workaround(target)
 
-        if icon is not None:
-            target.icon = icon  # ty:ignore
+        if "icon" in tkw:
+            target.icon = tkw["icon"]  # ty:ignore
 
-        if sep is not None:
-            setattr(target, "sep", sep)  # noqa:B010
+        if "sep" in tkw:
+            setattr(target, "sep", tkw["sep"])  # noqa:B010
 
         if "format_gate" not in _vars:
-            target.format_gate = gate  # ty:ignore
+            target.format_gate = tkw.get("gate", FORMAT_GATE)  # ty:ignore
 
-        if frame is not None and "format_frame" not in _vars:
-            setattr(target, "format_frame", frame)  # noqa:B010
+        if "frame" in tkw and "format_frame" not in _vars:
+            setattr(target, "format_frame", tkw["frame"])  # noqa:B010
 
         if "__format__" not in _vars:
-            target.__format__ = render  # ty:ignore
+            target.__format__ = render_format_spec  # ty:ignore
 
-        if str_spec is not None and "__str__" not in _vars:
-            setattr(target, "__str__", _bind_format_dunder("__str__", str_spec))  # noqa:B010
+        if "str_spec" in tkw and "__str__" not in _vars:
+            target.__str__ = FormatSpec.dunder("__str__", tkw["str_spec"])  # ty:ignore
 
-        if repr_spec is not None and "__repr__" not in _vars:
-            target.__repr__ = _bind_format_dunder("__repr__", repr_spec)  # ty:ignore
+        if "repr_spec" in tkw and "__repr__" not in _vars:
+            target.__repr__ = FormatSpec.dunder("__repr__", tkw["repr_spec"])  # ty:ignore
 
         return target
 
-    return inject if cls is None else inject(cls)
+    return format_inject if cls is None else format_inject(cls)
 
 
 def _temp_workaround(target):  # REMOVE: when resolved

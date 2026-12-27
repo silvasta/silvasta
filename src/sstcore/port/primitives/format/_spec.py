@@ -14,22 +14,21 @@ __all__: list[str] = [
 ]
 
 
+from collections.abc import Callable
 from functools import lru_cache
 from typing import Any, Self
 from typing import Unpack as _U  # noqa:N814
 
 from typing_extensions import TypedDict
 
-from . import _flag, _fmt
-from ._flag import FormatFrame, FrameRule, SpecParts, StrFlag
+from . import _define, _flag
+from ._define import Flags, FormatFrame, FrameRule
+from ._flag import SpecParts, StrFlag
 
-LOOKALIKES: frozenset[str] = frozenset("ars")
-
-
-type Flags = frozenset[str] | str  # NEXT:
+_LOOKALIKES: frozenset[str] = frozenset("ars")
 
 
-class GateParam(TypedDict, total=False, closed=True):
+class GateParam(TypedDict, total=False, closed=True):  # MOVE: _define
     default_frame: FormatFrame
     frame_rules: tuple[FrameRule, ...]
     allow_sep: bool
@@ -74,7 +73,7 @@ class FormatGate(frozenset[str]):
         )
         unit.allow_sep = (allow_sep := tkw.get("allow_sep", True))
         unit.lookalikes = (
-            lookalikes := frozenset(tkw.get("lookalikes", LOOKALIKES))
+            lookalikes := frozenset(tkw.get("lookalikes", _LOOKALIKES))
         )
         unit._identity_key = (allowed, frame, rules, allow_sep, lookalikes)
         return unit
@@ -96,7 +95,7 @@ class FormatGate(frozenset[str]):
             )
         )
 
-    def ___ne__(self, other: object) -> bool:
+    def __ne__(self, other: object) -> bool:
         return (
             self._identity_key != other._identity_key
             if isinstance(other, FormatGate)
@@ -137,17 +136,17 @@ def _parse_and_cache_gate_specs(gate: FormatGate, spec: str, /) -> FormatSpec:
 
     parts: SpecParts = SpecParts.split(spec)
     if parts.has_sep and not gate.allow_sep:
-        raise _fmt.FormatValueError(
+        raise _define.FormatValueError(
             f"Separator {parts.sep!r} not allowed by {gate!r}"
         )
 
     if unknown := parts.flags - gate:
         if bad_convervion := unknown & gate.lookalikes:
             _ch = next(iter(sorted(bad_convervion)))
-            raise _fmt.FormatValueError(
+            raise _define.FormatValueError(
                 f"Invalid Flag: {_ch!r} (use '!{_ch}' conversion instead)"
             )
-        raise _fmt.FormatValueError(
+        raise _define.FormatValueError(
             f"Unknown Flags: {''.join(sorted(unknown))!r}"
         )
 
@@ -198,6 +197,15 @@ class FormatSpec(str):
         unit.sep = sep
         unit.gate = gate
         return unit
+
+    @classmethod
+    def dunder(cls, name: str, spec: str, /) -> Callable[..., str]:
+        def method(self: Any) -> str:
+            return self.__format__(cls(spec))
+
+        method.__name__ = name
+        method.__qualname__ = name
+        return method
 
     def __reduce__(self) -> tuple[Any, ...]:
         return (self.gate, (f"{self}",))

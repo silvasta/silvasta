@@ -5,53 +5,22 @@ Universal Composable Formatting Pipeline
 """
 
 __all__: list[str] = [
-    # TODO: check what is needed for all forwarding!
-    "Formattable",
-    "FormatBase",
-    "is_formattable",
-    # LATER: explain how to use
     "format_named_value",
     "format_explain",
-    "format_explain_body",  # CHECK:
-    "render",
+    "format_explain_body",
+    "render_format_spec",
 ]
 
-import typing as _t
-from collections.abc import Iterable, Iterator
-from typing import Any, ClassVar, Protocol
+from collections.abc import Iterable
+from typing import Any
+from typing import Unpack as _U  # noqa:N814
 
-from . import _fmt, _spec
-from ._spec import FORMAT_GATE, FormatFrame, FormatGate, FormatSpec
+from typing_extensions import TypedDict
 
-
-def is_formattable(target: object, /) -> _t.TypeGuard[Formattable | FormatBase]:
-    if isinstance(target, type):
-        return False
-    return bool(
-        getattr(target, "_is_formattable_", False)
-        or hasattr(target, "format_body")
-        or (hasattr(target, "joins") and hasattr(target, "sep"))
-    )
-
-
-@_t.runtime_checkable
-class Formattable(Protocol):
-    """Structural protocol for join-based formattable objects."""
-
-    icon: str
-    sep: str
-
-    def joins(self) -> Iterator[Any]: ...
-
-
-class FormatBase:
-    """Metaclass-free marker for O(1) recursive child formatting detection"""
-
-    __slots__ = ()
-    _is_formattable_: ClassVar[bool] = True
-
-
-#  LINE: -- Specialized Domain Formatters -- -- - -- -- - -- -- - -- --
+from ...empty import MayNot
+from . import _define, _fmt, _spec
+from ._define import FormatFrame
+from ._spec import FORMAT_GATE, FormatGate, FormatSpec
 
 
 def format_named_value(unit: Any, spec: str = "", /) -> str:
@@ -61,7 +30,7 @@ def format_named_value(unit: Any, spec: str = "", /) -> str:
     val_str: str = _childspec(unit.value, parsed)
     sep: str = _find_sep_string(unit, "=")
     body: str = f"{unit.name}{sep}{val_str}"
-    base_frame: FormatFrame | None = getattr(unit, "format_frame", None)
+    base_frame: MayNot[FormatFrame] = getattr(unit, "format_frame", None)
     frame: FormatFrame = parsed.resolve_frame(base_frame)
     return _frame_body(unit, body, frame=frame, multiline=parsed.newline)
 
@@ -71,13 +40,12 @@ def format_explain(unit: Any, spec: str = "", /) -> str:
     active_gate: FormatGate = _find_format_gate(unit, _spec.EXPLAIN_GATE)
     parsed: FormatSpec = active_gate(spec)
     body: str = format_explain_body(unit, parsed)
-    base_frame: FormatFrame | None = getattr(unit, "format_frame", None)
+    base_frame: MayNot[FormatFrame] = getattr(unit, "format_frame", None)
     frame: FormatFrame = parsed.resolve_frame(base_frame)
     return _frame_body(unit, body, frame=frame, multiline=parsed.newline)
 
 
 def format_explain_body(unit: Any, spec: FormatSpec, /) -> str:
-    # CHECK: if used outside
     """Render title/detail body for ExplainedTuple according to `spec`."""
     line_sep: str = spec.sep if spec.sep is not None else " | "
     multiline: bool = spec.newline
@@ -131,7 +99,7 @@ def _find_format_gate(
 
 def _childspec(child: Any, spec: FormatSpec, /) -> str:
     """Recursively format a nested formattable unit or stringify a scalar"""
-    if is_formattable(child):
+    if _define.is_formattable(child):
         child_spec: FormatSpec = spec.child
         _child_gate = getattr(child, "format_gate", None)
         if (
@@ -174,16 +142,16 @@ def _frame_body(
     return f"{header}[{prefix}{body}]"
 
 
-#  LINE: -- __format__ -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+class _RenderInput(TypedDict, total=False):
+    gate: FormatGate
+    frame: FormatFrame
 
 
-def render(
-    unit: Any,
-    spec: str | FormatSpec = "",
-    /,
-    *,
-    gate: FormatGate | None = None,
-    default_frame: FormatFrame | None = None,
+class RenderInput(_RenderInput, total=False, closed=True): ...
+
+
+def render_format_spec(
+    unit: Any, spec: str = "", /, **tkw: _U[RenderInput]
 ) -> str:
     """
     Universal __format__ pipeline powered by FormatGate and FormatSpec
@@ -199,38 +167,36 @@ def render(
       2. _frame_body(unit, body, frame=..., multiline=parsed.newline)
 
     """
-    active_gate: FormatGate = gate or _find_format_gate(unit)
-    parsed: FormatSpec = active_gate(spec)
-    fallback_sep: str = _find_sep_string(unit, ", ")
+    _gate: FormatGate = tkw.get("gate", _find_format_gate(unit))
+    _spec: FormatSpec = _gate(spec)
+    _sep: str = _find_sep_string(unit, ", ")
 
     if (body_hook := getattr(unit, "format_body", None)) is not None:
-        raw: Any = body_hook(parsed)
+        raw: Any = body_hook(_spec)
         body: str = (
             raw
             if isinstance(raw, str)
-            else _join_items(raw, parsed, default_sep=fallback_sep)
+            else _join_items(raw, _spec, default_sep=_sep)
         )
 
     elif (joins_fn := getattr(unit, "joins", None)) is not None:
-        body: str = _join_items(joins_fn(), parsed, default_sep=fallback_sep)
+        body: str = _join_items(joins_fn(), _spec, default_sep=_sep)
 
-    elif _fmt.is_notext_iter(unit):
-        body: str = _join_items(unit, parsed, default_sep=fallback_sep)
+    elif _define.is_notext_iter(unit):
+        body: str = _join_items(unit, _spec, default_sep=_sep)
 
     else:
-        body: str = _fmt.stringed(unit, verbose=parsed.verbose)
+        body: str = _fmt.stringed(unit, verbose=_spec.verbose)
 
     if (chrome_hook := getattr(unit, "format_chrome", None)) is not None:
-        return chrome_hook(parsed, body)
+        return chrome_hook(_spec, body)
 
-    base_frame: FormatFrame | None = (
-        default_frame
-        if default_frame is not None
-        else getattr(unit, "format_frame", None)
+    _frame: MayNot[FormatFrame] = tkw.get(
+        "frame", getattr(unit, "format_frame", None)
     )
     return _frame_body(
         unit,
         body,
-        frame=parsed.resolve_frame(base_frame),
-        multiline=parsed.newline,
+        frame=_spec.resolve_frame(default=_frame),
+        multiline=_spec.newline,
     )

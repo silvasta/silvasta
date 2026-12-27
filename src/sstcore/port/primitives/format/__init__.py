@@ -4,8 +4,9 @@ Apply basic formats
                      DependencyLevel.sstcore.port.primitives[0.1:0]
 """
 
-from . import _apply, _flag, _func, _name, _spec
+from . import _apply, _define, _flag, _func, _name, _spec
 from ._apply import *
+from ._define import *
 from ._flag import *
 from ._func import *
 from ._name import *
@@ -15,6 +16,7 @@ from ._spec import *
 
 __all__: list[str] = [
     *_apply.__all__,
+    *_define.__all__,
     *_flag.__all__,
     *_func.__all__,
     *_name.__all__,

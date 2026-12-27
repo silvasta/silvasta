@@ -5,8 +5,6 @@ The fmt mini-toolbox
 """
 
 __all__: list[str] = [
-    "is_notext_iter",
-    "is_notext_seq",
     "rich_colorize",
     "string_ok",
     "is_dotted",
@@ -21,41 +19,17 @@ __all__: list[str] = [
 ]
 
 import collections.abc as _cabc
-import typing as _t
 from keyword import iskeyword as _iskeyword
 
 from ..._types import Types as _T  # noqa:N814
 from ...empty import _VOID
-from ...raising import SstPortError as _SstPortError
+from .. import _zero
 
-_TEXT_OR_MAP = (str, bytes, bytearray, memoryview, _cabc.Mapping)
-_TYPE_PARAMS_TYPES = (_t.TypeVar, _t.ParamSpec, _t.TypeVarTuple)
 _is = isinstance
-
-
-class FormatError(_SstPortError):
-    """Provide FormatFail NameSpace"""
-
-
-class FormatValueError(FormatError):  # IDEAS: for attrs: gate,parser,..?
-    """Provide FormatFail NameSpace"""
 
 
 def rich_colorize(target, color="bold cyan", /):
     return f"[{color}]{target}[/]" if color else target
-
-
-#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-def is_notext_iter(target: object, /) -> _t.TypeGuard[_cabc.Iterable]:
-    """True for non-text, non-mapping iterables (lists, tuples, sets, generators)."""
-    return _is(target, _cabc.Iterable) and not _is(target, _TEXT_OR_MAP)
-
-
-def is_notext_seq(target: object, /) -> _t.TypeGuard[_cabc.Sequence]:
-    """True for non-text, non-mapping iterables (lists, tuples, sets, generators)."""
-    return _is(target, _cabc.Sequence) and not _is(target, _TEXT_OR_MAP)
 
 
 def string_ok(part: str) -> bool:
@@ -133,9 +107,7 @@ def qualname(target: object, /, default: str = "") -> str:
 
 def params(arg: object, /) -> str:
     """Format Params of Type-Parametrization"""
-    if arg is _VOID or arg is Ellipsis:
-        return "(...)"
-    return types(arg)
+    return "(...)" if _zero._is_empty(arg) else types(arg)
 
 
 def types(arg: object, /) -> str:
@@ -150,8 +122,8 @@ def types(arg: object, /) -> str:
         return arg.__qualname__
     if _is(arg, (tuple, list)):
         return "(" + ", ".join(types(item) for item in arg) + ")"
-    if _is(arg, _TYPE_PARAMS_TYPES):
+    if _zero.is_type_param(arg):
         return arg.__name__
     if _is(name := getattr(arg, "__name__", None), str):
         return name
-    return str(arg).removeprefix("typing.")
+    return f"{arg}".removeprefix("typing.")

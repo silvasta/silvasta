@@ -8,17 +8,15 @@ __all__: list[str] = [
     "SpecParts",
     "FlagStr",
     "StrFlag",
-    "FormatFrame",
-    "FrameRule",
     "DEFAULT_FRAME_RULES",
 ]
 
 
-from enum import StrEnum, auto
+from enum import StrEnum
 from functools import cache
 from typing import NamedTuple, Self
 
-type FrameRule = tuple[str, FormatFrame]
+from ._define import FormatFrame, FrameRule
 
 
 class SpecParts(NamedTuple):
@@ -180,26 +178,6 @@ class StrFlag(StrEnum):
         return {flag.value: flag.doc for flag in cls if flag.doc} | {
             ";": "custom separator suffix, e.g. f'{obj:b; | }'"
         }
-
-
-class FormatFrame(StrEnum):
-    """
-    Envelope Modes for Formatted Objects
-
-    - BOX   -> ClassName[icon | body]
-    - ICON  -> [icon | body]
-    - BADGE -> icon body
-    - BARE  -> body
-    """
-
-    BOX = auto()
-    ICON = auto()
-    BADGE = auto()
-    BARE = auto()
-
-    @classmethod
-    def default_rules(cls) -> tuple[FrameRule, ...]:
-        return DEFAULT_FRAME_RULES
 
 
 DEFAULT_FRAME_RULES: tuple[FrameRule, ...] = (
