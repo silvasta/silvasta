@@ -70,9 +70,10 @@ class Types(metaclass=_LockedClsMeta):
     type Iter[T = Any] = _cabc.Iterable[T]
     type StrIter = Iter[str]
     type Yield[T = Any] = _cabc.Iterator[T]
-    type Yield2[T, S] = _cabc.Iterator[tuple[T, S]]
+    type YieldVar[V] = _cabc.Iterator[tuple[str, V]]
     # callable
     type Call[**P, T = Any] = _cabc.Callable[P, T]
+    type StrCall[T = Any] = Call[[str], T]
     type Predicate[**P] = Call[P, bool]
     type Bool[**P] = Call[P, bool]  # CHECK: if that makes sense
     type Factory[T = Any] = Call[..., T]
@@ -124,6 +125,9 @@ class RegistryTypes(metaclass=_LockedClsMeta):
     type TypedVault[T] = (
         list[T] | RegistryTypes.Tuple[T] | RegistryTypes.Dict[Any, T]
     )
+
+
+_T = Types
 
 
 class StackTypes(metaclass=_LockedClsMeta):

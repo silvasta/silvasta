@@ -36,10 +36,11 @@ __all__: list[str] = [
 import typing as _t
 from typing import Generic, Protocol
 
-from ...port._zero import is_definition, is_dunder, is_nullary, is_private
+from ...port._zero import is_definition, is_dunder, is_private
 from ...port.primitives import (
     is_namedtuple,
     is_namedtuple_cls,
+    is_nullary,
     is_tuplebase_cls,
     is_tuplebased,
 )
