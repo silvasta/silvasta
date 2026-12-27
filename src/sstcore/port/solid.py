@@ -7,7 +7,7 @@ Define the Shape and Behaviour of the Solid Objects
 """
 
 __all__: list[str] = [
-    "SstEnumBlueprint",  # CHECK:
+    "EnumError",
     "SstEnumMeta",
     "is_sstenum",
     "is_baseenum",
@@ -36,10 +36,13 @@ __all__: list[str] = [
 ]
 
 import typing as _t
+from enum import Enum, EnumDict, EnumMeta
+from typing import Unpack as _U  # noqa:N814
 
 from . import primitives as _prim
+from ._types import Types as _T  # noqa:N814
+from .raising import SstError
 from .structures import (
-    EnumError,
     EnumField,
     EnumFieldLoader,
     EnumFieldMap,
@@ -49,38 +52,88 @@ from .structures import (
     EnumRepr,
     EnumStr,
     IntFlagView,
-    SstEnumMeta,
+    MetaInput,
+    WalkZero,
+    classify_enum_member,
+    detect_enum_membership,
+    from_zero,
     iter_concrete_enums,
+    resolve_enum_member,
 )
 
 
-class SstEnumBlueprint(_t.Protocol):
-    """Rough sketch of the SstEnumMeta"""
+class SstEnumMeta(EnumMeta, type):
+    """Tune Enum Meta with some Features"""
 
     _walk_for_zero: bool = False
     _zero_indexed: bool = False
+    _enum_fields_: EnumFieldMap
 
-    def __prepare__(metacls, cls, bases, zero=False, walk=False, **kwargs):  # noqa:N805
-        """Resolve WalkZero and start Member Count on Zero on Hit"""
+    @classmethod
+    def __prepare__(
+        _metacls,  # noqa:N804
+        cls: str,
+        bases: _T.Bases,
+        **ckw: _U[MetaInput],
+    ) -> EnumDict:
+        """TODO: find the SstEnumBlueprint with docs"""
+
+        resolved: WalkZero = WalkZero.resolve_and_filter(ckw, bases)
+        enum_dict: EnumDict = super().__prepare__(cls, bases, **ckw)
+
+        if resolved.zero:
+            enum_dict["_generate_next_value_"] = staticmethod(from_zero)
+
+        return enum_dict
 
     def __new__(
-        metacls, cls, bases, classdict, /, zero=False, walk=False, **kwargs
-    ):
-        """Destroy walk/zero kwargs and attach values to new emun cls"""
+        metacls,
+        cls: str,
+        bases: _T.Bases,
+        classdict: EnumDict,
+        **ckw: _U[MetaInput],
+    ) -> SstEnumMeta:  # CHECK: somehow useful?
+        """Destroy all custom kwargs and attach Zero"""
 
-    def membership(cls, target, /) -> EnumRelation:  # noqa:N805
-        """Check if Target is Enum Member, the Class itself or unrelated"""
+        resolved: WalkZero = WalkZero.resolve_and_filter(ckw, bases)
+        new_enum_cls: SstEnumMeta = super().__new__(
+            metacls, cls, bases, classdict, **ckw
+        )
+        new_enum_cls._zero_indexed = resolved.zero
+        new_enum_cls._walk_for_zero = resolved.walk
+        if issubclass(new_enum_cls, Enum):
+            new_enum_cls._enum_fields_ = EnumFieldMap(new_enum_cls)
 
-    def resolve(cls, identifier: EnumId, /, default=None) -> EnumRelation:  # noqa:N805
-        """Map [int|str|EnumT] to BaseEnum derivative, default or Raise"""
+        return new_enum_cls
+
+    def membership(cls, target, /) -> EnumRelation:
+        """Check with EnumCls if Target is (Sub-)Class or Member"""
+        return detect_enum_membership(cls, target)
+
+    @classmethod
+    def classify(metacls, target: object, /) -> EnumRelation:  # noqa: N804
+        """Check with SstEnumMeta if Target is (Sub-)Class or Member"""
+        return classify_enum_member(metacls, target)
+
+    def resolve(cls, identifier: EnumId, /, default=None):
+        # TODO:
+        return resolve_enum_member(cls, identifier, default)
+
+    def validate_fields(cls, *, strict: bool = False) -> None:
+        """Validate all EnumField descriptors attached to this Enum."""
+        cls._enum_fields_.validate(strict=strict)
+
+    def fields_ready(cls) -> bool:
+        """Check whether all attached EnumFields have been hydrated."""
+        return cls._enum_fields_.is_ready
+
+    @staticmethod
+    def validate_all_registered(*, strict: bool = False) -> None:
+        """Single test-suite hook to hydrate & validate every EnumField"""
+        EnumFieldMap.validate_all(strict=strict)
 
 
-def _test(enum_type: SstEnumMeta) -> SstEnumBlueprint:
-    """Show basic divergence/convergence"""
-    return enum_type
-
-
-def is_sstenum(target: _t.Any, /) -> _t.TypeGuard[SstEnumBlueprint]:
+def is_sstenum(target: _t.Any, /) -> _t.TypeGuard[SstEnumMeta]:
     """Is the Target an EnumCls using SstEnumMeta?"""
     return isinstance(target, SstEnumMeta)
 
@@ -88,6 +141,27 @@ def is_sstenum(target: _t.Any, /) -> _t.TypeGuard[SstEnumBlueprint]:
 def is_baseenum(target: _t.Any, /) -> _t.TypeGuard[BaseEnum]:
     """Is the Target a Member of some BaseEnum?"""
     return isinstance(target, BaseEnum)
+
+
+class EnumError(SstError, TypeError):
+    """Temporary Resolve the SstEnumMeta blinding"""
+
+    def __init__(
+        self, member_or_cls: Enum | type[Enum], reason="", /, *args, **kwargs
+    ):  # TODO: improve, access on attrs, auto-report
+        """Forward Args to Exception"""
+        reason: str = reason or "Failed"
+        match SstEnumMeta.classify(member_or_cls):
+            case ():
+                who = f"Unknown: {member_or_cls=}"
+            case (enum_cls,):
+                self.enum: SstEnumMeta = enum_cls
+                who = f"BaseEnum: {enum_cls}"
+            case (enum_cls, member):
+                self.enum: SstEnumMeta = enum_cls
+                self.member: Enum = member
+                who = f"BaseEnum: {enum_cls=}, {member=}"
+        super().__init__(f"{who} | {reason=}", *args, **kwargs)
 
 
 class EnumView(EnumStr, EnumRepr):
