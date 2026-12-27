@@ -21,8 +21,9 @@ from collections.abc import Callable, Iterator
 from importlib.machinery import ModuleSpec as _PyModuleSpec
 from pathlib import Path
 from typing import Any
+from typing import Unpack as _U  # noqa:N814
 
-from ...port.modulepath import ModulePath
+from ...port.modulepath import _MI, ModulePath
 from ._modulecast import ModuleSpec
 
 
@@ -36,10 +37,11 @@ def public_package(target: Any, /) -> str:
     return ModuleSpec.ok(target).public
 
 
-def importing(target: Any, /, package: str | None = None) -> Any:
+def importing(target: Any, /, **tkw: _U[_MI._Package]) -> Any:
     """Validate target and import the module or qualname attribute."""
-    modulepath: ModulePath = ModuleSpec.ok(target, allow_relative=bool(package))
-    return modulepath.importing(package)
+    _rel = "package" in tkw
+    modulepath: ModulePath = ModuleSpec.ok(target, allow_relative=_rel)
+    return modulepath.importing(**tkw)
 
 
 def iter_submodules(
@@ -53,21 +55,11 @@ def iter_submodules(
             yield basemodule / info.name
 
 
-def lazy_loader[R](
-    target: Any,
-    /,
-    *,
-    call_if_callable: bool = True,
-    ensure_exists: bool = False,
-    package: str | None = None,
-) -> Callable[[], R]:
+def lazy_loader[R](target: Any, /, **tkw: _U[_MI._Lazy]) -> Callable[[], R]:
     """Validate target and bind a zero-arg lazy import closure."""
-    modulepath: ModulePath = ModuleSpec.ok(target, allow_relative=bool(package))
-    return modulepath.lazy_loader(
-        call_if_callable=call_if_callable,
-        ensure_exists=ensure_exists,
-        package=package,
-    )
+    _rel = "package" in tkw
+    modulepath: ModulePath = ModuleSpec.ok(target, allow_relative=_rel)
+    return modulepath.lazy_loader(**tkw)
 
 
 def module_root(obj: Any, package: str | None = None, /) -> Path:
