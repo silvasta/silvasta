@@ -8,6 +8,7 @@ __all__: list[str] = [
     "HashedTuple",
     "HashIter",
     "is_hashiter",
+    "PresetMeta",
 ]
 
 
@@ -15,6 +16,7 @@ from collections.abc import Hashable, Mapping
 from functools import partial
 from typing import Any, NamedTuple, TypeIs
 
+from .._types import _T, _LockedClsMeta
 from ._frozen import frozendict
 
 type HashIter = tuple | frozenset | frozendict
@@ -101,3 +103,22 @@ class HashedTuple(_HashedTupleBase):
         """Subhook to format infos from HashedTuple.value"""
         length: str = f"[{len(self.value)}]" if is_hashiter(self.value) else ""
         return f"{type(self.value).__name__}{length}"
+
+
+class PresetMeta(_LockedClsMeta):  # IDEA: move into _hashed below HashedTuple?
+    def __new__(mcls, name: str, bases: _T.Bases, namespace: _T.NameSpace):
+        """
+        Convert Mutable Structures and lock everything possible
+
+        - set  -> frozenset
+        - list -> tuple
+        - dict -> frozendict
+        """
+        frozen_items: dict[str, Any] = {
+            key: HashedTuple.hash(value)
+            for key, value in namespace.items()
+            if not key.startswith("_")  # LATER: by toggle? (AttrFilter)
+        }
+        namespace.update(frozen_items)
+        namespace.setdefault("__slots__", ())
+        return super().__new__(mcls, name, bases, namespace)

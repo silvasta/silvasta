@@ -4,7 +4,7 @@ Derive from (Frozen)Set to create Smart Gates
 - NormSet: normalize
 - CliChannel: env_var loading
 
-                     DependencyLevel.sstcore.port.structures[0.1:0]
+                     DependencyLevel.sstcore.port.structures[0.1:1]
 """
 
 __all__: list[str] = [
@@ -26,6 +26,7 @@ from typing import Any, ClassVar, Self, TypeGuard
 from .. import _zero as _z
 from .._types import _DataClass, _Stringable, _Stringables
 from ..empty import MayNot
+from .format import _fmt
 
 type _Tokens = str | Iterable[str]
 
@@ -247,7 +248,7 @@ class ScopeChannel(CliChannel):
             return cls.format(target.__name__)
         _target = target if _z.is_definition(target) else type(target)
         _module_qualname = (
-            _z.modulename(_target, default=""),
-            _z.qualname(_target, default=""),
+            _fmt.modulename(_target, default=""),
+            _fmt.qualname(_target, default=""),
         )
         return cls.format(".".join(_module_qualname))

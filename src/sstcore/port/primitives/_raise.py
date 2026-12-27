@@ -1,10 +1,7 @@
 """
-Group PreSets as Classes and Merge them to Modules
+Raiser
 
-- bundle loose preset data for the different port modules
-- belongs to their corresponding port module, import from there, not from here!
-
-                                  DependencyLevel.sstcore.port[0:2]
+                     DependencyLevel.sstcore.port.primitives[0.1:3]
 """  # TODO:
 
 __all__: list[str] = [
@@ -14,8 +11,6 @@ __all__: list[str] = [
     "ErrorProducer",
     "ErrorProcessor",
     "is_raiser",
-    #
-    "PresetMeta",
 ]
 
 
@@ -26,36 +21,9 @@ from typing import Any, Self
 from .._types import Types as _T  # noqa: N814
 from .._types import _LockedClsMeta
 from ..empty import MayNot, MayNotCls
-from ..raising import (
-    SstError,
-    _error_stem,
-    _ErrorWeaver,
-    _MixedError,
-    is_ssterror,
-    is_ssterror_cls,
-)
-from ._hashed import HashedTuple
+from ..raising import _EP, SstError, _error_stem, is_ssterror, is_ssterror_cls
 from .format import NameParser
 from .tupled import Args, Kwargs, Params, TupleBase, Var
-
-
-class PresetMeta(_LockedClsMeta):  # IDEA: move into _hashed below HashedTuple?
-    def __new__(mcls, name: str, bases: _T.Bases, namespace: _T.NameSpace):
-        """
-        Convert Mutable Structures and lock everything possible
-
-        - set  -> frozenset
-        - list -> tuple
-        - dict -> frozendict
-        """
-        frozen_items: dict[str, Any] = {
-            key: HashedTuple.hash(value)
-            for key, value in namespace.items()
-            if not key.startswith("_")  # LATER: by toggle? (AttrFilter)
-        }
-        namespace.update(frozen_items)
-        namespace.setdefault("__slots__", ())
-        return super().__new__(mcls, name, bases, namespace)
 
 
 class RaiserMeta(_LockedClsMeta, type):
@@ -115,8 +83,10 @@ class RaiserField[**P, SE: SstError = SstError, BE: Exception = Exception]:
         *,
         sst_error: MayNotCls[SE2] = None,
     ) -> Callable[[Callable[P2, RaiserParams]], RaiserField[P2, SE2, BE2]]:
-        # TODO: decorators for different configuration
-        # - either handling the params, the entire formatting, something else
+        # TASK: decorators for different configuration
+        # - handling the params
+        # - the entire formatting
+        # - something else
         def _bind(
             func: Callable[P2, RaiserParams], /
         ) -> RaiserField[P2, SE2, BE2]:
@@ -141,23 +111,17 @@ class RaiserField[**P, SE: SstError = SstError, BE: Exception = Exception]:
         sst_error: MayNotCls[SE] = None,
     ):
         """Fill all tools, processor intended for multiple purposes"""
-
         self.builtin_error: type[BE] = builtin_error
-
-        # AI: possible to drop, but absolutely not desired, luckily the Params is required as well, format/name <= tuple <=Raiser, so splitting this module is probably best
-        self.name_parser = NameParser(pattern=template)  # LATER: cls attribute
-
-        self.test_input: tuple[object, ...] = test_input  # LATER: validate
-
+        self.name_parser = NameParser(pattern=template)  # LATER: cls attribute?
+        self.test_input: tuple[object, ...] = test_input  # LATER: validate?
         self.processor: MayNot[ErrorProcessor[P]] = processor
         self._sst_error: MayNotCls[SE] = sst_error
-
         self.name: str = ""  # ensure always available
 
-    def __str__(self):  # noqa:D105
+    def __str__(self):
         return f"{self.owner.__name__}.{self.name}"
 
-    def __repr__(self):  # noqa:D105
+    def __repr__(self):
         return f"{self}[{Kwargs.vars(self):nv}]"  # PARAM: FORMAT
 
     def __set_name__(self, owner: type, name: str) -> None:
@@ -166,18 +130,16 @@ class RaiserField[**P, SE: SstError = SstError, BE: Exception = Exception]:
         self.name: str = name
 
         def _weave_with_owner_data(
-            error: MayNotCls[BE],  # CHECK: when useful?
-            /,
-        ) -> type[_MixedError[SE, BE]]:
-            return self.sst_error.weave(
+            error: MayNotCls[BE], /
+        ) -> type[_EP.Mixed[SE, BE]]:
+            return self.sst_error.weave(  # ty:ignore FIX: why?
                 builtin=error,
-                # middle=owner.__name__,#NEXT: confirm
                 middle=_clean_middle(self.sst_error, owner),
                 module=owner.__module__,
             )
 
-        self.weave: _ErrorWeaver[SE, BE] = _weave_with_owner_data
-        self.mixed_error: type[_MixedError[SE, BE]] = self.weave(
+        self.weave: _EP.Weaver[SE, BE] = _weave_with_owner_data
+        self.mixed_error: type[_EP.Mixed[SE, BE]] = self.weave(
             self.builtin_error
         )
 
@@ -186,26 +148,23 @@ class RaiserField[**P, SE: SstError = SstError, BE: Exception = Exception]:
     @_typing.overload
     def __get__(
         self, unit: object, _raiser: type
-    ) -> ErrorProducer[P, _MixedError[SE, BE]]: ...
+    ) -> ErrorProducer[P, _EP.Mixed[SE, BE]]: ...
     def __get__(
         self, unit: MayNot, _raiser: type
-    ) -> ErrorProducer[P, _MixedError[SE, BE]] | Self:
+    ) -> ErrorProducer[P, _EP.Mixed[SE, BE]] | Self:
         """Basically No-Op as Unit is always None (when used with Raiser)"""
         return self if unit is None else self._pipeline_assemble
 
-    def __call__(
-        self, *args: P.args, **kwargs: P.kwargs
-    ) -> _MixedError[SE, BE]:
+    def __call__(self, *args: P.args, **kwargs: P.kwargs) -> _EP.Mixed[SE, BE]:
         """Assemble the woven SstError instance"""
         return self._pipeline_assemble(*args, **kwargs)
 
-    def assemble_test(self, **error_kwargs) -> _MixedError[SE, BE]:
+    def assemble_test(self, **error_kwargs) -> _EP.Mixed[SE, BE]:
         return self._pipeline_assemble(*self.test_input, **error_kwargs)
 
-    def _pipeline_assemble(self, *args, **kwargs) -> _MixedError[SE, BE]:
+    def _pipeline_assemble(self, *args, **kwargs) -> _EP.Mixed[SE, BE]:
         """Route Payloud trough Process and Format"""
-        params = Params(Args(args), Kwargs(kwargs))
-        _demo_of_absorb_params = Params.absorb(*args, **kwargs)
+        params: Params = Params(Args(args), Kwargs(kwargs))
         prepared: RaiserParams = self._process(params)
 
         text: str = self._format(params=prepared.text)
@@ -283,14 +242,15 @@ def _clean_middle(custom: type[SstError], owner: type, /) -> str:
     return prefix
 
 
-@TupleBase.mix  # WARN: confirm how TupleBase.create absorbs the data
-class RaiserParams(_typing.NamedTuple):  # AI: impossible to drop...
+@TupleBase.mix
+class RaiserParams(_typing.NamedTuple):
     """Handle incoming Params for Message and for Exception"""
 
     text: Params
     error: Params
 
     if _typing.TYPE_CHECKING:
+        # WARN: confirm how TupleBase.create absorbs the data
 
         @classmethod
         def create(
