@@ -131,17 +131,6 @@ class PortPrinter(Protocol):
 #  LINE: -- Config -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class LinkConfiguring(Protocol):
-    """LinkConfig: The Parts needed for helpers"""
-
-    @property
-    def flag_channel(self) -> CliChannel: ...
-    @property
-    def use_loguru(self) -> MayNot[bool]: ...
-    @property
-    def use_rich(self) -> MayNot[bool]: ...
-
-
 class LinkSupport(Protocol):
     """Tap: The Parts needed for operators"""
 
@@ -177,6 +166,17 @@ class DefaultTheme:  # TODO: Spec? use Tuple!
         return f"({Args.slots(self):b})"
 
 
+class LinkConfiguring(Protocol):
+    """LinkConfig: The Parts needed for helpers"""
+
+    @property
+    def flag_channel(self) -> CliChannel: ...
+    @property
+    def use_loguru(self) -> MayNot[bool]: ...
+    @property
+    def use_rich(self) -> MayNot[bool]: ...
+
+
 class LinkInputs(metaclass=LockedClsMeta):
     """Define the progressive TypedKwargs for the Link"""
 
@@ -196,6 +196,21 @@ class LinkInputs(metaclass=LockedClsMeta):
 
     class Frames(_Frames, _Scoped, total=False, closed=True):
         limit: int
+
+    class Evolve(TypedDict, total=False, closed=True):
+        """replace / Tap.configure / Tap.evolve. No sentinels."""
+
+        merge: DocMerging
+        flag_channel: CliChannel
+        meta_channel: CliChannel
+        theme: DefaultTheme
+        dunders: frozenset[str]
+        apply_merge: bool
+        trace_init: bool
+        use_rich: bool
+        use_loguru: bool
+        use_printer: bool
+        report: int
 
     class Config(TypedDict, total=False, closed=True):  # NEXT: update!
         env_var: str
