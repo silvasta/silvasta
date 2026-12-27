@@ -1,7 +1,7 @@
 """
 ExplainedTuple
 
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.2:1]
+            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:+]
 """
 
 __all__: list[str] = [
@@ -23,7 +23,6 @@ class ExplainedTuple[T: Any = Any](ExplainedData[T], TupleBase):
     format_gate: ClassVar[FormatGate] = EXPLAIN_GATE
     icon = UnitField[str]("ⓘ")
     sep = UnitField[str](" — ")
-    # render = ClsField[Callable[[Any], Any] | None](None)
 
     def __call__(self, *, brief: bool = False) -> str:
         """Render human-readable explanation (brief title or multiline full)"""

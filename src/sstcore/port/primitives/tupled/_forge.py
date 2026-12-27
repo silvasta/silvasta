@@ -4,28 +4,38 @@ Most basic parts
 - Keep Attr Definition
 - Assign general methods and dunders
 
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.2:0]
+            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:0]
 """
 
 __all__: list[str] = [
+    # identity
     "Tupled",
-    "is_tuplebase_cls",
     "is_namedtuple",
     "is_namedtuple_cls",
-    # AI_TASK: fill
+    "is_tuplebase_cls",
+    "iter_tuplefields",
+    # json
+    "JsonTypeError",
+    "named_tuple_from_json",
+    "named_tuple_to_json",
+    # parse and cache
+    "_extract_kwargs",  # CHECK:
+    "TupleInputTasks",
+    "_TupleSchema",  # CHECK: expose locally
+    "extract_tuple_schema",
 ]
 
-import collections.abc as _cabc
 import inspect as _inspect
 import typing as _typing
-from collections.abc import Callable
 from functools import cache
 from types import UnionType
 from typing import Any, NamedTuple, Self
 
-from ..._types import Types as _T  # noqa:N814
+from ..._types import _T
 from ...empty import VOID
 from ...raising import SstPortError
+
+# NOTE: JSON needs all is_* definitions here and iter_tuplefields
 
 
 def is_namedtuple(target: object, /) -> _typing.TypeIs[NamedTuple]:
@@ -43,6 +53,14 @@ def is_namedtuple_cls(target: object, /) -> _typing.TypeIs[type[NamedTuple]]:
     )
 
 
+def iter_tuplefields(target: NamedTuple, /) -> _T.Yield[tuple[str, Any]]:
+    """Bypass custom __iter__ overrides to yield (field_name, value) pairs"""
+    return zip(target._fields, tuple.__iter__(target), strict=True)
+
+
+# NOTE: TupleSchemaCache-Pipeline just needs Tupled/is_tuplebase_cls
+
+
 class Tupled:
     @classmethod
     def create(cls, *args: Any, **kwargs: Any) -> Self:
@@ -52,11 +70,6 @@ class Tupled:
 def is_tuplebase_cls(target: object, /) -> _typing.TypeIs[type[Tupled]]:
     cls: object = _typing.get_origin(target) or target
     return isinstance(cls, type) and issubclass(cls, Tupled)
-
-
-def iter_tuplefields(target: NamedTuple, /) -> _cabc.Iterator[tuple[str, Any]]:
-    """Bypass custom __iter__ overrides to yield (field_name, value) pairs"""
-    return zip(target._fields, tuple.__iter__(target), strict=True)
 
 
 #  LINE: -- JSON -- -- - -- -- - -- -- - -- -- - -- -- - -- --
@@ -142,10 +155,11 @@ def named_tuple_from_json[T: Tupled](_cls: type[T], raw: Any) -> list[T]:
     return [_from_json(_cls, item) for item in raw]
 
 
-#  LINE: -- Util -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+#  LINE: -- Utils around TupleSchema Cache -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class TupleInputTasks(NamedTuple):
+class TupleInputTasks(NamedTuple):  # RENAME: or resolve?
+    # TASK: definitely sync better with _TupleSchema,TupleBase
     """Helper: Define the Rules for the Resolving"""
 
     bound: _T.StrDict
@@ -159,14 +173,14 @@ class TupleInputTasks(NamedTuple):
         cls, fields: _T.StrTuple, args: _T.Tuple, kwargs: _T.StrDict
     ) -> Self:
         """Compare Fields with inputs and assign values to process"""
-        return cls(
+        return cls(  # WARN: strict=False?? maybe raise TupleError?
             bound=(bound := dict(zip(fields, args, strict=False))),
             pending=_extract_kwargs(fields, bound, kwargs),
         )
 
     def create_field_resolver(
         self, cls: type, defaults: _T.StrDict, annotations: _T.StrDict
-    ) -> Callable[[str], Any]:
+    ) -> _T.StrCall:
         """Bind Resolver to process Field by Field"""
 
         def resolve(field: str) -> Any:
@@ -190,6 +204,7 @@ class TupleInputTasks(NamedTuple):
         return resolve
 
 
+# IDEA: mount on TupleInputTasks?
 def _extract_prefix(field, pending: _T.StrDict, /) -> _T.StrDict:
     return {
         k.removeprefix(prefix): pending.pop(k)
@@ -198,6 +213,7 @@ def _extract_prefix(field, pending: _T.StrDict, /) -> _T.StrDict:
     }
 
 
+# CHECK: expose this somehow?
 def _extract_kwargs(fields: _T.StrTuple, bound: _T.StrDict, kwargs: _T.StrDict):
     """Extract and Match kwargs and mutate Bound In-Place"""
     pending: _T.StrDict = {}

@@ -21,7 +21,7 @@ from inspect import Parameter, Signature, _empty, _ParameterKind
 from typing import Any, NamedTuple, Self
 from typing import Unpack as _U  # noqa: N814
 
-from ....port._types import Types as _T  # noqa: N814
+from ....port._types import _T
 from ....port.empty import VOID, MayBe, MayNot
 from ....port.inspecting import Binding, LspViolation, SigSpecting, SigVariable
 from ....port.inspecting import InspectParams as _IP  # noqa: N814
@@ -33,8 +33,7 @@ from . import _algebra, _rules
 
 EMPTY: type[_empty] = _empty
 
-type _Buckets = dict[_ParameterKind, list[SigVar]]
-type _SigVars = tuple[SigVar, ...]
+type SigVars = tuple[SigVar, ...]
 
 
 @portlink(SigVariable)
@@ -91,19 +90,22 @@ class SigVar(catalog.SigVarData):
         )
 
 
+type _BucketMap = dict[_ParameterKind, list[SigVar]]
+
+
 class Buckets(NamedTuple):
     """Define Container for all Parameter Kinds"""
 
-    pos: _SigVars
-    both: _SigVars
-    args: _SigVars
-    key: _SigVars
-    kwargs: _SigVars
+    pos: SigVars
+    both: SigVars
+    args: SigVars
+    key: SigVars
+    kwargs: SigVars
 
     @classmethod
     def fill(cls, sig: Signature, hints: _T.StrDict) -> Self:
         """Sort incoming Sig and Hints into Buckets stored as SigVar"""
-        buckets: _Buckets = {part: [] for part in _ParameterKind}
+        buckets: _BucketMap = {part: [] for part in _ParameterKind}
         for param in sig.parameters.values():
             annotation: Any = reflect.types.normalize(
                 hints.get(param.name, param.annotation)
@@ -116,11 +118,11 @@ class Buckets(NamedTuple):
 @portlink(SigSpecting)
 @dataclass(frozen=True, slots=True)
 class SigSpec:
-    pos: _SigVars = ()
-    both: _SigVars = ()
-    args: _SigVars = ()
-    key: _SigVars = ()
-    kwargs: _SigVars = ()
+    pos: SigVars = ()
+    both: SigVars = ()
+    args: SigVars = ()
+    key: SigVars = ()
+    kwargs: SigVars = ()
 
     result: Any = VOID
 
@@ -145,7 +147,7 @@ class SigSpec:
     #  LINE: -- Calculated Attrs  -- -- - -- -- - -- -- - -- -- - -- --
 
     @property
-    def positionals(self) -> _SigVars:
+    def positionals(self) -> SigVars:
         return self.pos + self.both
 
     @property
@@ -169,11 +171,11 @@ class SigSpec:
         return None if self.args else len(self.positionals)
 
     @property
-    def all_params(self) -> _SigVars:
+    def all_params(self) -> SigVars:
         return self.pos + self.both + self.key
 
     @property
-    def required(self) -> _SigVars:
+    def required(self) -> SigVars:
         return tuple(p for p in self.all_params if not p.has_default)
 
     @property

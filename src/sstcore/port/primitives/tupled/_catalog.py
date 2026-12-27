@@ -4,33 +4,43 @@ Most basic parts
 - Keep Attr Definition
 - Assign general methods and dunders
 
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.2:0]
+            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:1] - following func
+             OR
+            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:2] - following base
+             AND
+            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:0] - the mixins
 """
 
 __all__: list[str] = [
-    "NamedValue",
-    "SingleTuple",
+    "NamedValueData",
+    "SingleTupleData",
+    "VariadicsData",
+    "ExplainedData",
+    # external
     "SigVarData",
     "TypedVarData",
-    # tuple methods
-    "get_named_value_item",
-    "merge_into_mapping",
-    "merge_into_sequence",
-    # AI_TASK: fill all public members
+    # bases
+    "NamedValue",
+    "SingleTuple",
+    # mixins
+    "CaptureMixin",
+    "FeedMixin",
 ]
 
 import builtins as _b
 import collections.abc as _cabc
 import typing as _typing
 from collections.abc import Callable
+from functools import partial
 from inspect import _ParameterKind
-from types import NotImplementedType
-from typing import Any, overload
+from typing import Any, Self
 
-from ... import empty as _empty
 from ..._types import Types as _T  # noqa:N814
+from ...empty import VOID
 from .._hashed import HashedTuple
 from ..format import format_named_value
+from . import _func
+from ._func import SlotView, VarsView
 
 
 class NamedValueData[T: Any = Any](_typing.NamedTuple):
@@ -58,22 +68,25 @@ class ExplainedData[T: Any = Any](_typing.NamedTuple):
 
 #  LINE: -- external -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
+# IDEA: apply some of the tupled features or format already here
+# - level above TupleBase, probably same holds for local bases?
+
 
 class SigVarData(_typing.NamedTuple):
     name: str
     kind: _ParameterKind
-    default: Any = _empty.VOID  # CHECK: just use inspect.Parameter._empty?
-    annotation: Any = _empty.VOID  # CHECK: just use inspect.Parameter._empty?
+    default: Any = VOID  # CHECK: just use inspect.Parameter._empty?
+    annotation: Any = VOID  # CHECK: just use inspect.Parameter._empty?
 
 
 class TypedVarData(_typing.NamedTuple):
     name: str
-    annotation: Any = _empty.VOID
+    annotation: Any = VOID
     required: bool = True
     readonly: bool = False
 
 
-#  LINE: -- Bases with Default Methods -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+#  LINE: -- Bases  -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 class NamedValue[T: Any = Any](NamedValueData[T]):
@@ -87,7 +100,7 @@ class NamedValue[T: Any = Any](NamedValueData[T]):
 
     def __getitem__(self, key: str | int) -> T | str:  # ty: ignore
         """Hardcore Encode Default Behaviour plus Var()[name]=value access"""
-        return get_named_value_item(self, key)
+        return _func.get_named_value_item(self, key)
 
     def keys(self) -> _cabc.KeysView[str]:
         return _cabc.KeysView({self.name: None})
@@ -125,110 +138,69 @@ class SingleTuple[T: Any = Any](SingleTupleData[T]):
         return _b.set(self.data) if HashedTuple.accepts(self.data) else set()
 
 
+# IDEA: split:
+# - above: the (exportable) data and (mixed) bases
+# - below: the mixins
+
+#  LINE: -- Mixin -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+class CaptureMixin:
+    """Uniform object-introspection constructors (.vars, .slots, .inspect)."""
+
+    @classmethod
+    def _from_capture(cls, data: _T.StrMap, /) -> Self:
+        raise NotImplementedError(data)
+
+    @classmethod
+    def _from_inspect(cls, slots: _T.StrMap, attrs: _T.StrMap, /) -> Self:
+        """Default merges slots + vars; Params overrides to split args vs kwargs."""
+        return cls._from_capture({**slots, **attrs})
+
+    @classmethod
+    def vars(cls, target: object, /, *, view: VarsView = "dict") -> Self:
+        return cls._from_capture(_func.extract_vars(target, view=view))
+
+    @classmethod
+    def slots(cls, target: object, /, *, view: SlotView = "dict") -> Self:
+        return cls._from_capture(_func.extract_slots(target, view=view))
+
+    @classmethod
+    def inspect(cls, target: object, /, *, view: VarsView = "dict") -> Self:
+        slot_view: SlotView = "frozen" if view == "frozen" else "dict"
+        return cls._from_inspect(
+            _func.extract_slots(target, view=slot_view),
+            _func.extract_vars(target, view=view),
+        )
+
+
 class FeedMixin:
-    """Enable `container @ func`, `func @ container`, and `a @ b @ func` stacking."""
+    """Uniform callable feeding, currying, and payload composition."""
 
-    def feed[R](self, func: Callable[..., R], /) -> R:
-        raise NotImplementedError(func)
+    _variadics_cls: _typing.ClassVar[type[Any]]
 
-    def params(self) -> VariadicsData:  # CHECK: was Params before
-        # IDEA: just use Self for @ ? (rename params hook)
+    def _feed_parts(self) -> tuple[tuple[Any, ...], dict[str, Any]]:
+        """Return (positional_tuple, keyword_dict) for invocation or merging."""
+        # AI_TASK: resolve this once for all mixins, maybe with Params?
         raise NotImplementedError
 
-    @_typing.overload
-    def __matmul__(self, other: FeedMixin, /) -> VariadicsData: ...
-    @_typing.overload
-    def __matmul__[R](self, other: Callable[..., R], /) -> R: ...
+    def feed[R](self, func: Callable[..., R], /) -> R:
+        _args, _kwargs = self._feed_parts()
+        return func(*_args, **_kwargs)
+
+    def bind[R](self, func: Callable[..., R], /) -> partial[R]:
+        _args, _kwargs = self._feed_parts()
+        return partial(func, *_args, **_kwargs)
+
     def __matmul__(self, other: Any, /) -> Any:
-        """Check FeedMixin BEFORE callable() because Var defines __call__"""
         if isinstance(other, FeedMixin):
-            return self.params() | other.params()
+            # TODO: this calculation for more general use, e.g. Params.__or__, etc..
+            _a1, _k1 = self._feed_parts()
+            _a2, _k2 = other._feed_parts()
+            return self._variadics_cls((*_a1, *_a2), {**_k1, **_k2})
         if callable(other):
             return self.feed(other)
         return NotImplemented
 
-    def __rmatmul__[R](self, func: Callable[..., R], /) -> R:
+    def __rmatmul__[R](self, func: _T.Factory[R], /) -> R:
         return self.feed(func) if callable(func) else NotImplemented
-
-
-#  LINE: -- Operations -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-def get_named_value_item[T](self, key: str | int) -> T | str:
-    """Hardcore Encode Default Behaviour plus Var()[name]=value access"""
-    if _typing.TYPE_CHECKING:
-        key: Any = key
-    match key:
-        case int() as index if index == 0:
-            return self.name
-        case int() as index if index == 1:
-            return self.value
-        case int() as index:
-            raise IndexError(f"{self} got {index=} but needs [0, 1]")
-        case str() if key != (name := self.name):
-            raise KeyError(f"{self} got {key=} but needs {name=}")
-        case str():
-            return self.value
-        case _:
-            raise TypeError(f"{self}: Unknown {type(key)}[{key=}]")
-
-
-@overload
-def merge_into_mapping[K, V](
-    target: dict[K, V], extra: _T.Map
-) -> dict[K | Any, V | Any]: ...
-@overload
-def merge_into_mapping[M: _T.Map](
-    target: M, extra: _T.Map
-) -> M | NotImplementedType: ...
-def merge_into_mapping(target: _T.Map, extra: _T.Map, /) -> Any:
-    """Apply {Target | Extra} to type of target with overwrites from extra"""
-
-    if (cls := type(target)) is dict:
-        return {**target, **extra}
-
-    _payload = extra if type(extra) is dict else dict(extra)
-
-    if (lhs_or := getattr(cls, "__or__", None)) is not None:
-        _result = lhs_or(target, _payload)
-        if _result is not NotImplemented and type(_result) is cls:
-            return _result
-    try:
-        return cls({**target, **extra})  # ty:ignore
-    except TypeError:
-        return NotImplemented
-
-
-@overload
-def merge_into_sequence[T](
-    target: tuple[T, ...], extra: _T.Seq
-) -> tuple[T | Any, ...]: ...
-@overload
-def merge_into_sequence[T](target: list[T], extra: _T.Seq) -> list[T | Any]: ...
-@overload
-def merge_into_sequence[Seq: _T.Seq](
-    target: Seq, extra: _T.Seq
-) -> Seq | NotImplementedType: ...
-def merge_into_sequence(target: _T.Seq, extra: _T.Seq, /) -> Any:
-    """Apply [Target + Extra] to type of target with overwrites from extra"""
-
-    if (cls := type(target)) is tuple:
-        return (*target, *extra)
-    if cls is list:
-        return [*target, *extra]
-    if issubclass(cls, (str, bytes, bytearray)):
-        return NotImplemented
-
-    if (lhs_add := getattr(cls, "__add__", None)) is not None:
-        try:
-            _payload = cls(extra)  # ty:ignore
-        except TypeError:
-            _payload = extra
-        _result = lhs_add(target, _payload)
-        if _result is not NotImplemented and type(_result) is cls:
-            return _result
-
-    try:
-        return cls((*target, *extra))  # ty:ignore
-    except TypeError:
-        return NotImplemented

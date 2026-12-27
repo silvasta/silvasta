@@ -4,7 +4,7 @@ Most basic parts
 - Keep Attr Definition
 - Assign general methods and dunders
 
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.2:0]
+            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:1]
 """
 
 __all__: list[str] = [
@@ -22,14 +22,15 @@ from ..._types import Types as _T  # noqa:N814
 from ...empty import VOID
 from .._field import UnitField
 from ..format import FormatMixin
-from . import _core
+from . import _forge
 
 
 def is_tuplebased(target: object, /) -> _typing.TypeIs[TupleBase]:
+    # IDEA: classmethod on TupleBase? TupleBase.is_member(...) or similar?
     return isinstance(target, TupleBase)
 
 
-class TupleBase(FormatMixin, _core.Tupled):
+class TupleBase(FormatMixin, _forge.Tupled):
     """Inject Behaviour into NamedTuples"""
 
     __iter__: Any
@@ -43,9 +44,9 @@ class TupleBase(FormatMixin, _core.Tupled):
 
     def fields(self) -> _cabc.Iterator[tuple[str, Any]]:
         """Bypass custom __iter__ and yield all valid Member fields"""
-        if not _core.is_namedtuple(self):
+        if not _forge.is_namedtuple(self):
             raise TypeError(f"Mix {type(self).__name__} into NamedTuple first!")
-        return _core.iter_tuplefields(self)
+        return _forge.iter_tuplefields(self)
 
     def __reduce__(
         self,
@@ -80,12 +81,12 @@ class TupleBase(FormatMixin, _core.Tupled):
         if len(args) == 1 and not kwargs and isinstance(args[0], cls):
             return args[0]
 
-        _fields, _defaults, _annotations = _core.extract_tuple_schema(cls)
+        _fields, _defaults, _annotations = _forge.extract_tuple_schema(cls)
 
         if (n_a := len(args)) > (n_f := len(_fields)):
             # CHECK: TupleError?
             raise TypeError(f"{_fn(cls)} Got {n_a} *args but takes max: {n_f}")
-        _tasks = _core.TupleInputTasks.prepare(_fields, args, kwargs)
+        _tasks = _forge.TupleInputTasks.prepare(_fields, args, kwargs)
         _resolver = _tasks.create_field_resolver(cls, _defaults, _annotations)
 
         resolved: list[Any | VOID] = [_resolver(f) for f in _fields]
@@ -98,19 +99,20 @@ class TupleBase(FormatMixin, _core.Tupled):
         return cls(*resolved)
 
     @classmethod
-    def write(cls, path: Path, *items: Self, indent: int | None = 2) -> None:
+    def write(cls, path: Path, *items: Self, indent: int = 2) -> list[Any]:
         """Serialize Variadic Sequence of instances to a JSON file"""
-        data: str = json.dumps(
-            obj=_core.named_tuple_to_json(items), indent=indent
-        )
-        path.write_text(data, encoding="utf-8")
+        serialized: list[Any] = _forge.named_tuple_to_json(items)
+        json_data: str = json.dumps(serialized, indent=indent)
+        path.write_text(json_data, encoding="utf-8")
+        return serialized  # for inspection
 
     @classmethod
     def read(cls, path: Path, /) -> list[Self]:
         """Deserialize a list of instances from a JSON file."""
         raw: object = json.loads(s=path.read_text(encoding="utf-8"))
-        return _core.named_tuple_from_json(cls, raw)
+        return _forge.named_tuple_from_json(cls, raw)
 
 
 def _fn(cls) -> str:
+    # TASK: resolve (probably with TupleRaiser? or just TupleError as RaiserField needs params... maybe lightweight pre-Raiser?)
     return f" {cls.__name__}.create()"

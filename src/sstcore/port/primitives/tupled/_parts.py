@@ -1,19 +1,18 @@
 """
 Tuples assembled to Params
 
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.2:1]
+            DependencyLevel.sstcore.port.primitives.tupled[0.1.2:2]
 """
 
 __all__: list[str] = [
     "Var",
     "Args",
-    "Kwargs",
-    # types & protocols
-    "VarsView",
-    "KeyFormatting",
-    # TODO:
     "ARGS",
+    "Kwargs",
     "KWARGS",
+    # types & protocols
+    "KeyFormatting",  # MOVE: but where?,
+    "KeyFilter",  # MOVE: but where?
 ]
 
 import builtins as _b
@@ -26,20 +25,23 @@ from ..._types import Types as _T  # noqa:N814
 from ...empty import VOID, MayNot
 from .._field import EvalField, UnitField
 from .._frozen import frozendict
-from ..flow._iter import iter_slotnames
+from ..flow import SlotWalker
 from ..format import _fmt
 from . import _catalog as _cat
+from . import _func
 from ._base import TupleBase
 
-type VarsView = _typing.Literal["live", "dict", "frozen"]
+# TODO: is_keyfilter(target:object)->bool|TypeIs (used for Params.__sub__ etc.)
 type KeyFilter = _cabc.Set[str] | _cabc.Mapping[str, Any] | Kwargs[Any]
 
 
+# MOVE: to general definitions
 class KeyFormatting(_typing.Protocol):
     def __call__(self, target: object, /) -> str:
         """Render the Value to a valid Key"""
 
 
+# MOVE: to _var?
 class Var[T: Any = Any](_cat.NamedValue[T], _cat.FeedMixin, TupleBase):
     """Variable with Name and Value"""
 
@@ -58,16 +60,14 @@ class Var[T: Any = Any](_cat.NamedValue[T], _cat.FeedMixin, TupleBase):
 
     def __call__(self, *args, **kwargs) -> Any:
         """Invoke the Value if callable or provide its Representation"""
-        if callable(self.value):
-            return self.value(*args, **kwargs)
-        return f"Not Callable: {self}[{self.value!r}]"
+        return (
+            self.value(*args, **kwargs)
+            if callable(self.value)
+            else f"Not Callable: {self}[{self.value!r}]"
+        )
 
     def feed[R](self, func: Callable[..., R], /) -> R:
         return func(**{self.name: self.value})
-
-    # def params(self) -> VariadicsData:
-    #     # def params(self) -> Params:
-    #     return VariadicsData(Kwargs({self.name: self.value}))
 
     @classmethod
     def is_unit(cls, item: object) -> _typing.TypeIs[Self]:
@@ -83,6 +83,10 @@ class Var[T: Any = Any](_cat.NamedValue[T], _cat.FeedMixin, TupleBase):
         return cls(name, getattr(target, name))
 
 
+#  LINE: -- Variadics -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+# MOVE: to _args?
 class Args[S: _cabc.Sequence = _T.Tuple](
     _cat.SingleTuple[S], _cat.FeedMixin, TupleBase
 ):
@@ -91,6 +95,13 @@ class Args[S: _cabc.Sequence = _T.Tuple](
     sep = UnitField[str](", ")
     icon = UnitField[str]("*")
     keyformat = UnitField[KeyFormatting](lambda v: f"{v}")
+
+    if _typing.TYPE_CHECKING:  # CHECK: still needed without TupleBase.mix?
+
+        @classmethod
+        def create[Seq: _T.Seq](
+            cls, args: MayNot[Seq | Args[Seq]] = None
+        ) -> Args[Seq]: ...
 
     @_typing.overload
     def __new__(cls) -> Args: ...
@@ -101,7 +112,7 @@ class Args[S: _cabc.Sequence = _T.Tuple](
     def __new__(cls, data=(), /):
         """Store one sequence in the single slot. Do not unpack it into slots."""
         match data:
-            case _ if isinstance(data, cls):
+            case _ if isinstance(data, cls):  # CHECK: case cls(): ??
                 return data
             case _ if isinstance(data, (str, bytes, bytearray)):
                 raise TypeError(
@@ -110,6 +121,7 @@ class Args[S: _cabc.Sequence = _T.Tuple](
             case _ if not isinstance(data, tuple):
                 # LATER: make like a mode for tuple/list
                 data: _T.Tuple = tuple(data)
+            # AI_QUESTION: why not check with cls(),str(),bytearray(),tuple(),etc?
         return tuple.__new__(cls, (data,))
 
     @_typing.overload
@@ -120,11 +132,14 @@ class Args[S: _cabc.Sequence = _T.Tuple](
     def __getitem__(self, index: str, /) -> Any: ...
     def __getitem__(self, index: _typing.SupportsIndex | int | slice, /) -> Any:
         """Forward Index to inner Tuple"""
-        if isinstance(index, (int, slice)):
-            return self.data[index]
-        return self.kwargs()[index]
+        return (
+            self.data[index]
+            if isinstance(index, (int, slice))
+            else self.kwargs()[index]
+        )
 
     def __add__(self, other: Self | _cabc.Sequence) -> Self:
+        # IDEA: extract this like Kwargs._normalize, move to more general Seq/...->Argable (or something like this)
         match other:
             case _ if isinstance(other, type(self)):
                 other_seq: _T.Seq = other.data
@@ -136,7 +151,7 @@ class Args[S: _cabc.Sequence = _T.Tuple](
 
     def __radd__[Seq: _cabc.Sequence](self, other: Seq) -> Seq:
         return (
-            _cat.merge_into_sequence(other, self.data)  # ty:ignore FIX:
+            _func.merge_into_sequence(other, self.data)  # ty:ignore FIX:
             if _fmt.is_notext_seq(other)
             else NotImplemented
         )
@@ -145,6 +160,9 @@ class Args[S: _cabc.Sequence = _T.Tuple](
         return _cabc.KeysView({i: None for i, _ in enumerate(self)})
 
     def kwargs(self) -> Kwargs:
+        # AI: if this is the only issue for the split I guess some def map(self)->Mapping:... might be better here
+        # - or just create some SingleTuple.map|dict|...
+        # - or just use the Params @ ... magic to transform this here as well
         """Transform Sequential Args into Mapped Kwargs (unwrapping Vars & deduplicating keys)."""
         out: dict[str, Any] = {}
         for item in self.data:
@@ -159,16 +177,6 @@ class Args[S: _cabc.Sequence = _T.Tuple](
     def feed[R](self, func: Callable[..., R], /) -> R:
         return func(*self)
 
-    # def params(self) -> Params:
-    #     return Params(self)
-
-    if _typing.TYPE_CHECKING:  # CHECK: still needed without TupleBase.mix?
-
-        @classmethod
-        def create[Seq: _T.Seq](
-            cls, args: MayNot[Seq | Args[Seq]] = None
-        ) -> Args[Seq]: ...
-
     @classmethod
     def absorb(cls, *args) -> Self:
         return cls(args)
@@ -177,15 +185,29 @@ class Args[S: _cabc.Sequence = _T.Tuple](
     def slots(cls, target: object, /) -> Self:
         """Build from __slots__ of Target"""
         return cls(
-            tuple(Var.gettr(target, slot) for slot in iter_slotnames(target))
+            tuple(Var(name, val) for name, val in SlotWalker(target).items())
         )
 
 
+ARGS: Args = Args()
+
+
+# IDEA: split?
+
+
+# MOVE: to _kwargs?
 class Kwargs[M: _T.Map](_cat.SingleTuple[M], _cat.FeedMixin, TupleBase):
     """Capture and Visualize Keyword Parameter"""
 
     sep = UnitField[str](", ")
     icon = UnitField[str]("**")
+
+    if _typing.TYPE_CHECKING:  # CHECK: still needed without TupleBase.mix?
+
+        @classmethod
+        def create(
+            cls, kwargs: MayNot[_T.StrMap | Kwargs[Any]] = None
+        ) -> Kwargs[Any]: ...
 
     @property
     def frozen(self):
@@ -214,6 +236,7 @@ class Kwargs[M: _T.Map](_cat.SingleTuple[M], _cat.FeedMixin, TupleBase):
                 )
             case _ if isinstance(data, cls):
                 return data
+            # AI_QUESTION: why not check with cls(),Mapping(),..?
             case _ if not isinstance(data, _cabc.Mapping):
                 raise TypeError(
                     f"{cls.__name__}() expected a mapping, got {type(data).__name__}"
@@ -232,6 +255,7 @@ class Kwargs[M: _T.Map](_cat.SingleTuple[M], _cat.FeedMixin, TupleBase):
         self, target: object, /, *, _set: bool = False
     ) -> _T.Map | _cabc.Set | VOID:
         """Prepare Key or Map for Operator"""
+        # IDEA: extract this from Kwargs, move to more general Map/...->Kwargable (or something like this)
         match target:
             case _ if isinstance(target, type(self)):
                 return target.data
@@ -245,7 +269,7 @@ class Kwargs[M: _T.Map](_cat.SingleTuple[M], _cat.FeedMixin, TupleBase):
     def __or__(self, other: Self | _T.Map, /) -> Self:
         if (other_map := self._normalize(other)) is VOID:
             return NotImplemented
-        _merged = _cat.merge_into_mapping(self.data, other_map)
+        _merged = _func.merge_into_mapping(self.data, other_map)
         if _merged is NotImplemented:
             _merged: _T.Map = {**self.data, **other_map}
         return type(self)(_merged)
@@ -256,24 +280,28 @@ class Kwargs[M: _T.Map](_cat.SingleTuple[M], _cat.FeedMixin, TupleBase):
     ) -> _b.dict[K | str, V | Any]: ...
     @_typing.overload
     def __ror__[T: _T.Map](self, other: T, /) -> T: ...
-    def __ror__(self, other: _T.Map, /) -> Any:
-        if _typing.TYPE_CHECKING:
-            other: Any = other
+    def __ror__(self, other: _T.Map | object, /) -> Any:
         return (
-            _cat.merge_into_mapping(other, self.data)
-            if isinstance(other, _cabc.Mapping)
-            else NotImplemented
+            NotImplemented
+            if not isinstance(other, _cabc.Mapping)
+            else _func.merge_into_mapping(other, self.data)
         )
 
     def __and__(self, other: KeyFilter, /) -> Self:
-        if (keys := self._normalize(other, _set=True)) is VOID:
-            return NotImplemented
-        return type(self)({k: v for k, v in self.data.items() if k in keys})
+        return (
+            NotImplemented
+            if (keys := self._normalize(other, _set=True)) is VOID
+            else type(self)({k: v for k, v in self.data.items() if k in keys})
+        )
 
     def __sub__(self, other: KeyFilter, /) -> Self:
-        if (keys := self._normalize(other, _set=True)) is VOID:
-            return NotImplemented
-        return type(self)({k: v for k, v in self.data.items() if k not in keys})
+        return (
+            NotImplemented
+            if (keys := self._normalize(other, _set=True)) is VOID
+            else type(self)(
+                {k: v for k, v in self.data.items() if k not in keys}
+            )
+        )
 
     def __iter__(self) -> _cabc.Iterator[Var]:  # ty:ignore
         for name, value in self.data.items():
@@ -286,38 +314,32 @@ class Kwargs[M: _T.Map](_cat.SingleTuple[M], _cat.FeedMixin, TupleBase):
     @_typing.overload
     def __getitem__(self, key: str, /) -> Any: ...
     def __getitem__(self, key: str | int) -> Any:
-        if isinstance(key, (int, slice)):
-            return self[tuple(self.keys())[key]]
-        return self.data[key]
+        return (
+            self[tuple(self.keys())[key]]
+            if isinstance(key, (int, slice))
+            else self.data[key]
+        )
 
     def keys(self) -> _cabc.KeysView[str]:
         return self.data.keys()
 
     def args(self) -> Args:
+        # AI: if this is the only issue for the split I guess some def seq(self)->Mapping:... might be better here
+        # - or just use the SingleTuple.list|tuple|set
+        # - or just use the Params @ ... magic to transform this here as well
         """Transform Mapped Kwargs into Sequential Args of Vars."""
         return Args(tuple(self))
 
     def feed[R](self, func: Callable[..., R], /) -> R:
         return func(**self.data)
 
-    # def params(self) -> Params:
-    #     return Params(kwargs=self)
-
-    if _typing.TYPE_CHECKING:  # CHECK: still needed without TupleBase.mix?
-
-        @classmethod
-        def create(
-            cls, kwargs: MayNot[_T.StrMap | Kwargs[Any]] = None
-        ) -> Kwargs[Any]: ...
-
     @classmethod
     def absorb(cls, **kwargs) -> Self:
         return cls(kwargs)
 
     @classmethod
-    def vars(cls, target, /, *, view: VarsView = "dict") -> Kwargs:
+    def vars(cls, target, /, *, view: _cat.VarsView = "dict") -> Kwargs:
         """Build from vars of Target - direct reference with live_view"""
-        # TODO: sync with walker and other variadics
         match view:
             case "live":
                 return cls(vars(target))
@@ -329,14 +351,8 @@ class Kwargs[M: _T.Map](_cat.SingleTuple[M], _cat.FeedMixin, TupleBase):
     @classmethod
     def slots(cls, target: object, /, *, frozen: bool = False) -> Kwargs:
         """Build from __slots__ of Target as a Mapping."""
-        # TODO: sync with walker and other variadics
-        data: _T.StrDict = {
-            name: val
-            for name in iter_slotnames(target)
-            if (val := getattr(target, name, VOID)) is not VOID
-        }
+        data: _T.StrDict = dict(SlotWalker(target).items())
         return cls(frozendict(data) if frozen else data)
 
 
-ARGS: Args = Args()
 KWARGS: Kwargs = Kwargs()
