@@ -9,8 +9,6 @@ from contextlib import closing
 from enum import Enum, auto
 from typing import Any, Never
 
-#  LINE: -- Theory -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
 
 def _should_stop(_feedback): ...
 def _build_summary(_state, _feedback): ...
@@ -45,7 +43,7 @@ def drive_generator[YieldT, SendT, ReturnT](
             return done.value
 
 
-class _WalkerState(Enum):  # EXTRACT: when it grows more complex
+class _WalkerState(Enum):  # TODO: when it grows more complex
     """Govern the Walker Transition and States"""
 
     INIT = auto()

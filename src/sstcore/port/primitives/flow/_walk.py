@@ -13,20 +13,20 @@ Iterate over the Target and Collect the Data
 
 __all__: list[str] = [
     "Walker",
-    # guards
     "StopGuard",
     "StopGuards",
-    "Collector",
-    "Timeout",
-    #
     "StopWalker",
     "Bucket",
     "UntilInput",
+    "StopBase",
+    "Collector",
+    "Timeout",
 ]
 
 import time
 import typing as _typing
 from collections.abc import Generator, Iterator
+from enum import Enum, auto
 from typing import Any, ClassVar, Never, Self
 from typing import Unpack as _U  # noqa:N814
 
@@ -62,6 +62,11 @@ class StopWalker(Exception):  # noqa:N818
 
 
 #  LINE: -- Data -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+class UntilInput[T](TypedDict, total=False, closed=True):
+    limit: MayNot[int]
+    until: _T.Bool[list[T]]
 
 
 class Bucket[T]:  # TODO: @fmt, add __str__,__repr__
@@ -130,11 +135,6 @@ class Bucket[T]:  # TODO: @fmt, add __str__,__repr__
             self._immediate: bool = immediate
 
 
-class UntilInput[T](TypedDict, total=False, closed=True):
-    limit: MayNot[int]
-    until: _T.Bool[list[T]]
-
-
 def _make_until[T](**tkw: _U[UntilInput[T]]) -> MayNot[_T.Bool[list[T]]]:
     if "limit" in tkw and "until" in tkw:
         raise TypeError("Specify either 'limit' or 'until', not both")
@@ -146,6 +146,30 @@ def _make_until[T](**tkw: _U[UntilInput[T]]) -> MayNot[_T.Bool[list[T]]]:
             if (limit := tkw["limit"]) is None
             else (lambda xs: len(xs) >= limit)
         )
+
+
+class _WalkerState(Enum):  # TODO: when it grows more complex
+    """Govern the Walker Transition and States"""
+
+    INIT = auto()
+    RUN = auto()
+    END = auto()
+
+    def start(self, count: Any) -> _WalkerState:
+        if self is self.RUN and bool(count):
+            raise RuntimeError("Walker has already started")
+        if self is self.INIT and (counter := count.reset()):
+            raise RuntimeError(f"Bad Enter state: {counter}")
+        return self.RUN
+
+    def end(self) -> _WalkerState:
+        if self is self.RUN:
+            return self.END
+        raise RuntimeError(f"Bad Exit state: {self}")
+
+    def finish(self, count: Any) -> None | Never:
+        if not (self == self.END and count.is_ok):
+            raise RuntimeError(f"{self} Not already finished! {count}")
 
 
 #  LINE: -- Guards -- -- - -- -- - -- -- - -- -- - -- -- - -- --

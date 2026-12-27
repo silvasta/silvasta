@@ -5,16 +5,14 @@ TypeArg Extraction
 """
 
 __all__: list[str] = [
-    "is_empty",
-    "is_type_param",
-    "is_empty_or_type_param",
-    "is_concrete",
     "TypeParamTypes",
+    "is_type_param",
+    "is_concrete_type",
     "Sourced",
-    "ValueSource",
-    "ParamSpec",
-    "TypeArg",
+    "ResultSource",
+    "ParamSource",
     "resolve_type_args",
+    "TypeArg",
 ]
 
 
@@ -25,11 +23,10 @@ from enum import StrEnum, auto
 from inspect import Parameter, Signature, signature
 from typing import Any, Generic, NamedTuple, ParamSpec, Self, TypeIs, TypeVar
 
-from ...empty import VOID
+from ...empty import VOID, MayNot
 from ..format import _fmt
 
 type TypeParamTypes = TypeVar | ParamSpec | _t.TypeVarTuple
-_SKIP_ORIGINS = (Generic, _t.Protocol)
 
 
 def is_empty(target: object, /) -> bool:
@@ -40,27 +37,24 @@ def is_type_param(target: object, /) -> TypeIs[TypeParamTypes]:
     return isinstance(target, TypeParamTypes.__value__)
 
 
-def is_empty_or_type_param(target: object, /) -> bool:
-    return is_empty(target) or is_type_param(target)
-
-
-def is_concrete(target: object, /) -> bool:
-    if is_empty_or_type_param(target):
+def is_concrete_type(target: object, /) -> bool:
+    if is_empty(target) or is_type_param(target):
         return False
     if isinstance(target, (tuple, list)):
-        return all(is_concrete(item) for item in target)
+        return all(is_concrete_type(item) for item in target)
     return True
 
 
-#  LINE: -- Data -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
 class Sourced[S: StrEnum](NamedTuple):
+    """Capture a Value that has a predefined Source"""
+
     value: Any
     source: S
 
 
-class ValueSource(StrEnum):
+class ResultSource(StrEnum):
+    """Define the Sources for the Values of a TypeArg"""
+
     GENERIC = auto()
     FUNC = auto()
     DEFAULT = auto()
@@ -68,10 +62,12 @@ class ValueSource(StrEnum):
     NONE = auto()
 
     @classmethod
-    def pick(cls, gen_value, func_return, default_type) -> Sourced[ValueSource]:
-        if is_concrete(gen_value):
+    def pick(
+        cls, gen_value, func_return, default_type
+    ) -> Sourced[ResultSource]:
+        if is_concrete_type(gen_value):
             return Sourced(gen_value, cls.GENERIC)
-        if is_concrete(func_return):
+        if is_concrete_type(func_return):
             return Sourced(func_return, cls.FUNC)
         if default_type is not VOID:
             return Sourced(default_type, cls.DEFAULT)
@@ -81,6 +77,8 @@ class ValueSource(StrEnum):
 
 
 class ParamSource(StrEnum):
+    """Define the Sources for the Params of a TypeArg"""
+
     GENERIC = auto()
     FUNC = auto()
     UNKNOWN = auto()
@@ -94,60 +92,10 @@ class ParamSource(StrEnum):
         return Sourced(Ellipsis, cls.UNKNOWN)
 
 
-@dataclass(frozen=True, slots=True)
-class TypeArg:
-    value: Sourced[ValueSource]
-    params: Sourced[ParamSource]
-    func_return: Any = VOID
-    default_type: Any = VOID
-
-    def render(self) -> str:
-        shown = _fmt.types(self.value.value)
-        return f"{_fmt.params(self.params.value)} -> {shown}"
-
-    def sig(self) -> tuple[str, str]:
-        return _fmt.params(self.params.value), _fmt.types(self.value.value)
-
-    def summary(self) -> str:
-        return f"{self.render()} via {self.params.source}"
-
-    def extras(self) -> str:
-        parts: list[str] = []
-        if self.func_return is not VOID:
-            parts.append(f"func={_fmt.types(self.func_return)}")
-        if self.default_type is not VOID:
-            parts.append(f"default={_fmt.types(self.default_type)}")
-        return ", ".join(parts) or "-"
-
-    @classmethod
-    def detect(
-        cls,
-        target: object,
-        /,
-        *,
-        origin: type | None = None,
-        func: Any = VOID,
-        default: Any = VOID,
-    ) -> Self:
-        """Inspect Type Arguments for a Generic Instance or Cls"""
-        resolved: dict[Any, Any] = resolve_type_args(target, origin=origin)
-        gen_params, gen_value = _split_resolved_args(resolved)
-        func_params, func_return = _resolve_func(target, func)
-        default_type = _resolve_default(target, default)
-        return cls(
-            value=ValueSource.pick(gen_value, func_return, default_type),
-            params=ParamSource.pick(gen_params, func_params),
-            func_return=func_return,
-            default_type=default_type,
-        )
+_SKIP_ORIGINS = (Generic, _t.Protocol)
 
 
-#  LINE: -- resolve -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-def resolve_type_args(
-    target: object, *, origin: type | None = None
-) -> dict[Any, Any]:
+def resolve_type_args(target: object, *, origin: MayNot[type] = None) -> dict:
     """
     Walk __orig_class__ and __orig_bases__ across the MRO to resolve type
 
@@ -157,7 +105,7 @@ def resolve_type_args(
     wanted = origin or target_cls
 
     env: dict[Any, Any] = {}
-    matched: dict[Any, Any] | None = None
+    matched: MayNot[dict[Any, Any]] = None
 
     def visit(alias: Any) -> None:
         nonlocal matched
@@ -196,15 +144,15 @@ def _split_resolved_args(resolved: Mapping[Any, Any]) -> tuple[Any, Any]:
     if not resolved:
         return VOID, VOID
 
-    items = list(resolved.items())
+    items: list[tuple[Any, Any]] = list(resolved.items())
     params: Any = VOID
     value: Any = VOID
 
     for param, arg in items:
         if isinstance(param, ParamSpec) and params is VOID:
-            params = arg
+            params: Any = arg
         else:  # last non-ParamSpec type argument wins
-            value = arg
+            value: Any = arg
 
     if params is VOID and len(items) == 2:  # Fallback for 2-arg generics
         return items[0][1], items[1][1]  # without a ParamSpec Like[In, Out]
@@ -283,7 +231,7 @@ def _resolve_func(target: object, func: Any) -> tuple[Any, Any]:
     )
 
 
-def _resolve_func_input(target: object, func: Any) -> Callable | None:
+def _resolve_func_input(target: object, func: Any) -> MayNot[Callable]:
     if func is not VOID:
         return func if callable(func) else None
     if hasattr(target, "_func"):
@@ -319,4 +267,53 @@ def _inspect_callable(func: Callable[..., Any]) -> tuple[Any, Any]:
     return params, returned
 
 
-#  LINE: -- Format -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+#  LINE: -- Main -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+@dataclass(frozen=True, slots=True)
+class TypeArg:
+    result: Sourced[ResultSource]
+    params: Sourced[ParamSource]
+    func_return: Any = VOID
+    default_type: Any = VOID
+
+    def render(self) -> str:
+        shown: str = _fmt.types(self.result.value)
+        # LATER: (forward) formatting
+        return f"{_fmt.params(self.params.value)} -> {shown}"
+
+    def sig(self) -> tuple[str, str]:
+        return _fmt.params(self.params.value), _fmt.types(self.result.value)
+
+    def summary(self) -> str:
+        return f"{self.render()} via {self.params.source}"
+
+    def extras(self) -> str:
+        parts: list[str] = []
+        if self.func_return is not VOID:
+            parts.append(f"func={_fmt.types(self.func_return)}")
+        if self.default_type is not VOID:
+            parts.append(f"default={_fmt.types(self.default_type)}")
+        return ", ".join(parts) or "-"
+
+    @classmethod
+    def detect(
+        cls,
+        target: object,
+        /,
+        *,
+        origin: MayNot[type] = None,
+        func: Any = VOID,
+        default: Any = VOID,
+    ) -> Self:
+        """Inspect Type Arguments for a Generic Instance or Cls"""
+        resolved: dict[Any, Any] = resolve_type_args(target, origin=origin)
+        gen_params, gen_value = _split_resolved_args(resolved)
+        func_params, func_return = _resolve_func(target, func)
+        default_type = _resolve_default(target, default)
+        return cls(
+            result=ResultSource.pick(gen_value, func_return, default_type),
+            params=ParamSource.pick(gen_params, func_params),
+            func_return=func_return,
+            default_type=default_type,
+        )

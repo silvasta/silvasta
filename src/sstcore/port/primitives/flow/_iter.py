@@ -1,15 +1,12 @@
 """
-Utils
+Predefined Walkers to Iterate over Targets
 
-- Use Ghost to type LoaderView
-
-                     DependencyLevel.sstcore.port.structures[0.3:0]
+                     DependencyLevel.sstcore.port.XXXX[0.3:0]
 """
 
 __all__: list[str] = [
-    "iter_slotnames",
-    "get_slots",
     "FrameWalker",
+    "SlotWalker",
 ]
 
 
@@ -21,21 +18,14 @@ from typing import Unpack as _U  # noqa:N814
 
 from ..._types import Types as _T  # noqa:N814
 from ...empty import MayNot
-from ._walk import Collector, Timeout, UntilInput, Walker
-
-# NEXT: ask as well for type arg
+from ._walk import Collector, UntilInput, Walker
 
 
 class FrameWalker(Walker[tuple[FrameType, str]]):  # MOVE: ?
     """Provide and Collect System Frames"""
 
-    OFF_SET = 2  # mark hidden transformations clearly
-    frames: Collector[str] = Collector[str](limit=8)
-    markers: Collector[str] = Collector[str](
-        until=lambda mods: bool(mods and mods[-1].startswith("pytest")),
-        immediate=True,
-    )
-    budget = Timeout(seconds=0.05)
+    OFFSET = 2
+    frames: Collector[str] = Collector[str](limit=None)
 
     @_typing.overload
     def __init__(self, depth: int = 2, *, limit: MayNot[int]):
@@ -53,11 +43,12 @@ class FrameWalker(Walker[tuple[FrameType, str]]):  # MOVE: ?
         """Set Frame Limit by Number, None for unbound or use default on Cls"""
         super().__init__()
         self._depth: int = depth
+        # LATER: excludes? already here?
         self.frames.configure(**tkw)
 
     def stream(self) -> _T.Yield[tuple[FrameType, str]]:
         """Iterate upwards in call stack and provide (frame, module_name)"""
-        frame: FrameType = sys._getframe(self._depth + self.OFF_SET)
+        frame: FrameType = sys._getframe(self._depth + self.OFFSET)
         try:
             while frame is not None:
                 yield frame, frame.f_globals.get("__name__", "<unknown>")
@@ -67,17 +58,22 @@ class FrameWalker(Walker[tuple[FrameType, str]]):  # MOVE: ?
 
 
 class SlotWalker(Walker[tuple[type, str]]):
-    seen: Collector[str] = Collector[str]()
+    """Walk __slots__ across target MRO and provide (owner_cls, slot_name)"""
 
     def __init__(self, target: object, *, include_unset: bool = False) -> None:
         super().__init__()
         self._target = target
         self._include_unset = include_unset
 
+    @staticmethod
+    def _get_slots(cls: type) -> _T.StrIter:
+        raw: Any = cls.__dict__.get("__slots__", ())
+        return (raw,) if isinstance(raw, str) else raw
+
     def stream(self) -> _T.Yield[tuple[type, str]]:
         seen: set[str] = set()
         for cls in type(self._target).__mro__:
-            for slot in get_slots(cls):
+            for slot in self._get_slots(cls):
                 if slot in ("__dict__", "__weakref__"):
                     continue
                 if slot.startswith("__") and not slot.endswith("__"):
@@ -94,23 +90,4 @@ class SlotWalker(Walker[tuple[type, str]]):
 
     def items(self) -> _T.Yield[tuple[str, Any]]:
         for _, name in self:
-            yield name, getattr(self._target, name)
-
-
-# TODO: replace in tupled._parts by SlotWalker setup
-def iter_slotnames(target: object) -> _T.StrIter:
-    seen: set[str] = set()
-    for cls in type(target).__mro__:
-        for slot in get_slots(cls):
-            if slot in ("__dict__", "__weakref__"):
-                continue
-            if slot.startswith("__") and not slot.endswith("__"):
-                slot = f"_{cls.__name__.lstrip('_')}{slot}"
-            if slot not in seen and hasattr(target, slot):
-                seen.add(slot)
-                yield slot
-
-
-def get_slots(cls: type) -> _T.StrIter:
-    _slots = cls.__dict__.get("__slots__", ())
-    return _slots if not isinstance(_slots, str) else (_slots,)
+            yield name, getattr(self._target, name)  # LATER: default?
