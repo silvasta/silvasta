@@ -20,13 +20,6 @@ from weakref import WeakKeyDictionary
 
 from ..empty import VOID, MayBe, MayNot
 
-# TASK: adapt in brick.field: (and expose this from here there)
-# class KeyedField[K, V, R](NamedField):
-#     def _data(self, target) -> MutableMapping[K, V]: ...
-#     def _key(self, target) -> K: ...
-#     def _apply(self, value: V, target) -> R: ...
-#     # __getitem__/__setitem__/__contains__/__get__ as in port._Field
-
 
 @_typing.runtime_checkable
 class EvalFunc[Unit: Any = Any, Value: Any = Any](_typing.Protocol):

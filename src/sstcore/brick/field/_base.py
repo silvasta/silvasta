@@ -33,6 +33,13 @@ from ._store import DICT_STORE
 
 _FI = attach.FieldInputs
 
+# TASK: from port.primitives._field:
+# class KeyedField[K, V, R](NamedField):
+#     def _data(self, target) -> MutableMapping[K, V]: ...
+#     def _key(self, target) -> K: ...
+#     def _apply(self, value: V, target) -> R: ...
+#     # __getitem__/__setitem__/__contains__/__get__ as in port._Field
+
 
 @portlink(attach.NamedDescriptor)
 class NamedField:

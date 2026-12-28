@@ -26,14 +26,14 @@ from typing import Any, ClassVar, Self, TypeGuard
 from .. import _zero as _z
 from .._types import _DataClass, _Stringable, _Stringables
 from ..empty import MayNot
-from .format import _fmt
+from .format import FormatFrame, FormatMixin, FormatSpec, _fmt
 
 type _Tokens = str | Iterable[str]
 
 type _DataClassOrType = _DataClass | type[_DataClass]
 
 
-class NormSet(frozenset[str]):
+class NormSet(FormatMixin, frozenset[str]):
     """
     Normalize Inputs on FrozenSet creation and lookups
 
@@ -42,6 +42,8 @@ class NormSet(frozenset[str]):
 
     """
 
+    icon: str = "∈"
+    sep: str = ", "
     _normstate: dict[str, Any]
 
     def __new__(cls, items: _Stringables = (), /, **kwargs) -> Self:
@@ -60,6 +62,10 @@ class NormSet(frozenset[str]):
         """Does the Target fulfill the internal Conditions?"""
         return super().__contains__(self._norm(target))
 
+    def joins(self) -> list[str]:
+        """Return deterministically sorted items for the format pipeline"""
+        return sorted(self)
+
     def _norm(self, item: _Stringable, /) -> str:
         """Inject NormState (kwargs) into classmethod normalizer"""
         return self.normalize(item, **self._normstate)
@@ -71,6 +77,8 @@ class NormSet(frozenset[str]):
 
 
 class DunderSet(NormSet):
+    icon: str = "__"
+
     @classmethod
     def normalize(cls, item: _Stringable, /) -> str:
         """Ensure storage in FrozenSet with '__dunder__' formatting"""
@@ -86,6 +94,8 @@ class FieldSet(NormSet):
     - Pluck from MutableMappings and Pull from partial DataClass instances
 
     """
+
+    icon: str = "◫"
 
     def __new__(cls, items: _Stringables = (), /, prefix: str = "") -> Self:
         return super().__new__(cls, items, prefix=prefix)
@@ -124,6 +134,22 @@ class FieldSet(NormSet):
             for name in (self & self.absorb(spec))
         }
 
+    def _is_bare(self, spec: FormatSpec, /) -> bool:
+        return spec.resolve_frame(self.format_frame) is FormatFrame.BARE
+
+    def format_body(self, spec: FormatSpec, /) -> list[str] | str:
+        """Include active prefix in framed/verbose views; keep bare output canonical."""
+        items: list[str] = sorted(self)
+        if not self.prefix or self._is_bare(spec):
+            return items
+        joined: str = spec.join_sep(self.sep).join(
+            _fmt.stringed(item, verbose=spec.verbose) for item in items
+        )
+        _tag = f"prefix={self.prefix!r}" if spec.verbose else f"{self.prefix}*"
+        if not joined:
+            return _tag
+        return f"{_tag}\n{joined}" if spec.newline else f"{_tag} | {joined}"
+
     @classmethod
     def absorb(cls, target: _DataClassOrType, /, *, prefix: str = "") -> Self:
         """Retrieve cached FieldSet for a DataClass class or instance."""
@@ -132,7 +158,7 @@ class FieldSet(NormSet):
         ).with_prefix(prefix)
 
     @classmethod
-    @cache  # CHECK: why is this separated? as subhook? because of the cache?
+    @cache
     def _absorb(cls, target: _DataClassOrType) -> Self:
         """Cache canonical field names once per DataClass"""
         return cls(field.name for field in fields(target))
@@ -145,16 +171,11 @@ class FieldSet(NormSet):
     def prefix(self) -> str:
         return self._normstate.get("prefix", "")
 
-    # TASK: figure our if the prefix is more like an edge case
-    # - handle it already here? or reduce importance?
-
-    def with_prefix(self, prefix: str = "") -> Self:  # RENAME:??
+    def with_prefix(self, prefix: str = "") -> Self:
         """FieldSet with new lookup prefix without re-stripping stored keys"""
         if prefix == self.prefix:
             return self
         unit: Self = frozenset.__new__(type(self), self)
-
-        # WARN: how to mutate this on FrozenSet?
         unit._normstate = {**self._normstate, "prefix": prefix}
         return unit
 
@@ -166,14 +187,12 @@ def _mutable(data: object, /) -> TypeGuard[MutableMapping]:
 #  LINE: -- Channels -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class CliChannel(frozenset):
+class CliChannel(FormatMixin, frozenset[str]):
     """Guard the active Channels and Rules for Matching"""
 
     __slots__ = ()
-
-    def __str__(self):
-        name: str = type(self).__name__[:-7]
-        return f"{name}{{{'-'.join(f'{i}' for i in self)}}}"
+    icon: Any = "⚡"
+    sep: Any = "-"
 
     def __new__(
         cls,
@@ -201,12 +220,16 @@ class CliChannel(frozenset):
             else super().__contains__(self.format(target))
         )
 
+    def joins(self) -> list[str]:
+        """Return deterministically sorted active tokens for formatting"""
+        return sorted(self)
+
     @classmethod
     def _tokenize(cls, target: _Tokens, /) -> set[str]:
         return {token for raw in _iter(target) if (token := cls.format(raw))}
 
     @classmethod
-    def format(cls, target: str, /) -> str:  # IDEA: target:object
+    def format(cls, target: str, /) -> str:
         return target.strip().lower()
 
 
@@ -219,6 +242,7 @@ class ScopeChannel(CliChannel):
     """Object/target scope matcher supporting substring rules and '*' wildcard."""
 
     __slots__ = ()
+    icon: Any = "◎"
     WILDCARD: ClassVar[str] = "*"
 
     def __contains__(self, target: object, /) -> bool:

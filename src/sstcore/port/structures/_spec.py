@@ -42,7 +42,7 @@ class SpecBase:
         return FieldSet.absorb(cls, prefix=prefix)
 
     @classmethod
-    def is_unit(cls, target: object, /) -> _t.TypeIs[Self]:
+    def is_unit(cls, target: object, /) -> _t.TypeIs[Self]:  # CHECK:
         return isinstance(target, cls)
 
     @classmethod
