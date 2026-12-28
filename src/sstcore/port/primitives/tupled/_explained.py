@@ -51,7 +51,7 @@ class ExplainedTuple[T: Any = Any](ExplainedData[T], TupleBase):
         out: dict[T, Self] = {}
         for item in items:
             if item.origin in out:
-                raise TupleValueError.duplicate_origin(item.origin)
+                raise TupleValueError.duplicated(item.origin)
             out[item.origin] = item
         return out
 
@@ -66,7 +66,7 @@ class ExplainedTuple[T: Any = Any](ExplainedData[T], TupleBase):
                 val: Any = getattr(flag, attr.public_name, None)
                 if isinstance(val, cls):
                     return val
-        raise TupleKeyError(flag)
+        raise TupleKeyError.missing(flag)
 
     @classmethod
     def combine(

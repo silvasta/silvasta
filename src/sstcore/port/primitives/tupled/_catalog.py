@@ -103,11 +103,7 @@ class NamedValue[T: Any = Any](
         return HashedTuple(self.name, self.value, strict=strict)
 
 
-class SingleTuple[T: Any = Any](
-    SingleTupleData[T],
-    # KeyFormatMixin,  # TEST: maybe, for sure Args, not Kwargs, maybe just add later?
-    TupleBase,
-):
+class SingleTuple[T: Any = Any](SingleTupleData[T], TupleBase):
     """Shared base forwarding collection protocols to a single inner `data` slot."""
 
     def __iter__(self) -> _cabc.Iterator[Any]:
@@ -167,7 +163,7 @@ class VariadicsBase[
         yield from self.args
         yield from self.kwargs
 
-    def _feed_parts(self) -> tuple[_T.Tuple, _T.StrMap]:
+    def parts(self) -> tuple[_T.Tuple, _T.StrMap]:
         return tuple(self.args.data), self.kwargs.data
 
 

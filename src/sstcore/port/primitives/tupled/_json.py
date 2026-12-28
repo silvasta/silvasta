@@ -75,7 +75,7 @@ def named_tuple_from_json[T: Tupled](_cls: type[T], raw: Any) -> list[T]:
 
     def _from_json[B: Tupled](cls: type[B], data: object, /) -> B:
         if not isinstance(data, dict):
-            raise JsonTypeError(cls, data, expected="Object")
+            raise JsonTypeError.expected(cls, data)
         schema: TupleSchema = extract_tuple_schema(cls)
         coerced: dict[str, Any] = {
             key: _coerce_json(schema.annotations.get(key), value)
@@ -85,6 +85,6 @@ def named_tuple_from_json[T: Tupled](_cls: type[T], raw: Any) -> list[T]:
         return cls(*resolved)
 
     if not isinstance(raw, list):
-        raise JsonTypeError(_cls, raw, expected="Array")
+        raise JsonTypeError.expected(_cls, raw, what="Array")
 
     return [_from_json(_cls, item) for item in raw]

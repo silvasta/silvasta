@@ -41,7 +41,7 @@ __all__: list[str] = [
     "catalog",
 ]
 
-# AI: all imports below the __all__
+# AI: all regular imports belong below the __all__
 # - the only exceptions are otherwise undesired: import *
 
 from ..._types import _LockedClsMeta

@@ -29,7 +29,7 @@ from . import _core
 from ._core import KeyFormatting, Variadics, default_keyformat
 from ._error import TupleViewError
 
-if _typing.TYPE_CHECKING:
+if _typing.TYPE_CHECKING:  # TASK: remove this somehow
     from ._params import Params
 
 
@@ -79,7 +79,7 @@ class SlotView(AttrView):
 
     type Id = SlotView | AttrView.Slot
 
-    @classmethod  # coerce: Callable[[SlotViewId], Self]
+    @classmethod
     def coerce(cls, view: Id, /) -> Self:
         return super().coerce(view)
 
@@ -151,6 +151,27 @@ class CaptureMixin:
         )
 
 
+class AnnotatedVarMixin:
+    """Shared annotation introspection for variable descriptors (SigVar, TypedVar)."""
+
+    __slots__ = ()
+
+    name: str
+    annotation: Any
+
+    @property
+    def has_annotation(self) -> bool:
+        return self.annotation is not VOID
+
+    @property
+    def typename(self) -> str:
+        return (
+            self.annotation.__name__
+            if isinstance(self.annotation, type)
+            else f"{self.annotation}"
+        )
+
+
 class KeyFormatMixin:
     """Uniform class- and instance-level string key formatting via UnitField."""
 
@@ -171,20 +192,40 @@ class FeedMixin:
     """Uniform callable feeding, currying (.bind), and `@` composition."""
 
     __slots__ = ()
-    _variadics_cls: ClassVar[type[Any]]  # CHECK: Params?
+    _variadics_cls: ClassVar[type[Any]]  # CHECK: Params? (for the type hint)
 
     type RawFeedable = _T.Seq | _T.StrMap
     type Feedable = FeedMixin | RawFeedable
 
+    def parts(self) -> Variadics:
+        """Return `(positional_tuple, keyword_mapping)` for invoke or compose."""
+        raise NotImplementedError(type(self))
+
     def feed[R](self, func: _T.Call[..., R], /) -> R:
         """Invoke callable with unpacked positional and keyword parts."""
-        _args, _kwargs = self._feed_parts()
-        return func(*_args, **_kwargs)
+        args, kwargs = self.parts()
+        return func(*args, **kwargs)
 
     def bind[R](self, func: _T.Call[..., R], /) -> partial[R]:
         """Partially bind positional and keyword parts onto callable."""
-        _args, _kwargs = self._feed_parts()
-        return partial(func, *_args, **_kwargs)
+        args, kwargs = self.parts()
+        return partial(func, *args, **kwargs)
+
+    @classmethod
+    def merge(cls, left: Variadics, right: Variadics, /) -> Params[Any, Any]:
+        (_a1, _k1), (_a2, _k2) = left, right
+        return cls._variadics_cls((*_a1, *_a2), {**_k1, **_k2})
+
+    @staticmethod
+    def coerce(target: object, /) -> MayNot[Variadics]:
+        """Find `(args_tuple, kwargs_map)` from FeedMixin, Mapping, or Sequence."""
+        if isinstance(target, FeedMixin):
+            return target.parts()
+        if _core.is_string_map(target):
+            return (), target
+        if _core.is_plain_seq(target):
+            return tuple(target), {}
+        return None
 
     @overload
     def __matmul__(self, other: Feedable, /) -> Params[Any, Any]: ...
@@ -193,8 +234,8 @@ class FeedMixin:
     def __matmul__(self, other: Any, /) -> Any:
         """Multiply 'args @ kwargs @ params' or apply 'params @ func'"""
         return (
-            self._merge_parts(self._feed_parts(), rhs)
-            if (rhs := _coerce_feed_parts(other)) is not None
+            self.merge(self.parts(), rhs)
+            if (rhs := self.coerce(other)) is not None
             else self.feed(other)
             if callable(other)
             else NotImplemented
@@ -203,57 +244,6 @@ class FeedMixin:
     def __rmatmul__(self, other: RawFeedable, /) -> Params[Any, Any]:
         return (
             NotImplemented
-            if (lhs := _coerce_feed_parts(other)) is None
-            else self._merge_parts(lhs, self._feed_parts())
-        )
-
-    # TASK: think about exposing:
-
-    def _feed_parts(self) -> Variadics:  # NEXT: what to make public/private?
-        """Return (positional_tuple, keyword_mapping) for invocation or composition."""
-        raise NotImplementedError(type(self))
-
-    @classmethod  # NEXT: what to make public/private?
-    def _merge_parts(
-        cls, left: Variadics, right: Variadics, /
-    ) -> Params[Any, Any]:  # CHECK:
-        (_a1, _k1), (_a2, _k2) = left, right
-        return cls._variadics_cls((*_a1, *_a2), {**_k1, **_k2})
-
-
-# NEXT: what to make public/private? this as FeedMixin.coerce?
-def _coerce_feed_parts(target: object, /) -> MayNot[Variadics]:
-    """Find (args_tuple, kwargs_map) from FeedMixin, Mapping, or Sequence"""
-
-    if isinstance(target, FeedMixin):
-        return target._feed_parts()
-
-    if _core.is_string_map(target):
-        return (), target
-
-    if _core.is_plain_seq(target):
-        return tuple(target), {}
-
-
-#  LINE: -- Data-Shape Mixins -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-class AnnotatedVarMixin:
-    """Shared annotation introspection for variable descriptors (SigVar, TypedVar)."""
-
-    __slots__ = ()
-
-    name: str
-    annotation: Any
-
-    @property
-    def has_annotation(self) -> bool:
-        return self.annotation is not VOID
-
-    @property
-    def typename(self) -> str:
-        return (
-            self.annotation.__name__
-            if isinstance(self.annotation, type)
-            else f"{self.annotation}"
+            if (lhs := self.coerce(other)) is None
+            else self.merge(lhs, self.parts())
         )

@@ -22,7 +22,6 @@ class Var[T: Any = Any](NamedValue[T], FeedMixin):
     """Concrete `(name, value)` variable with callable invocation and FeedMixin."""
 
     sep = UnitField[str]("=")
-    # REMOVE: now in NamedValue: keyformat = UnitField[KeyFormatting](lambda v: f"{v}")
 
     def __new__(cls, name: object, value: T, /) -> Self:
         key: str = name if isinstance(name, str) else cls.format_key(name)
@@ -36,7 +35,7 @@ class Var[T: Any = Any](NamedValue[T], FeedMixin):
             else f"Not Callable: {self}[{self.value!r}]"
         )
 
-    def _feed_parts(self) -> tuple[_T.Tuple, _T.StrMap]:
+    def parts(self) -> tuple[_T.Tuple, _T.StrMap]:
         return (), {self.name: self.value}
 
     @classmethod
@@ -70,14 +69,12 @@ def get_named_value_item[T](
     """Support positional [0, 1], slice [:], and mapping-style [target.name] access."""
     if isinstance(key, slice):
         return tuple.__getitem__(target, key)
-    if isinstance(key, int) and not isinstance(key, bool):
-        if key == 0:
-            return target.name
-        if key == 1:
-            return target.value
-        raise TupleIndexError(f"{target} got index={key} but needs [0, 1]")
     if isinstance(key, str):
-        if key != (name := target.name):
-            raise TupleKeyError(f"{target} got {key=} but needs {name=}")
+        if key != target.name:
+            raise TupleKeyError.pair(target, key)
         return target.value
-    raise TupleTypeError(f"{target}: Unknown {type(key)}[{key=}]")
+    if isinstance(key, bool) or not isinstance(key, int):
+        raise TupleTypeError.pair(target, key)
+    if key not in (0, 1):
+        raise TupleIndexError.pair(target, key)
+    return target.name if key == 0 else target.value

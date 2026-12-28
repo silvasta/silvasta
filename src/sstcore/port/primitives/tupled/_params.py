@@ -32,15 +32,14 @@ class Params[A: _cabc.Sequence[Any] = _T.Tuple, K: _T.Map = _T.StrDict](
     @overload
     def __new__(
         cls,
-        # args: Args[Any] | _cabc.Iterable[Any] = ARGS,
-        # kwargs: Kwargs[Any] | _T.StrMap = KWARGS,
         args: Argable = ARGS,
         kwargs: Kwargable = KWARGS,
+        /,  # CHECK:
     ) -> Self: ...
     def __new__(cls, args: Any = ARGS, kwargs: Any = KWARGS) -> Any:
         if isinstance(args, cls):
             if kwargs is not KWARGS:
-                raise TupleTypeError.extra_kwargs(cls)
+                raise TupleTypeError.conflict(cls, "Instance and extra kwargs")
             return args
         return tuple.__new__(cls, (Args(args), Kwargs(kwargs)))
 
@@ -50,8 +49,8 @@ class Params[A: _cabc.Sequence[Any] = _T.Tuple, K: _T.Map = _T.StrDict](
     def __getitem__(self, key: slice, /) -> tuple[Any, ...]: ...
     @overload
     def __getitem__(self, key: str, /) -> Any: ...
-    def __getitem__(self, key: str) -> Any:
-        return self.kwargs[key]
+    def __getitem__(self, key: str | SupportsIndex | slice, /) -> Any:
+        return self.kwargs[key] if isinstance(key, str) else self.args[key]
 
     @classmethod
     def _from_capture(cls, data: _T.StrMap, /) -> Self:
@@ -81,6 +80,16 @@ class Params[A: _cabc.Sequence[Any] = _T.Tuple, K: _T.Map = _T.StrDict](
         if is_kwargable(other):
             return type(self)(self.args, self.kwargs | other)
         return NotImplemented
+
+    def ___or__(self, other: Params | Kwargs[Any] | _T.StrMap, /) -> Self:
+        """Merge two Params (concatenating args and updating kwargs)."""
+        return (
+            type(self)(self.args + other.args, self.kwargs | other.kwargs)
+            if isinstance(other, Params)
+            else type(self)(self.args, self.kwargs | other)
+            if is_kwargable(other)
+            else NotImplemented
+        )
 
     def __ror__(self, other: object, /) -> Self:
         return (

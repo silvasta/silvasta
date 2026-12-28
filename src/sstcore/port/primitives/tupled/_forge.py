@@ -18,7 +18,7 @@ from ..._types import _T
 from ...empty import VOID, May
 from .._zero import resolve_type_hints
 from ._core import Tupled, is_tuplebase_cls
-from ._error import TupleCreateError
+from ._error import TupleCreateError, TupleTypeError
 
 
 @cache
@@ -49,7 +49,7 @@ class TupleSchema(NamedTuple):
     annotations: _T.StrDict
 
     def resolve(
-        self, cls: type[Tupled], args: _T.Tuple, kwargs: _SD, /
+        self, cls: type[Tupled], args: _T.Tuple, kwargs: _T.StrDict, /
     ) -> list[Any]:
         """Bind positional, keyword, and flattened prefix arguments to field order."""
 
@@ -70,7 +70,7 @@ class TupleSchema(NamedTuple):
         if not missing and not pending:
             return resolved
 
-        raise TupleCreateError(cls, missing=missing, pending=pending)
+        raise TupleCreateError.unresolved(cls, missing=missing, pending=pending)
 
     def _resolve_field(self, field: str, bound: _SD, pending: _SD, /) -> Any:
         return (
@@ -88,11 +88,13 @@ class TupleSchema(NamedTuple):
             return None
         return VOID
 
-    def _resolve_tupled(self, field: str, pending: _SD, bound: _SD) -> May:
+    def _resolve_tupled(
+        self, field: str, pending: _T.StrDict, bound: _T.StrDict
+    ) -> May:
         _field_type = self.annotations.get(field)
         _tupled_cls = _typing.get_origin(_field_type) or _field_type
         if not is_tuplebase_cls(_tupled_cls):
-            raise TupleCreateError.unmixed_base(_tupled_cls)
+            raise TupleTypeError.unmixed(_tupled_cls)
 
         if (field_value := bound.get(field, VOID)) is not VOID:
             return _tupled_cls.create(field_value)
@@ -102,26 +104,71 @@ class TupleSchema(NamedTuple):
             return self.defaults[field]
         return _tupled_cls.create()
 
-    def split_kwargs(self, cls, bound: _SD, kwargs: _SD, /) -> _SD:
-        """Extract Kwargs, Sort into Pending or mutate In-Place into Bound"""
-
-        def _multiple_field_values(duplicated: str) -> TupleCreateError:
-            return TupleCreateError.fields(cls, duplicated, op="split_kwargs")
-
+    def split_kwargs(
+        self, cls: type[Tupled], bound: _SD, kwargs: _SD, /, *, overwrite=False
+    ) -> _T.StrDict:
+        """Sort kwargs into field-bound updates vs pending (prefix) keys."""
         pending: _T.StrDict = {}
-
-        def _sort_next_item(field_name: str, field_value: Any, /) -> None:
-            if field_name in self.fields:
-                if field_name in bound:
-                    raise _multiple_field_values(duplicated=field_name)
-                bound[field_name] = field_value
-            else:
-                pending[field_name] = field_value
-
-        for field_name, field_value in kwargs.items():
-            _sort_next_item(field_name, field_value)
-
+        for name, value in kwargs.items():
+            if name not in self.fields:
+                pending[name] = value
+                continue
+            if name in bound and not overwrite:
+                raise TupleCreateError.fields(cls, name, op="split_kwargs")
+            bound[name] = value
         return pending
+
+    def resolve_evolve(
+        self, instance: Tupled, changes: _T.StrMap, /
+    ) -> list[Any]:
+        """Patch `instance` with `changes`, evolving nested TupleBase fields in place."""
+        current: _T.StrDict = dict(
+            zip(self.fields, tuple.__iter__(instance), strict=True)  # ty:ignore
+        )  # LATER: sync with iter_tuplefields, maybe branch or overload
+        bound: _T.StrDict = dict(current)
+        explicit: set[str] = set(changes) & set(self.fields)
+        pending: _T.StrDict = self.split_kwargs(
+            cls := type(instance), bound, dict(changes), overwrite=True
+        )
+
+        def _resolve_evole_step(field):
+            return self._evolve_field(
+                cls, field, bound, pending, explicit, current[field]
+            )
+
+        _resolved = [_resolve_evole_step(field) for field in self.fields]
+
+        if not pending:
+            return _resolved
+
+        raise TupleCreateError.unresolved(cls, op="evolve", pending=pending)
+
+    def _evolve_field(
+        self,
+        cls: type[Tupled],
+        field: str,
+        bound: _T.StrDict,
+        pending: _T.StrDict,
+        explicit: set[str],
+        current: Any,
+        /,
+    ) -> Any:
+        annotation: Any = self.annotations.get(field)
+        tupled_cls: Tupled = _typing.get_origin(annotation) or annotation
+        if not is_tuplebase_cls(tupled_cls):
+            return bound[field]
+
+        prefixed: _T.StrDict = _extract_prefix(field, pending)
+        if field in explicit:
+            if prefixed:
+                raise TupleCreateError.fields(cls, field, op="evolve")
+            return tupled_cls.create(bound[field])
+
+        if prefixed:
+            if isinstance(current, Tupled):
+                return current.evolve(**prefixed)
+            return tupled_cls.create(**prefixed)
+        return current
 
 
 def _extract_prefix(field: str, pending: _T.StrDict, /) -> _T.StrDict:

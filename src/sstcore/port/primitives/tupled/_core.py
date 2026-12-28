@@ -20,6 +20,7 @@ __all__: list[str] = [
     # concrete container mergers
     "merge_into_sequence",
     "merge_into_mapping",
+    "MergeTypeError",
 ]
 
 import collections.abc as _cabc
@@ -98,7 +99,7 @@ def is_tuplebase_cls(target: object, /) -> _typing.TypeIs[type[Tupled]]:
     return isinstance(cls, type) and issubclass(cls, Tupled)
 
 
-def is_plain_seq(target: object, /) -> _typing.TypeIs[_T.Seq]:
+def is_plain_seq(target: object, /) -> _typing.TypeGuard[_T.Seq]:
     """Is the target a non-text Sequences and not a structured Tupled record?"""
     return is_notext_seq(target) and not isinstance(target, Tupled)
 
@@ -122,7 +123,6 @@ def _is_text(target: object, /) -> TypeIs[_TextOrMap]:
 
 
 def _is_tupled(target: object, /) -> TypeIs[Tupled]:
-    """Is the Target like a char Iterable?"""
     return isinstance(target, Tupled)
 
 
@@ -131,8 +131,17 @@ def _is_seq(target: object, /) -> TypeIs[_T.Seq]:
     return isinstance(target, _cabc.Sequence)
 
 
+def _is_map(target: object, /) -> TypeIs[_T.Map]:
+    """Is the Target a Mapping?"""
+    return isinstance(target, _cabc.Sequence)
+
+
 class MergeTypeError(SstPortError, TypeError):
-    """Raise on Failed Operations outside of Operators"""
+    """
+    Raise on Failed Operations outside of Operators
+
+    - disjointed from _error as it might move with merge_* below
+    """
 
 
 @overload
@@ -160,7 +169,7 @@ def merge_into_sequence(left: object, right: object, /) -> Any:
     if not _is_seq(left) or _is_text(left) or _is_tupled(left):
         raise MergeTypeError(f"{left=} failed the entry conditions")
 
-    if not _is_seq(right) or _is_text(right) or _is_tupled(right):
+    if not _is_seq(right) or _is_text(right):
         raise MergeTypeError(f"{right=} failed the entry conditions")
 
     if (cls := type(left)) is tuple:
@@ -171,6 +180,7 @@ def merge_into_sequence(left: object, right: object, /) -> Any:
     if (lhs_add := getattr(cls, "__add__", None)) is not None:
         payload: _T.Seq = _try_sequence_payload(cls, right)
         if _is_valid(result := lhs_add(left, payload), cls):
+            # LATER: consider guarding lhs_add
             return result
 
     return _last_try_feed_or_raise(cls, (*left, *right))
@@ -216,7 +226,7 @@ def merge_into_mapping[M: _T.Map](left: M, right: _T.Map, /) -> M:
 def merge_into_mapping(left: object, right: object, /) -> Any:
     """Merge {left | right} and preserve the left mapping type"""
 
-    if not is_string_map(left) or not is_string_map(right):
+    if not _is_map(left) or not _is_map(right):
         raise MergeTypeError(f"{left=} or {right=} failed the entry conditions")
 
     if (cls := type(left)) is dict:
@@ -224,6 +234,7 @@ def merge_into_mapping(left: object, right: object, /) -> Any:
 
     if (lhs_or := getattr(cls, "__or__", None)) is not None:
         if _is_valid(result := lhs_or(left, dict(right)), cls):
+            # LATER: consider guarding lhs_or
             return result
 
     return _last_try_feed_or_raise(cls, {**left, **right})
