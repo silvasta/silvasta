@@ -11,12 +11,11 @@ __all__: list[str] = [
 from collections.abc import Iterable, Mapping
 from typing import Any, Self
 
-from ._base import TupleBase
-from ._catalog import ExplainedData
+from ._catalog import ExplainedBase
 from ._core import TupleKeyError, TupleValueError
 
 
-class ExplainedTuple[T: Any = Any](ExplainedData[T], TupleBase):
+class ExplainedTuple[T: Any = Any](ExplainedBase[T]):
     """Hold explanation data and formatting rules for an origin object or Enum/IntFlag."""
 
     @classmethod

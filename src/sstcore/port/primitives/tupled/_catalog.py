@@ -13,7 +13,6 @@ __all__: list[str] = [
     "extract_slots",
     "CaptureMixin",
     "FeedMixin",
-    "NamedValueMixin",
     "ExplainedMixin",
     "AnnotatedVarMixin",
     # pure data schemas
@@ -36,6 +35,7 @@ import builtins as _b
 import collections.abc as _cabc
 import inspect as _inspect
 import typing as _typing
+from collections.abc import KeysView
 from inspect import _ParameterKind
 from typing import Any, Self
 
@@ -43,6 +43,7 @@ from ..._types import _T
 from ...empty import VOID
 from .._field import UnitField
 from .._hashed import HashedTuple
+from ..format import format_named_value
 from ._base import TupleBase
 from ._mixins import (
     AnnotatedVarMixin,
@@ -50,7 +51,6 @@ from ._mixins import (
     ExplainedMixin,
     FeedMixin,
     MapView,
-    NamedValueMixin,
     SlotView,
     VarsView,
     extract_slots,
@@ -98,12 +98,21 @@ class TypedVarData(_typing.NamedTuple):
 #  LINE: -- Bases  -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class NamedValue[T: Any = Any](
-    NamedValueData[T],
-    NamedValueMixin[T],
-    TupleBase,
-):
-    """Shared base for `(name, value)` pairs with dual tuple/mapping indexing."""
+class NamedValue[T: Any = Any](NamedValueData[T], TupleBase):
+    """Shared base for (name, value) pairs"""
+
+    def __bool__(self) -> bool:
+        return bool(self.value)
+
+    def __format__(self, spec: str) -> str:
+        return format_named_value(self, spec)
+
+    def keys(self) -> KeysView[str]:
+        return KeysView({self.name: None})
+
+    def hashed(self, strict: bool = True) -> HashedTuple:
+        """Recursively freeze and hash (strict=False falls back to str(obj))."""
+        return HashedTuple(self.name, self.value, strict=strict)
 
 
 class SingleTuple[T: Any = Any](SingleTupleData[T], TupleBase):

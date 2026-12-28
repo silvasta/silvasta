@@ -16,6 +16,7 @@ from typing import Any, NamedTuple
 
 from ..._types import _T
 from ...empty import VOID
+from .._zero import resolve_type_hints
 from ._core import TupleCreateError, Tupled, is_tuplebase_cls
 
 
@@ -35,29 +36,7 @@ def extract_tuple_schema(cls: type[Tupled]) -> TupleSchema:
         ):
             defaults[field] = param.default
 
-    return TupleSchema(fields, defaults, _resolve_generic_annotations(cls))
-
-
-def _resolve_generic_annotations(cls: type) -> _T.StrDict:
-    """Collect type hints and substitute specialized generic base arguments."""
-    # TODO: use primitives.flow._typeargs!
-    hints: _T.StrDict = _typing.get_type_hints(cls)
-    substitutions: dict[Any, Any] = {}
-    for base in getattr(cls, "__mro__", ()):
-        for orig_base in getattr(base, "__orig_bases__", ()):
-            if (origin := _typing.get_origin(orig_base)) is None:
-                continue
-            _params = getattr(origin, "__type_params__", ()) or getattr(
-                origin, "__parameters__", ()
-            )
-            _args = _typing.get_args(orig_base)
-            for param, arg in zip(_params, _args, strict=False):
-                substitutions.setdefault(param, substitutions.get(arg, arg))
-    if substitutions:
-        for key, hint in list(hints.items()):
-            if hint in substitutions:
-                hints[key] = substitutions[hint]
-    return hints
+    return TupleSchema(fields, defaults, resolve_type_hints(cls))
 
 
 def _extract_prefix(field: str, pending: _T.StrDict, /) -> _T.StrDict:
@@ -107,14 +86,12 @@ class TupleSchema(NamedTuple):
     ) -> list[Any]:
         """Bind positional, keyword, and flattened prefix arguments to field order."""
         if (n_args := len(args)) > (n_fields := len(self.fields)):
-            raise TupleCreateError(
+            raise TupleCreateError(  # TODO: max 1 line
                 cls,
                 reason=f"takes at most {n_fields} positional arguments, got {n_args}",
             )
-
         bound: _T.StrDict = dict(zip(self.fields, args, strict=False))
         pending: _T.StrDict = _partition_kwargs(cls, self.fields, bound, kwargs)
-
         resolved: list[Any] = []
         missing: list[str] = []
 
@@ -139,6 +116,7 @@ class TupleSchema(NamedTuple):
         field_type: object = self.annotations.get(field)
         has_bound: bool = field in bound
         field_value: Any = bound.get(field)
+        # TASK: how to slim this down?
 
         if is_tuplebase_cls(field_type):
             child_cls: type[Tupled] = (

@@ -17,8 +17,8 @@ from typing import Any, Self
 from ..._types import Types as _T  # noqa:N814
 from .._field import UnitField
 from ..format import FormatMixin
-from . import _core, _forge
-from ._core import TupleCreateError, TupleTypeError
+from . import _core
+from ._core import TupleCreateError, Tupled, TupleTypeError
 from ._forge import extract_tuple_schema
 from ._json import named_tuple_from_json, named_tuple_to_json
 
@@ -28,7 +28,7 @@ def is_tuplebased(target: object, /) -> _typing.TypeIs[TupleBase]:
     return isinstance(target, TupleBase)
 
 
-class TupleBase(FormatMixin, _forge.Tupled):
+class TupleBase(FormatMixin, Tupled):
     """Inject Formatting, Construction, Evolution, and JSON I/O into Tuples"""
 
     __iter__: Any
@@ -82,6 +82,7 @@ class TupleBase(FormatMixin, _forge.Tupled):
         return cls(*extract_tuple_schema(cls).resolve(cls, args, kwargs))
 
     def evolve(self, **changes: Any) -> Self:  # TODO: how to type this?
+        # TASK: figure out setup for typing TupleBase.evolve and TupleBase.create
         """Return a new instance with updated fields, routed through cls.__new__."""
         current: dict[str, Any] = dict(self.fields())
         if unknown := changes.keys() - current.keys():
@@ -90,7 +91,7 @@ class TupleBase(FormatMixin, _forge.Tupled):
         current.update(changes)
         return type(self)(*[current[field] for field in type(self)._fields])
 
-    @classmethod  # TODO: version for self?
+    @classmethod  # TASK: version for self? maybe only for self?
     def write(cls, path: Path, *items: Self, indent: int = 2) -> list[Any]:
         """Serialize a variadic sequence of instances to a JSON file."""
         serialized: list[Any] = named_tuple_to_json(items)

@@ -21,7 +21,7 @@ from ._kwargs import KWARGS, Kwargs, VarKey, is_kwargable, is_varkey
 
 
 class Params[A: _cabc.Sequence[Any] = _T.Tuple, K: _T.Map = _T.StrDict](
-    VariadicsBase[Args[A], Kwargs[K]]  # CHECK: why from Kwargs?
+    VariadicsBase[Args[A], Kwargs[K]]
 ):
     """Capture and Visualize 1 Signature"""
 
@@ -39,13 +39,38 @@ class Params[A: _cabc.Sequence[Any] = _T.Tuple, K: _T.Map = _T.StrDict](
         if isinstance(args, cls):
             if kwargs is KWARGS:
                 return args
-            raise TupleTypeError(
+            raise TupleTypeError(  # TODO: shorten
                 f"{cls.__name__}() cannot take kwargs alongside a {cls.__name__} instance"
             )
         return tuple.__new__(cls, (Args(args), Kwargs(kwargs)))
 
-    def __bool__(self) -> bool:
-        return bool(self.args) or bool(self.kwargs)
+    @overload
+    def __getitem__(self, key: SupportsIndex, /) -> Any: ...
+    @overload
+    def __getitem__(self, key: slice, /) -> tuple[Any, ...]: ...
+    @overload
+    def __getitem__(self, key: str, /) -> Any: ...
+    def __getitem__(self, key: str) -> Any:
+        return self.kwargs[key]
+
+    @classmethod
+    def _from_capture(cls, data: _T.StrMap, /) -> Self:
+        """Route `.vars(target)` into `kwargs`."""
+        return cls(ARGS, Kwargs(data))
+
+    @classmethod
+    def _from_slots(cls, data: _T.StrMap, /) -> Self:
+        """Route `.slots(target)` into `args` so `slots | vars == inspect`."""
+        return cls(Args._from_capture(data), KWARGS)
+
+    @classmethod
+    def _from_inspect(cls, slots: _T.StrMap, attrs: _T.StrMap, /) -> Self:
+        """Capture `__slots__` in `args` and `vars()` in `kwargs`."""
+        return cls(Args._from_capture(slots), Kwargs(attrs))
+
+    @classmethod
+    def absorb(cls, *args: Any, **kwargs: Any) -> Self:
+        return cls(Args(args), Kwargs(kwargs))
 
     def __or__(self, other: Params | Kwargs[Any] | _T.StrMap, /) -> Self:
         """Merge two Params (concatenating args and updating kwargs)."""
@@ -91,37 +116,6 @@ class Params[A: _cabc.Sequence[Any] = _T.Tuple, K: _T.Map = _T.StrDict](
             if not is_varkey(other)
             else type(self)(self.args, self.kwargs - other)
         )
-
-    def __iter__(self) -> _cabc.Iterator[Any]:
-        yield from self.args
-
-    @overload
-    def __getitem__(self, key: SupportsIndex, /) -> Any: ...
-    @overload
-    def __getitem__(self, key: slice, /) -> tuple[Any, ...]: ...
-    @overload
-    def __getitem__(self, key: str, /) -> Any: ...
-    def __getitem__(self, key: str) -> Any:
-        return self.kwargs[key]
-
-    @classmethod
-    def _from_capture(cls, data: _T.StrMap, /) -> Self:
-        """Route `.vars(target)` into `kwargs`."""
-        return cls(ARGS, Kwargs(data))
-
-    @classmethod
-    def _from_slots(cls, data: _T.StrMap, /) -> Self:
-        """Route `.slots(target)` into `args` so `slots | vars == inspect`."""
-        return cls(Args._from_capture(data), KWARGS)
-
-    @classmethod
-    def _from_inspect(cls, slots: _T.StrMap, attrs: _T.StrMap, /) -> Self:
-        """Capture `__slots__` in `args` and `vars()` in `kwargs`."""
-        return cls(Args._from_capture(slots), Kwargs(attrs))
-
-    @classmethod
-    def absorb(cls, *args: Any, **kwargs: Any) -> Self:
-        return cls(Args(args), Kwargs(kwargs))
 
 
 FeedMixin._variadics_cls = Params

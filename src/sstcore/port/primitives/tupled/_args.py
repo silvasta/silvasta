@@ -25,10 +25,14 @@ from ._catalog import CaptureMixin, FeedMixin, SingleTuple
 from ._core import KeyFormatting, Tupled, TupleTypeError
 from ._var import Var
 
-if _typing.TYPE_CHECKING:  # CHECK:
-    pass
+# AI_TASK: symmetric setup of Args/Kwargs
+# - Argable/Kwargable and is_(kw)argable
+# - merge_into_(sequence|mapping)
+# - normalize/unwrap: Mapping->Kwargs.data, Sequence|Args.data
 
 type Argable[T = Any] = Args[Any] | _cabc.Sequence[T]
+
+# TODO: Args.normalize: unwrap Argable -> *seq
 
 
 def is_plain_seq(target: object, /) -> _typing.TypeIs[_cabc.Sequence[Any]]:
@@ -48,6 +52,7 @@ class Args[S: _cabc.Sequence[Any] = _T.Tuple](
 
     sep = UnitField[str](", ")
     icon = UnitField[str]("*")
+    # TODO: keyformat, check ._var, one setup for all var+ that need it
     keyformat = UnitField[KeyFormatting](lambda v: f"{v}")
 
     @overload
@@ -93,14 +98,14 @@ class Args[S: _cabc.Sequence[Any] = _T.Tuple](
     def __add__(self, other: Self | _cabc.Sequence) -> Self:
         return (
             NotImplemented
-            if is_argable(other)
+            if not is_argable(other)
             else type(self).absorb(*self, *other)  # CHECK:
         )
 
     def __radd__[Seq: _cabc.Sequence](self, other: Seq) -> Seq:
         return (
             NotImplemented
-            if is_notext_seq(other)
+            if not is_plain_seq(other)
             else merge_into_sequence(other, self.data)
         )
 
@@ -148,6 +153,7 @@ def merge_into_sequence[Seq: _T.Seq](
 ) -> Seq | NotImplementedType: ...
 def merge_into_sequence(target: _T.Seq, extra: _T.Seq, /) -> Any:
     """Concatenate `[target + extra]` preserving the concrete sequence type of `target`."""
+    # IDEA: raise instead of NotImplemented? check before call
     if (cls := type(target)) is tuple:
         return (*target, *extra)
     if cls is list:

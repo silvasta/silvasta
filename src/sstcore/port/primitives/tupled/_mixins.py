@@ -12,12 +12,11 @@ __all__: list[str] = [
     "extract_slots",
     "CaptureMixin",
     "FeedMixin",
-    "NamedValueMixin",
     "ExplainedMixin",
     "AnnotatedVarMixin",
 ]
 
-from collections.abc import Callable, KeysView
+from collections.abc import Callable
 from enum import StrEnum
 from functools import partial
 from typing import Any, ClassVar, Literal, Self
@@ -26,15 +25,8 @@ from ..._types import _T
 from ...empty import VOID
 from .._field import UnitField
 from .._frozen import frozendict
-from .._hashed import HashedTuple
 from ..flow import SlotWalker
-from ..format import (
-    EXPLAIN_GATE,
-    FormatGate,
-    FormatSpec,
-    format_explain_body,
-    format_named_value,
-)
+from ..format import EXPLAIN_GATE, FormatGate, FormatSpec, format_explain_body
 from ._core import TupleViewError
 
 type VarsView = Literal["live", "dict", "frozen"] | MapView
@@ -42,6 +34,7 @@ type SlotView = Literal["dict", "frozen"] | MapView  # FIX: invalid state added?
 
 
 class MapView(StrEnum):
+    # IDEA: some BaseView(StrEnum) -> VarsView|SlotView subclasses
     """Control mutability and aliasing of captured attribute mappings."""
 
     LIVE = "live"
@@ -158,47 +151,43 @@ class FeedMixin:
         _args, _kwargs = self._feed_parts()
         return partial(func, *_args, **_kwargs)
 
-    def __matmul__(self, other: Any, /) -> Any:
-        if isinstance(other, FeedMixin):
-            _a1, _k1 = self._feed_parts()
-            _a2, _k2 = other._feed_parts()
-            return self._variadics_cls((*_a1, *_a2), {**_k1, **_k2})
-        if callable(other):
-            return self.feed(other)
-        return NotImplemented
+    # def __matmul__(self, other: Any, /) -> Any:
+    #     if isinstance(other, FeedMixin):
+    #         _a1, _k1 = self._feed_parts()
+    #         _a2, _k2 = other._feed_parts()
+    #         return self._variadics_cls((*_a1, *_a2), {**_k1, **_k2})
+    #     if callable(other):
+    #         return self.feed(other)
+    #     return NotImplemented
+    #
+    # def __rmatmul__[R](self, func: Callable[..., R], /) -> R:
+    #     # NEXT: what about seq/map?
+    #     # NEXT: probably only allow V @ func, never func @ V ?
+    #     return self.feed(func) if callable(func) else NotImplemented
 
-    def __rmatmul__[R](self, func: Callable[..., R], /) -> R:
-        # NEXT: what about seq/map?
-        # NEXT: probably only allow V @ func, never func @ V ?
-        return self.feed(func) if callable(func) else NotImplemented
+    def __matmul__[R](self, other: Any | Callable[..., R], /) -> R:
+        # IDEA: call from left->right: params @ func
+        # - but stack from right->left: params1 @ params2 @ args @ kwargs
+        return NotImplemented if callable(other) else self.feed(other)
+
+    def _combine(self, other: FeedMixin) -> Any:
+        _a1, _k1 = self._feed_parts()
+        _a2, _k2 = other._feed_parts()
+        return self._variadics_cls((*_a1, *_a2), {**_k1, **_k2})
+
+    def __rmatmul__[V](self, other: V, /) -> V:
+        # TASK: accept as well Argable|Kwargable? (without Args|Kwargs)
+        return (
+            self._combine(other)
+            if isinstance(other, FeedMixin)
+            else NotImplemented
+        )
 
 
 #  LINE: -- Data-Shape Mixins -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class NamedValueMixin[T: Any = Any]:
-    """Formatting, truthiness, and hashing behavior for (name, value) pairs."""
-
-    __slots__ = ()
-
-    name: str
-    value: T
-
-    def __bool__(self) -> bool:
-        return bool(self.value)
-
-    def __format__(self, spec: str) -> str:
-        return format_named_value(self, spec)
-
-    def keys(self) -> KeysView[str]:
-        return KeysView({self.name: None})
-
-    def hashed(self, strict: bool = True) -> HashedTuple:
-        """Recursively freeze and hash (strict=False falls back to str(obj))."""
-        return HashedTuple(self.name, self.value, strict=strict)
-
-
-class ExplainedMixin:
+class ExplainedMixin:  # CHECK: actually needed/useful?
     """Formatting gate, brief/full callability, and Rich panel rendering."""
 
     __slots__ = ()

@@ -9,18 +9,19 @@ __all__: list[str] = [
     "get_named_value_item",
 ]
 
-import typing as _typing
 from typing import Any, Literal, Self, SupportsIndex, overload
 
 from ..._types import _T
 from .._field import UnitField
-from ._base import TupleBase
-from ._catalog import NamedValueData
+from ._catalog import NamedValue, NamedValueData
 from ._core import KeyFormatting, TupleIndexError, TupleKeyError, TupleTypeError
-from ._mixins import FeedMixin, NamedValueMixin
+from ._mixins import FeedMixin
 
 
-def _resolve_keyformat(cls: type) -> KeyFormatting:  # TODO: unpack this!
+def _resolve_keyformat(cls: type) -> KeyFormatting:
+    # TODO: make this globally available
+    # - but as well harder mounted to Var
+    # - maybe in UnitField?
     """Extract callable key formatter from UnitField descriptor or class attr."""
     raw: Any = getattr(cls, "keyformat", str)
     if callable(default := getattr(raw, "_default", None)):
@@ -28,12 +29,7 @@ def _resolve_keyformat(cls: type) -> KeyFormatting:  # TODO: unpack this!
     return raw if callable(raw) else str
 
 
-class Var[T: Any = Any](
-    NamedValueData[T],
-    NamedValueMixin[T],
-    TupleBase,
-    FeedMixin,
-):
+class Var[T: Any = Any](NamedValue[T], FeedMixin):
     """Concrete `(name, value)` variable with callable invocation and FeedMixin."""
 
     sep = UnitField[str]("=")
@@ -55,10 +51,6 @@ class Var[T: Any = Any](
 
     def _feed_parts(self) -> tuple[_T.Tuple, _T.StrMap]:
         return (), {self.name: self.value}
-
-    @classmethod
-    def is_unit(cls, item: object, /) -> _typing.TypeIs[Self]:
-        return cls.is_member(item)
 
     @classmethod
     def named(cls, item: Self | T, /) -> Self:
