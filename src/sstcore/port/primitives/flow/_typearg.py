@@ -1,18 +1,14 @@
 """
 TypeArg Extraction
 
-                     DependencyLevel.sstcore.port.structures[0.3:0]
+              DependencyLevel.sstcore.port.primitives.flow[0.1.1:0]
 """
 
 __all__: list[str] = [
-    "TypeParamTypes",
-    "is_type_param",
-    "is_concrete_type",
-    "Sourced",
+    "TypeArg",
     "ResultSource",
     "ParamSource",
-    "resolve_type_args",
-    "TypeArg",
+    "Sourced",
 ]
 
 
@@ -21,28 +17,11 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum, auto
 from inspect import Parameter, Signature, signature
-from typing import Any, Generic, NamedTuple, ParamSpec, Self, TypeIs, TypeVar
+from typing import Any, Generic, NamedTuple, ParamSpec, Self
 
 from ...empty import VOID, MayNot
+from .. import _zero
 from ..format import _fmt
-
-type TypeParamTypes = TypeVar | ParamSpec | _t.TypeVarTuple
-
-
-def is_empty(target: object, /) -> bool:
-    return target is VOID or target is Ellipsis
-
-
-def is_type_param(target: object, /) -> TypeIs[TypeParamTypes]:
-    return isinstance(target, TypeParamTypes.__value__)
-
-
-def is_concrete_type(target: object, /) -> bool:
-    if is_empty(target) or is_type_param(target):
-        return False
-    if isinstance(target, (tuple, list)):
-        return all(is_concrete_type(item) for item in target)
-    return True
 
 
 class Sourced[S: StrEnum](NamedTuple):
@@ -65,13 +44,13 @@ class ResultSource(StrEnum):
     def pick(
         cls, gen_value, func_return, default_type
     ) -> Sourced[ResultSource]:
-        if is_concrete_type(gen_value):
+        if _zero.is_concrete_type(gen_value):
             return Sourced(gen_value, cls.GENERIC)
-        if is_concrete_type(func_return):
+        if _zero.is_concrete_type(func_return):
             return Sourced(func_return, cls.FUNC)
         if default_type is not VOID:
             return Sourced(default_type, cls.DEFAULT)
-        if is_type_param(gen_value):
+        if _zero.is_type_param(gen_value):
             return Sourced(gen_value, cls.UNBOUND)
         return Sourced(VOID, cls.NONE)
 
@@ -95,50 +74,6 @@ class ParamSource(StrEnum):
 _SKIP_ORIGINS = (Generic, _t.Protocol)
 
 
-def resolve_type_args(target: object, *, origin: MayNot[type] = None) -> dict:
-    """
-    Walk __orig_class__ and __orig_bases__ across the MRO to resolve type
-
-    parameters for `origin` (or `target`'s own class if `origin` is None).
-    """
-    target_cls = target if isinstance(target, type) else type(target)
-    wanted = origin or target_cls
-
-    env: dict[Any, Any] = {}
-    matched: MayNot[dict[Any, Any]] = None
-
-    def visit(alias: Any) -> None:
-        nonlocal matched
-        owner = _t.get_origin(alias)
-        if not isinstance(owner, type) or owner in _SKIP_ORIGINS:
-            return
-
-        params = tuple(getattr(owner, "__type_params__", ()))
-        raw_args = tuple(_substitute(a, env) for a in _t.get_args(alias))
-        aligned = _align_args(params, raw_args)
-        if len(params) != len(aligned):
-            return
-
-        mapping = dict(zip(params, aligned, strict=True))
-        if owner is wanted and matched is None:
-            matched = mapping
-
-        for param, arg in mapping.items():
-            if is_type_param(param) and param not in env:
-                env[param] = arg
-
-    if not isinstance(target, type) and (
-        orig_cls := getattr(target, "__orig_class__", None)
-    ):
-        visit(orig_cls)
-
-    for klass in target_cls.__mro__:
-        for base in getattr(klass, "__orig_bases__", ()):
-            visit(base)
-
-    return matched or {}
-
-
 def _split_resolved_args(resolved: Mapping[Any, Any]) -> tuple[Any, Any]:
     """Extract (params, value) from a resolved type-parameter mapping."""
     if not resolved:
@@ -158,63 +93,6 @@ def _split_resolved_args(resolved: Mapping[Any, Any]) -> tuple[Any, Any]:
         return items[0][1], items[1][1]  # without a ParamSpec Like[In, Out]
 
     return params, value
-
-
-def _align_args(
-    params: tuple[Any, ...], args: tuple[Any, ...]
-) -> tuple[Any, ...]:
-    """Pack variadic args when a single ParamSpec or TypeVarTuple is present."""
-    variadic = [
-        i
-        for i, p in enumerate(params)
-        if isinstance(p, (ParamSpec, _t.TypeVarTuple))
-    ]
-    if len(variadic) != 1:
-        return args
-
-    idx = variadic[0]
-    tail = len(params) - idx - 1
-    if len(args) < idx + tail:
-        return args
-
-    mid = args[idx : len(args) - tail if tail else len(args)]
-    first = mid[0] if len(mid) == 1 else None
-
-    if isinstance(params[idx], ParamSpec) and (
-        first is Ellipsis
-        or getattr(_t.get_origin(first), "__name__", None) == "Concatenate"
-    ):
-        packed: Any = first
-    elif len(mid) == 1 and isinstance(mid[0], (tuple, list)):
-        packed = mid[0]
-    else:
-        packed = mid
-
-    return args[:idx] + (packed,) + (args[-tail:] if tail else ())
-
-
-def _substitute(arg: Any, env: Mapping[Any, Any]) -> Any:
-    if not env:
-        return arg
-    if is_type_param(arg):
-        return env.get(arg, arg)
-    if isinstance(arg, (tuple, list)):
-        return type(arg)(_substitute(item, env) for item in arg)
-
-    owner, raw = _t.get_origin(arg), _t.get_args(arg)
-    if owner is None or not raw:
-        return arg
-
-    updated = tuple(_substitute(item, env) for item in raw)
-    if updated == raw:
-        return arg
-    try:
-        return owner[updated[0]] if len(updated) == 1 else owner[updated]
-    except TypeError:
-        return arg
-
-
-#  LINE: -- resolve -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 def _resolve_default(target, default):
@@ -307,7 +185,7 @@ class TypeArg:
         default: Any = VOID,
     ) -> Self:
         """Inspect Type Arguments for a Generic Instance or Cls"""
-        resolved: dict[Any, Any] = resolve_type_args(target, origin=origin)
+        resolved: dict = _zero.resolve_type_args(target, origin=origin)
         gen_params, gen_value = _split_resolved_args(resolved)
         func_params, func_return = _resolve_func(target, func)
         default_type = _resolve_default(target, default)
