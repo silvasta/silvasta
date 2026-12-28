@@ -197,6 +197,6 @@ def render_format_spec(
     return _frame_body(
         unit,
         body,
-        frame=_spec.resolve_frame(default=_frame),
+        frame=_spec.resolve_frame(_frame),
         multiline=_spec.newline,
     )

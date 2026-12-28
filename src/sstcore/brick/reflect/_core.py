@@ -19,6 +19,9 @@ from typing import Any
 
 from . import _attr
 
+# NEXT: compare with port.primitives.format._fmt
+# - almost everytrhing copied there...
+
 
 def clsname(target: Any, /, default="") -> str:
     """Extract name from instance or class"""

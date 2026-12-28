@@ -16,13 +16,19 @@ __all__: list[str] = [
     "params",
     "qualname",
     "modulename",
+    "clsname",
+    "funcname",
+    "objname",
 ]
 
 import collections.abc as _cabc
+import typing as _typing
 from keyword import iskeyword as _iskeyword
+from typing import Any as _Any
 
 from ..._types import Types as _T  # noqa:N814
 from ...empty import _VOID
+from ...empty import MayBe as _MayBe
 from .. import _zero
 
 _is = isinstance
@@ -67,44 +73,6 @@ def indented(line: str, val: int = 2, /) -> str:
 #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-def stringed(val: object, /, *, verbose: bool = False) -> str:
-    """Format values cleanly (types and functions by name unless verbose)"""
-    # LATER: compare with ._name and brick.reflect
-    if verbose:
-        return repr(val)
-    if _is(val, type):
-        return val.__name__
-    if callable(val) and hasattr(val, "__name__"):
-        return getattr(val, "__qualname__", getattr(val, "__name__", repr(val)))
-    return f"{val}"
-
-
-def uniqued(name: str, out: _T.StrDict | _T.StrSet):
-    """Increment Dict Key Suffix until it is Unique"""
-    key: str = name
-    counter = 1
-    while key in out:
-        key = f"{name}_{counter}"
-        counter += 1
-    return key
-
-
-def modulename(target: object, /, default: str = "builtins") -> str:
-    if _is(mod := getattr(target, "__module__", None), str) and mod:
-        return mod
-    return default
-
-
-def qualname(target: object, /, default: str = "") -> str:
-    for attr in ("__qualname__", "__name__"):
-        if _is(val := getattr(target, attr, None), str) and val:
-            if "<locals>." in val:
-                val = val.rpartition("<locals>.")[2]
-            if is_dotted(val, allow_relative=False):
-                return val
-    return default
-
-
 def params(arg: object, /) -> str:
     """Format Params of Type-Parametrization"""
     return "(...)" if _zero._is_empty(arg) else types(arg)
@@ -127,3 +95,85 @@ def types(arg: object, /) -> str:
     if _is(name := getattr(arg, "__name__", None), str):
         return name
     return f"{arg}".removeprefix("typing.")
+
+
+def uniqued(name: str, out: _T.StrDict | _T.StrSet):
+    """Increment Dict Key Suffix until it is Unique"""
+    key: str = name
+    counter = 1
+    while key in out:
+        key = f"{name}_{counter}"
+        counter += 1
+    return key
+
+
+def stringed(val: object, /, *, verbose: bool = False) -> str:
+    """Format values cleanly (types and functions by name unless verbose)"""
+    # NEXT: compare with cls/func/objname
+    if verbose:
+        return repr(val)
+    if _is(val, type):
+        return val.__name__
+    if callable(val) and hasattr(val, "__name__"):
+        return getattr(val, "__qualname__", getattr(val, "__name__", repr(val)))
+    return f"{val}"
+
+
+# NEXT: compare with stringed
+def clsname(target: object, /, default="") -> str:
+    """Extract name from instance or class"""
+    default: str = default or type(target).__name__
+    return digattr(target, ("__name__",), default)
+
+
+# NEXT: compare with stringed
+def funcname(target: object, /, default="Func") -> str:
+    """Check attribute list, provide match or default"""
+    attrs: _T.StrSeq = ("__name__", "__qualname__")
+    return digattr(target, attrs, default)
+
+
+# NEXT: compare with stringed
+def objname(target: object, default: str = "", /) -> str:
+    """Resolves the best identifying name for ANY object"""
+    if name := digattr(target, attrs := ("__qualname__", "__name__"), ""):
+        return name
+    if type_name := digattr(type(target), attrs, ""):
+        return type_name
+    return default or type(target).__name__
+
+
+@_typing.overload
+def digattr(target: object, attrs: _T.StrIter, /) -> _MayBe[_Any]: ...
+@_typing.overload
+def digattr[T](
+    target: object, attrs: _T.StrIter, default: T, /
+) -> _Any | T: ...
+def digattr[T](
+    target: object, attrs: _T.StrIter, default: _MayBe[T] = _VOID, /
+) -> _MayBe:
+    for attr in _norm(attrs):
+        if (detected := getattr(target, attr, _VOID)) is not _VOID:
+            return detected
+    else:
+        return default
+
+
+def _norm(attrs: _T.StrIter) -> _T.StrIter:
+    return (attrs,) if isinstance(attrs, str) else attrs
+
+
+def modulename(target: object, /, default: str = "builtins") -> str:
+    if _is(mod := getattr(target, "__module__", None), str) and mod:
+        return mod
+    return default
+
+
+def qualname(target: object, /, default: str = "") -> str:
+    for attr in ("__qualname__", "__name__"):
+        if _is(val := getattr(target, attr, None), str) and val:
+            if "<locals>." in val:
+                val = val.rpartition("<locals>.")[2]
+            if is_dotted(val, allow_relative=False):
+                return val
+    return default
