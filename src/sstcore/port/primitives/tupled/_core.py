@@ -6,36 +6,30 @@ Core Identity, Type Guards, Protocols, and Centralized Tuple Errors
 
 __all__: list[str] = [
     "Tupled",
-    "default_keyformat",
+    "Variadics",
     "KeyFormatting",
     "resolve_keyformat",
+    "default_keyformat",
     # guards & field iteration
+    "iter_tuplefields",
     "is_namedtuple",
     "is_namedtuple_cls",
     "is_tuplebase_cls",
     "is_plain_seq",
     "is_string_map",
-    "iter_tuplefields",
     # concrete container mergers
     "merge_into_sequence",
     "merge_into_mapping",
-    "Variadics",
 ]
 
 import collections.abc as _cabc
 import typing as _typing
-from types import NotImplementedType
-from typing import Any, NamedTuple, Protocol, Self, overload
+from typing import Any, NamedTuple, Protocol, Self, TypeIs, overload
 
-from ..._types import _T, _LockedClsMeta
+from ..._types import _T
+from ...raising import SstPortError
+from .._frozen import frozendict
 from ..format import is_notext_seq
-
-
-class TupleTypes(metaclass=_LockedClsMeta):
-    # NEXT: where to collect the types?
-    # NEXT: everywhere distributed...
-    """Define the Inputs, Params and Types for the Tupled Setup"""
-
 
 type Variadics = tuple[_T.Tuple, _T.StrMap]
 
@@ -50,14 +44,16 @@ class Tupled:
 
     @classmethod
     def create(cls, *args: Any, **kwargs: Any) -> Self:
+        """Build new Tuple from scratch"""
         raise NotImplementedError(cls, args, kwargs)
 
     def evolve(self, *args: Any, **changes: Any) -> Self:
+        """Rebuild Tuple with subset of existing attributes"""
         raise NotImplementedError(type(self), args, changes)
 
 
 def default_keyformat(target: object, /) -> str:
-    """Default picklable key formatter delegating to format protocol"""
+    """Provide picklable key formatter placeholder"""
     return target if isinstance(target, str) else f"{target}"
 
 
@@ -74,7 +70,9 @@ def resolve_keyformat(target: object, /) -> KeyFormatting:
     return raw if callable(raw) else default_keyformat
 
 
-#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+def iter_tuplefields(target: NamedTuple, /) -> _T.YieldVar:
+    """Bypass Tupled.__iter__ overrides and yield (field, value) pairs"""
+    return zip(target._fields, tuple.__iter__(target), strict=True)
 
 
 def is_namedtuple(target: object, /) -> _typing.TypeIs[NamedTuple]:
@@ -83,6 +81,7 @@ def is_namedtuple(target: object, /) -> _typing.TypeIs[NamedTuple]:
 
 
 def is_namedtuple_cls(target: object, /) -> _typing.TypeIs[type[NamedTuple]]:
+    """Is the target an instance of the NamedTuple meta?"""
     cls: object = _typing.get_origin(target) or target
     return (
         isinstance(cls, type)
@@ -94,92 +93,137 @@ def is_namedtuple_cls(target: object, /) -> _typing.TypeIs[type[NamedTuple]]:
 
 
 def is_tuplebase_cls(target: object, /) -> _typing.TypeIs[type[Tupled]]:
+    """Is the target a TupleBase subclass?"""
     cls: object = _typing.get_origin(target) or target
     return isinstance(cls, type) and issubclass(cls, Tupled)
 
 
 def is_plain_seq(target: object, /) -> _typing.TypeIs[_T.Seq]:
-    """True for non-text Sequences that are NOT structured Tupled records"""
+    """Is the target a non-text Sequences and not a structured Tupled record?"""
     return is_notext_seq(target) and not isinstance(target, Tupled)
 
 
-def _forward(**data) -> _T.StrMap:
-    # AI_QUESTION: probably not the most efficient solution, but it works, right?
-    return data
-
-
-def is_string_map(target: object) -> _typing.TypeIs[_T.StrMap]:
-    """It the Target a Mapping that keeps all Keys at String Conversion?"""
-    return (
-        False
-        if not isinstance(target, _cabc.Mapping)
-        else len(target) == len(_forward(**target))
+def is_string_map(target: object, /) -> _typing.TypeIs[_T.StrMap]:
+    """Is the Target a Mapping with string only Keys?"""
+    return isinstance(target, _cabc.Mapping) and all(
+        isinstance(k, str) for k in target
     )
 
 
-def iter_tuplefields(target: NamedTuple, /) -> _T.YieldVar:
-    """Bypass custom __iter__ overrides to yield (field_name, value) pairs"""
-    return zip(target._fields, tuple.__iter__(target), strict=True)
+#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-#  LINE: -- Concrete Container Mergers -- -- - -- -- - -- -- - -- -- - -- --
+type _TextOrMap = str | bytes | bytearray | memoryview | _cabc.Mapping
+
+
+def _is_text(target: object, /) -> TypeIs[_TextOrMap]:
+    """Is the Target like a char Iterable?"""
+    return isinstance(target, _TextOrMap.__value__)
+
+
+def _is_tupled(target: object, /) -> TypeIs[Tupled]:
+    """Is the Target like a char Iterable?"""
+    return isinstance(target, Tupled)
+
+
+def _is_seq(target: object, /) -> TypeIs[_T.Seq]:
+    """Is the Target a Sequence?"""
+    return isinstance(target, _cabc.Sequence)
+
+
+class MergeTypeError(SstPortError, TypeError):
+    """Raise on Failed Operations outside of Operators"""
 
 
 @overload
-def merge_into_sequence[T](
-    target: tuple[T, ...], extra: _T.Seq, /
-) -> tuple[T | Any, ...]: ...
+def merge_into_sequence[T, U](
+    left: tuple[T, ...], right: _T.Seq[U], /
+) -> tuple[T | U, ...]:
+    """Simply Merge the right Sequence into the left Tuple"""
+
+
 @overload
-def merge_into_sequence[T](
-    target: list[T], extra: _T.Seq, /
-) -> list[T | Any]: ...
+def merge_into_sequence[T, U](
+    left: list[T], right: _T.Seq[U], /
+) -> list[T | U]:
+    """Simply Merge the right Sequence into the left List"""
+
+
 @overload
-def merge_into_sequence[Seq: _T.Seq](
-    target: Seq, extra: _T.Seq, /
-) -> Seq | NotImplementedType: ...
-def merge_into_sequence(target: _T.Seq, extra: _T.Seq, /) -> Any:
-    """Concatenate `[target + extra]` preserving the concrete sequence type of `target`."""
-    if (cls := type(target)) is tuple:
-        return (*target, *extra)
+def merge_into_sequence[S: _T.Seq](left: S, right: _T.Seq, /) -> S:
+    """Try to Rebuild the left Sequence Type"""
+
+
+def merge_into_sequence(left: object, right: object, /) -> Any:
+    """Concatenate [left + right] non-Tupled Sequence to type(left)"""
+
+    if not _is_seq(left) or _is_text(left) or _is_tupled(left):
+        raise MergeTypeError(f"{left=} failed the entry conditions")
+
+    if not _is_seq(right) or _is_text(right) or _is_tupled(right):
+        raise MergeTypeError(f"{right=} failed the entry conditions")
+
+    if (cls := type(left)) is tuple:
+        return (*left, *right)
     if cls is list:
-        return [*target, *extra]
-    if issubclass(cls, (str, bytes, bytearray)):
-        return NotImplemented
+        return [*left, *right]
 
     if (lhs_add := getattr(cls, "__add__", None)) is not None:
-        try:
-            payload = cls(extra)  # ty:ignore
-        except TypeError:
-            payload = extra
-        result = lhs_add(target, payload)
-        if result is not NotImplemented and type(result) is cls:
+        payload: _T.Seq = _try_sequence_payload(cls, right)
+        if _is_valid(result := lhs_add(left, payload), cls):
             return result
 
+    return _last_try_feed_or_raise(cls, (*left, *right))
+
+
+def _try_sequence_payload[S: Any, R](cls: type[S], right: R) -> S | R:
     try:
-        return cls((*target, *extra))  # ty:ignore
+        return cls(right)
     except TypeError:
-        return NotImplemented
+        return right
+
+
+def _is_valid[V](result: object, cls: type[V], /) -> TypeIs[V]:
+    return result is not NotImplemented and type(result) is cls
+
+
+def _last_try_feed_or_raise[V: Any](cls: type[V], feed, /) -> V:
+    try:
+        return cls(feed)
+    except TypeError as error:
+        raise MergeTypeError(f"{cls} failed to load {feed}") from error
 
 
 @overload
-def merge_into_mapping[K, V](
-    target: dict[K, V], extra: _T.Map, /
-) -> dict[K | Any, V | Any]: ...
-@overload
-def merge_into_mapping[M: _T.Map](
-    target: M, extra: _T.Map, /
-) -> M | NotImplementedType: ...
-def merge_into_mapping(target: _T.Map, extra: _T.Map, /) -> Any:
-    """Merge `{target | extra}` preserving the concrete mapping type of `target`."""
-    if (cls := type(target)) is dict:
-        return {**target, **extra}
+def merge_into_mapping[K1, V1, K2, V2](
+    left: dict[K1, V1], right: _cabc.Mapping[K2, V2], /
+) -> dict[K1 | K2, V1 | V2]:
+    """Simply Merge the right Mapping into the left Dict"""
 
-    _payload = extra if type(extra) is dict else dict(extra)
+
+@overload
+def merge_into_mapping[K1, V1, K2, V2](
+    left: frozendict[K1, V1], right: _cabc.Mapping[K2, V2], /
+) -> frozendict[K1 | K2, V1 | V2]:
+    """Simply Merge the right Mapping into the left FrozenDict"""
+
+
+@overload
+def merge_into_mapping[M: _T.Map](left: M, right: _T.Map, /) -> M:
+    """Try to Rebuild the left Mapping Type"""
+
+
+def merge_into_mapping(left: object, right: object, /) -> Any:
+    """Merge {left | right} and preserve the left mapping type"""
+
+    if not is_string_map(left) or not is_string_map(right):
+        raise MergeTypeError(f"{left=} or {right=} failed the entry conditions")
+
+    if (cls := type(left)) is dict:
+        return {**left, **right}
+
     if (lhs_or := getattr(cls, "__or__", None)) is not None:
-        result = lhs_or(target, _payload)
-        if result is not NotImplemented and type(result) is cls:
+        if _is_valid(result := lhs_or(left, dict(right)), cls):
             return result
-    try:
-        return cls({**target, **extra})  # ty:ignore
-    except TypeError:
-        return NotImplemented
+
+    return _last_try_feed_or_raise(cls, {**left, **right})
