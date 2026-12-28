@@ -35,7 +35,6 @@ def is_notext_iter(target: object, /) -> _t.TypeGuard[_cabc.Iterable]:
     return _is(target, _cabc.Iterable) and not _is(target, _TEXT_OR_MAP)
 
 
-# CHECK: here or _fmt?
 _TEXT_OR_MAP = (str, bytes, bytearray, memoryview, _cabc.Mapping)
 
 

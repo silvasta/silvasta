@@ -75,7 +75,7 @@ def addfmt[C: type](
         if "sep" in tkw:
             setattr(target, "sep", tkw["sep"])  # noqa:B010
 
-        if "format_gate" not in _vars:
+        if "gate" in tkw or not hasattr(target, "format_gate"):
             target.format_gate = tkw.get("gate", FORMAT_GATE)  # ty:ignore
 
         if "frame" in tkw and "format_frame" not in _vars:

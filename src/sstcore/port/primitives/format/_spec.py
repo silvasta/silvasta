@@ -4,6 +4,8 @@ Prepare the Frame, Gate and Spec
 ...
 """
 
+from src.sstcore.port.empty import MayNot
+
 __all__: list[str] = [
     "FormatSpec",
     "FormatGate",
@@ -256,7 +258,9 @@ class FormatSpec(str):
             else ("\n" if StrFlag.NEWLINE in self else default)
         )
 
-    def resolve_frame(self, default: FormatFrame | None = None) -> FormatFrame:
+    def resolve_frame(
+        self, default: MayNot[FormatFrame] = None, /
+    ) -> FormatFrame:
         """Resolve active FormatFrame via gate frame_rules"""
         for trigger, frame in self.gate.frame_rules:
             if trigger in self:
