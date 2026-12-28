@@ -4,32 +4,24 @@ Centralized Tuple Assembly Station: Mixins, Pure Data Schemas, and Shared Bases
             DependencyLevel.sstcore.port.primitives.tupled[0.1.3:4]
 """
 
+from . import _mixins
+from ._mixins import *  # noqa: F403
+
 __all__: list[str] = [
-    # level-0 mixins & capture helpers
-    "MapView",
-    "VarsView",
-    "SlotView",
-    "extract_vars",
-    "extract_slots",
-    "CaptureMixin",
-    "FeedMixin",
-    "ExplainedMixin",
-    "AnnotatedVarMixin",
-    # pure data schemas
     "NamedValueData",
     "SingleTupleData",
     "VariadicsData",
     "ExplainedData",
     "SigVarData",
     "TypedVarData",
-    # shared bases (Data + Mixin + TupleBase)
+    *_mixins.__all__,
     "NamedValue",
     "SingleTuple",
     "VariadicsBase",
-    "ExplainedBase",
     "SigVarBase",
     "TypedVarBase",
 ]
+
 
 import builtins as _b
 import collections.abc as _cabc
@@ -45,17 +37,9 @@ from .._field import UnitField
 from .._hashed import HashedTuple
 from ..format import format_named_value
 from ._base import TupleBase
-from ._mixins import (
-    AnnotatedVarMixin,
-    CaptureMixin,
-    ExplainedMixin,
-    FeedMixin,
-    MapView,
-    SlotView,
-    VarsView,
-    extract_slots,
-    extract_vars,
-)
+from ._mixins import AnnotatedVarMixin, CaptureMixin, FeedMixin, KeyFormatMixin
+
+#  LINE: -- Schemas -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 class NamedValueData[T: Any = Any](_typing.NamedTuple):
@@ -98,7 +82,11 @@ class TypedVarData(_typing.NamedTuple):
 #  LINE: -- Bases  -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class NamedValue[T: Any = Any](NamedValueData[T], TupleBase):
+class NamedValue[T: Any = Any](
+    NamedValueData[T],
+    KeyFormatMixin,  # TEST: here probably yes
+    TupleBase,
+):
     """Shared base for (name, value) pairs"""
 
     def __bool__(self) -> bool:
@@ -115,7 +103,11 @@ class NamedValue[T: Any = Any](NamedValueData[T], TupleBase):
         return HashedTuple(self.name, self.value, strict=strict)
 
 
-class SingleTuple[T: Any = Any](SingleTupleData[T], TupleBase):
+class SingleTuple[T: Any = Any](
+    SingleTupleData[T],
+    # KeyFormatMixin,  # TEST: maybe, for sure Args, not Kwargs, maybe just add later?
+    TupleBase,
+):
     """Shared base forwarding collection protocols to a single inner `data` slot."""
 
     def __iter__(self) -> _cabc.Iterator[Any]:
@@ -150,7 +142,13 @@ class SingleTuple[T: Any = Any](SingleTupleData[T], TupleBase):
 class VariadicsBase[
     A: SingleTuple[Any] = SingleTuple[Any],
     K: SingleTuple[Any] = SingleTuple[Any],
-](VariadicsData[A, K], CaptureMixin, FeedMixin, TupleBase):
+](
+    VariadicsData[A, K],
+    KeyFormatMixin,  # TEST: most likely yes
+    CaptureMixin,
+    FeedMixin,
+    TupleBase,
+):
     """Shared base for `(args, kwargs)` composite call payloads."""
 
     sep = UnitField[str](", ")
@@ -171,10 +169,6 @@ class VariadicsBase[
 
     def _feed_parts(self) -> tuple[_T.Tuple, _T.StrMap]:
         return tuple(self.args.data), self.kwargs.data
-
-
-class ExplainedBase[T: Any = Any](ExplainedData[T], ExplainedMixin, TupleBase):
-    """Shared base combining ExplainedData schema with EXPLAIN_GATE formatting."""
 
 
 #  LINE: -- External Variable Bases -- -- - -- -- - -- -- - -- -- - -- -- - -- --

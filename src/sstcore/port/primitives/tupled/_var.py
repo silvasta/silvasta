@@ -14,31 +14,18 @@ from typing import Any, Literal, Self, SupportsIndex, overload
 from ..._types import _T
 from .._field import UnitField
 from ._catalog import NamedValue, NamedValueData
-from ._core import KeyFormatting, TupleIndexError, TupleKeyError, TupleTypeError
+from ._error import TupleIndexError, TupleKeyError, TupleTypeError
 from ._mixins import FeedMixin
-
-
-def _resolve_keyformat(cls: type) -> KeyFormatting:
-    # TODO: make this globally available
-    # - but as well harder mounted to Var
-    # - maybe in UnitField?
-    """Extract callable key formatter from UnitField descriptor or class attr."""
-    raw: Any = getattr(cls, "keyformat", str)
-    if callable(default := getattr(raw, "_default", None)):
-        return default
-    return raw if callable(raw) else str
 
 
 class Var[T: Any = Any](NamedValue[T], FeedMixin):
     """Concrete `(name, value)` variable with callable invocation and FeedMixin."""
 
     sep = UnitField[str]("=")
-    keyformat = UnitField[KeyFormatting](lambda v: f"{v}")
+    # REMOVE: now in NamedValue: keyformat = UnitField[KeyFormatting](lambda v: f"{v}")
 
     def __new__(cls, name: object, value: T, /) -> Self:
-        key: str = (
-            name if isinstance(name, str) else _resolve_keyformat(cls)(name)
-        )
+        key: str = name if isinstance(name, str) else cls.format_key(name)
         return super().__new__(cls, key, value)
 
     def __call__(self, *args: Any, **kwargs: Any) -> Any:

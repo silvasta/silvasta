@@ -5,30 +5,39 @@ Core Identity, Type Guards, Protocols, and Centralized Tuple Errors
 """
 
 __all__: list[str] = [
-    # protocols & anchors
     "Tupled",
+    "default_keyformat",
     "KeyFormatting",
+    "resolve_keyformat",
     # guards & field iteration
     "is_namedtuple",
     "is_namedtuple_cls",
     "is_tuplebase_cls",
+    "is_plain_seq",
+    "is_string_map",
     "iter_tuplefields",
-    # errors
-    "TupleError",
-    "TupleTypeError",
-    "TupleCreateError",
-    "TupleValueError",
-    "TupleViewError",
-    "TupleKeyError",
-    "TupleIndexError",
-    "JsonTypeError",
+    # concrete container mergers
+    "merge_into_sequence",
+    "merge_into_mapping",
+    "Variadics",
 ]
 
+import collections.abc as _cabc
 import typing as _typing
-from typing import Any, NamedTuple, Protocol, Self
+from types import NotImplementedType
+from typing import Any, NamedTuple, Protocol, Self, overload
 
-from ..._types import _T
-from ...raising import SstPortError
+from ..._types import _T, _LockedClsMeta
+from ..format import is_notext_seq
+
+
+class TupleTypes(metaclass=_LockedClsMeta):
+    # NEXT: where to collect the types?
+    # NEXT: everywhere distributed...
+    """Define the Inputs, Params and Types for the Tupled Setup"""
+
+
+type Variadics = tuple[_T.Tuple, _T.StrMap]
 
 
 class Tupled:
@@ -41,7 +50,31 @@ class Tupled:
 
     @classmethod
     def create(cls, *args: Any, **kwargs: Any) -> Self:
-        raise NotImplementedError(args, kwargs)
+        raise NotImplementedError(cls, args, kwargs)
+
+    def evolve(self, *args: Any, **changes: Any) -> Self:
+        raise NotImplementedError(type(self), args, changes)
+
+
+def default_keyformat(target: object, /) -> str:
+    """Default picklable key formatter delegating to format protocol"""
+    return target if isinstance(target, str) else f"{target}"
+
+
+class KeyFormatting(Protocol):
+    def __call__(self, target: object, /) -> str:
+        """Callable protocol rendering arbitrary objects into string keys"""
+
+
+def resolve_keyformat(target: object, /) -> KeyFormatting:
+    """Extract callable key formatter from UnitField"""
+    raw: Any = getattr(target, "keyformat", default_keyformat)
+    if callable(default := getattr(raw, "_default", None)):
+        return default
+    return raw if callable(raw) else default_keyformat
+
+
+#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 def is_namedtuple(target: object, /) -> _typing.TypeIs[NamedTuple]:
@@ -65,84 +98,88 @@ def is_tuplebase_cls(target: object, /) -> _typing.TypeIs[type[Tupled]]:
     return isinstance(cls, type) and issubclass(cls, Tupled)
 
 
-def iter_tuplefields(target: NamedTuple, /) -> _T.Yield[tuple[str, Any]]:
+def is_plain_seq(target: object, /) -> _typing.TypeIs[_T.Seq]:
+    """True for non-text Sequences that are NOT structured Tupled records"""
+    return is_notext_seq(target) and not isinstance(target, Tupled)
+
+
+def _forward(**data) -> _T.StrMap:
+    # AI_QUESTION: probably not the most efficient solution, but it works, right?
+    return data
+
+
+def is_string_map(target: object) -> _typing.TypeIs[_T.StrMap]:
+    """It the Target a Mapping that keeps all Keys at String Conversion?"""
+    return (
+        False
+        if not isinstance(target, _cabc.Mapping)
+        else len(target) == len(_forward(**target))
+    )
+
+
+def iter_tuplefields(target: NamedTuple, /) -> _T.YieldVar:
     """Bypass custom __iter__ overrides to yield (field_name, value) pairs"""
     return zip(target._fields, tuple.__iter__(target), strict=True)
 
 
-class KeyFormatting(Protocol):
-    """Callable protocol rendering arbitrary objects into string keys."""
-
-    def __call__(self, target: object, /) -> str: ...
+#  LINE: -- Concrete Container Mergers -- -- - -- -- - -- -- - -- -- - -- --
 
 
-#  LINE: -- Errors -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+@overload
+def merge_into_sequence[T](
+    target: tuple[T, ...], extra: _T.Seq, /
+) -> tuple[T | Any, ...]: ...
+@overload
+def merge_into_sequence[T](
+    target: list[T], extra: _T.Seq, /
+) -> list[T | Any]: ...
+@overload
+def merge_into_sequence[Seq: _T.Seq](
+    target: Seq, extra: _T.Seq, /
+) -> Seq | NotImplementedType: ...
+def merge_into_sequence(target: _T.Seq, extra: _T.Seq, /) -> Any:
+    """Concatenate `[target + extra]` preserving the concrete sequence type of `target`."""
+    if (cls := type(target)) is tuple:
+        return (*target, *extra)
+    if cls is list:
+        return [*target, *extra]
+    if issubclass(cls, (str, bytes, bytearray)):
+        return NotImplemented
+
+    if (lhs_add := getattr(cls, "__add__", None)) is not None:
+        try:
+            payload = cls(extra)  # ty:ignore
+        except TypeError:
+            payload = extra
+        result = lhs_add(target, payload)
+        if result is not NotImplemented and type(result) is cls:
+            return result
+
+    try:
+        return cls((*target, *extra))  # ty:ignore
+    except TypeError:
+        return NotImplemented
 
 
-class TupleError(SstPortError):
-    """Base exception for all structured tuple operations."""
+@overload
+def merge_into_mapping[K, V](
+    target: dict[K, V], extra: _T.Map, /
+) -> dict[K | Any, V | Any]: ...
+@overload
+def merge_into_mapping[M: _T.Map](
+    target: M, extra: _T.Map, /
+) -> M | NotImplementedType: ...
+def merge_into_mapping(target: _T.Map, extra: _T.Map, /) -> Any:
+    """Merge `{target | extra}` preserving the concrete mapping type of `target`."""
+    if (cls := type(target)) is dict:
+        return {**target, **extra}
 
-
-class TupleTypeError(TupleError, TypeError):
-    """Type mismatch in structured tuple construction, mixing, or coercion."""
-
-
-class TupleCreateError(TupleTypeError):
-    """Failure during smart TupleBase.create() or .evolve() resolution."""
-
-    def __init__(
-        self,
-        cls: type,
-        /,
-        *,
-        missing: _T.Seq[str] = (),
-        pending: _T.StrMap | None = None,
-        reason: str = "",
-    ) -> None:
-        self.target_cls = cls
-        self.missing: _T.StrTuple = tuple(missing)
-        self.pending: _T.StrDict = dict(pending) if pending else {}
-        parts: list[str] = []
-        if reason:
-            parts.append(reason)
-        if self.missing:
-            parts.append(f"missing={list(self.missing)}")
-        if self.pending:
-            parts.append(f"unexpected={self.pending}")
-        detail: str = ", ".join(parts) or "invalid arguments"
-        super().__init__(f"{cls.__name__}.create() failed: {detail}")
-
-
-class TupleValueError(TupleError, ValueError):
-    """Invalid value in tuple domain operations."""
-
-
-class TupleViewError(TupleValueError):
-    """Invalid MapView mode requested during attribute capture."""
-
-    def __init__(self, view: object, /, *, valid: str):
-        super().__init__(
-            f"Invalid capture view {view!r}; expected one of: {valid}"
-        )
-
-
-class TupleKeyError(TupleError, KeyError):
-    """Missing key or unresolvable member lookup on a structured tuple."""
-
-    def __str__(self) -> str:
-        return Exception.__str__(self)
-
-
-class TupleIndexError(TupleError, IndexError):
-    """Out-of-bounds positional index on a structured tuple."""
-
-
-class JsonTypeError(TupleTypeError):
-    """Structural type mismatch during Tupled JSON (de)serialization."""
-
-    def __init__(
-        self, cls: type, fail: Any, /, expected: str = "Object"
-    ) -> None:
-        tup: str = cls.__name__
-        other: str = type(fail).__name__
-        super().__init__(f"{tup} expected JSON {expected}, got {other}")
+    _payload = extra if type(extra) is dict else dict(extra)
+    if (lhs_or := getattr(cls, "__or__", None)) is not None:
+        result = lhs_or(target, _payload)
+        if result is not NotImplemented and type(result) is cls:
+            return result
+    try:
+        return cls({**target, **extra})  # ty:ignore
+    except TypeError:
+        return NotImplemented

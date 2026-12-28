@@ -14,10 +14,10 @@ from typing import Any, Self, SupportsIndex, overload
 
 from ..._types import Types as _T  # noqa:N814
 from .._frozen import frozendict
-from ._args import ARGS, Args, is_argable
+from ._args import ARGS, Argable, Args, is_argable
 from ._catalog import FeedMixin, VariadicsBase
-from ._core import TupleTypeError
-from ._kwargs import KWARGS, Kwargs, VarKey, is_kwargable, is_varkey
+from ._error import TupleTypeError
+from ._kwargs import KWARGS, Kwargable, Kwargs, VarKey, is_kwargable, is_varkey
 
 
 class Params[A: _cabc.Sequence[Any] = _T.Tuple, K: _T.Map = _T.StrDict](
@@ -32,16 +32,16 @@ class Params[A: _cabc.Sequence[Any] = _T.Tuple, K: _T.Map = _T.StrDict](
     @overload
     def __new__(
         cls,
-        args: Args[Any] | _cabc.Iterable[Any] = ARGS,
-        kwargs: Kwargs[Any] | _T.StrMap = KWARGS,
+        # args: Args[Any] | _cabc.Iterable[Any] = ARGS,
+        # kwargs: Kwargs[Any] | _T.StrMap = KWARGS,
+        args: Argable = ARGS,
+        kwargs: Kwargable = KWARGS,
     ) -> Self: ...
     def __new__(cls, args: Any = ARGS, kwargs: Any = KWARGS) -> Any:
         if isinstance(args, cls):
-            if kwargs is KWARGS:
-                return args
-            raise TupleTypeError(  # TODO: shorten
-                f"{cls.__name__}() cannot take kwargs alongside a {cls.__name__} instance"
-            )
+            if kwargs is not KWARGS:
+                raise TupleTypeError.extra_kwargs(cls)
+            return args
         return tuple.__new__(cls, (Args(args), Kwargs(kwargs)))
 
     @overload

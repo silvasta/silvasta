@@ -1,6 +1,11 @@
 """
 ExplainedTuple
 
+Info: after splitting this to _catalog and _mixins again everything assembled here
+- no benefit of centralized ExplainedBase or ExplainedMixin
+- so far once used for derivation, full features here are needed/desired for that
+-> just derive like: ExplainedTest(ExplainedTuple):... and fine
+
             DependencyLevel.sstcore.port.primitives.tupled[0.1.3:5]
 """
 
@@ -9,14 +14,36 @@ __all__: list[str] = [
 ]
 
 from collections.abc import Iterable, Mapping
-from typing import Any, Self
+from typing import Any, ClassVar, Self
 
-from ._catalog import ExplainedBase
-from ._core import TupleKeyError, TupleValueError
+from .._field import UnitField
+from ..format import EXPLAIN_GATE, FormatGate, FormatSpec, format_explain_body
+from ._base import TupleBase
+from ._catalog import ExplainedData
+from ._error import TupleKeyError, TupleValueError
 
 
-class ExplainedTuple[T: Any = Any](ExplainedBase[T]):
+class ExplainedTuple[T: Any = Any](ExplainedData[T], TupleBase):
     """Hold explanation data and formatting rules for an origin object or Enum/IntFlag."""
+
+    __slots__ = ()
+
+    format_gate: ClassVar[FormatGate] = EXPLAIN_GATE
+    icon = UnitField[str]("ⓘ")
+    sep = UnitField[str](" — ")
+
+    def __call__(self, *, brief: bool = False) -> str:
+        """Render human-readable explanation (brief title or multiline full)."""
+        return self.__format__("t" if brief or not self.detail else "vn")
+
+    def __rich__(self) -> Any:
+        from rich.console import Group
+        from rich.panel import Panel
+
+        return Group(Panel(f"{self:t}"), Panel(f"{self:vn}"))
+
+    def format_body(self, spec: FormatSpec, /) -> str:
+        return format_explain_body(self, spec)
 
     @classmethod
     def table(cls, *items: Self) -> dict[T, Self]:
@@ -24,14 +51,13 @@ class ExplainedTuple[T: Any = Any](ExplainedBase[T]):
         out: dict[T, Self] = {}
         for item in items:
             if item.origin in out:
-                raise TupleValueError(
-                    f"Duplicate ExplainedTuple origin: {item.origin!r}"
-                )
+                raise TupleValueError.duplicate_origin(item.origin)
             out[item.origin] = item
         return out
 
     @classmethod
     def resolve(cls, flag: T) -> ExplainedTuple[T]:
+        # TODO: explain, and write ErrorMsg
         explain: Any = getattr(flag, "explain", None)
         if isinstance(explain, cls):
             return explain

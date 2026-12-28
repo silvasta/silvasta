@@ -6,18 +6,16 @@ Tupled Snapshot of Keyword Parameter
 
 __all__: list[str] = [
     "Kwargs",
-    "KWARGS",
     "Kwargable",
-    "VarKey",
     "is_kwargable",
+    "KWARGS",
+    "VarKey",
     "is_varkey",
-    "merge_into_mapping",
 ]
 
 import builtins as _b
 import collections.abc as _cabc
 import typing as _typing
-from types import NotImplementedType
 from typing import Any, Self, SupportsIndex, overload
 
 from ..._types import Types as _T  # noqa:N814
@@ -25,7 +23,8 @@ from ...empty import VOID
 from .._field import UnitField
 from .._frozen import frozendict
 from ._catalog import CaptureMixin, FeedMixin, SingleTuple
-from ._core import TupleTypeError
+from ._core import merge_into_mapping
+from ._error import TupleTypeError
 from ._var import Var
 
 # AI_TASK: symmetric setup of Args/Kwargs
@@ -83,30 +82,19 @@ class Kwargs[M: _T.Map = _T.StrDict](SingleTuple[M], CaptureMixin, FeedMixin):
         if data is VOID:
             return tuple.__new__(cls, (pairs or frozendict(),))
         if pairs:
-            raise TupleTypeError(  # TODO: max 1 line
-                f"{cls.__name__}() takes a mapping or keyword arguments, not both"
-            )
+            raise TupleTypeError.ambiguous_kwargs(cls)  # FIX: insert pairs?
         if isinstance(data, cls):
             return data
         if isinstance(data, Kwargs):
             return tuple.__new__(cls, (data.data,))
+
         match data:  # TODO: Apply the _unwrap_* above!
             case Var(name=k, value=v):
                 return tuple.__new__(cls, ({k: v},))
             case _cabc.Mapping():
                 return tuple.__new__(cls, (data,))
             case _:
-                raise TupleTypeError(
-                    f"{cls.__name__}() expected a mapping, got {type(data).__name__}"
-                )
-
-    @classmethod
-    def absorb(cls, **kwargs: Any) -> Self:
-        return cls(kwargs)
-
-    @classmethod
-    def _from_capture(cls, data: _T.StrMap, /) -> Self:
-        return cls(data)
+                raise TupleTypeError.expect_mapping(cls, data)
 
     def _feed_parts(self) -> tuple[_T.Tuple, _T.StrMap]:
         return (), self.data
@@ -117,6 +105,14 @@ class Kwargs[M: _T.Map = _T.StrDict](SingleTuple[M], CaptureMixin, FeedMixin):
     def __iter__(self) -> _cabc.Iterator[Var]:  # ty:ignore
         for name, value in self.data.items():
             yield Var(name, value)
+
+    @classmethod
+    def _from_capture(cls, data: _T.StrMap, /) -> Self:
+        return cls(data)
+
+    @classmethod
+    def absorb(cls, **kwargs: Any) -> Self:
+        return cls(kwargs)
 
     @_typing.overload
     def __getitem__(self, key: _typing.SupportsIndex, /) -> Any: ...
@@ -188,29 +184,3 @@ class Kwargs[M: _T.Map = _T.StrDict](SingleTuple[M], CaptureMixin, FeedMixin):
 
 
 KWARGS: Kwargs[frozendict[str, Any]] = Kwargs()
-
-
-@overload
-def merge_into_mapping[K, V](
-    target: dict[K, V], extra: _T.Map, /
-) -> dict[K | Any, V | Any]: ...
-@overload
-def merge_into_mapping[M: _T.Map](
-    target: M, extra: _T.Map, /
-) -> M | NotImplementedType: ...
-def merge_into_mapping(target: _T.Map, extra: _T.Map, /) -> Any:
-    """Merge `{target | extra}` preserving the concrete mapping type of `target`."""
-    # IDEA: raise instead of NotImplemented? check before call
-    if (cls := type(target)) is dict:
-        return {**target, **extra}
-
-    _payload = extra if type(extra) is dict else dict(extra)
-
-    if (lhs_or := getattr(cls, "__or__", None)) is not None:
-        _result = lhs_or(target, _payload)
-        if _result is not NotImplemented and type(_result) is cls:
-            return _result
-    try:
-        return cls({**target, **extra})  # ty:ignore
-    except TypeError:
-        return NotImplemented

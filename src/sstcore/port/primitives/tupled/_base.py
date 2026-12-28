@@ -18,7 +18,8 @@ from ..._types import Types as _T  # noqa:N814
 from .._field import UnitField
 from ..format import FormatMixin
 from . import _core
-from ._core import TupleCreateError, Tupled, TupleTypeError
+from ._core import Tupled
+from ._error import TupleCreateError, TupleTypeError
 from ._forge import extract_tuple_schema
 from ._json import named_tuple_from_json, named_tuple_to_json
 
@@ -43,8 +44,7 @@ class TupleBase(FormatMixin, Tupled):
     def fields(self) -> _T.Iter[tuple[str, Any]]:
         """Bypass custom __iter__ and yield all valid Member fields"""
         if not _core.is_namedtuple(self):
-            _type = f"{type(self).__name__}(TupleBase)"
-            raise TupleTypeError(f"Mix {_type} into a NamedTuple first!")
+            raise TupleTypeError.unmixed_base(self)
         return _core.iter_tuplefields(self)
 
     def __reduce__(
@@ -82,7 +82,12 @@ class TupleBase(FormatMixin, Tupled):
         return cls(*extract_tuple_schema(cls).resolve(cls, args, kwargs))
 
     def evolve(self, **changes: Any) -> Self:  # TODO: how to type this?
-        # TASK: figure out setup for typing TupleBase.evolve and TupleBase.create
+        # TASK: figure out setup for typing TupleBase.evolve and TupleBase.create:
+        # IDEAS: **`TupleBase.create` & `TupleBase.evolve` Standardization (`_forge.py` & `_base.py`, levels `1`–`3`)**:
+        # - **Runtime**: `TupleSchema.resolve_evolve()` brings `evolve()` to full parity with `create()`: it supports direct field updates, child `TupleBase` coercion, and recursive flattened prefix updates (e.g., `rp.evolve(error_kwargs={"x": 1})` evolves `rp.error` in place without wiping `rp.error.args`).
+        # - **Typing**: Two zero-overhead `ParamSpec` mechanisms eliminate duplicated `if TYPE_CHECKING:` blocks:
+        #   - `@TupleBase.shaped(spec_fn)` — mixes `TupleBase` into a `NamedTuple` *and* binds `spec_fn`'s signature (including `**tkw: Unpack[TypedDict]`) to both `.create()` and `.evolve()`.
+        #   - `create, evolve = TupleBase.typed_ops(spec_fn)` — 1-liner descriptor pair for explicit `TupleBase` subclasses that preserves `Self` polymorphism on subclasses.
         """Return a new instance with updated fields, routed through cls.__new__."""
         current: dict[str, Any] = dict(self.fields())
         if unknown := changes.keys() - current.keys():
@@ -91,13 +96,15 @@ class TupleBase(FormatMixin, Tupled):
         current.update(changes)
         return type(self)(*[current[field] for field in type(self)._fields])
 
-    @classmethod  # TASK: version for self? maybe only for self?
+    @classmethod  # TODO: version for self? maybe only for self?
     def write(cls, path: Path, *items: Self, indent: int = 2) -> list[Any]:
         """Serialize a variadic sequence of instances to a JSON file."""
         serialized: list[Any] = named_tuple_to_json(items)
         json_data: str = json.dumps(serialized, indent=indent)
         path.write_text(json_data, encoding="utf-8")
         return serialized
+
+    # TASK: create setup with read_one/multi and write_one/multi with and without Path
 
     @classmethod
     def read(cls, path: Path, /) -> list[Self]:
