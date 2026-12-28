@@ -9,8 +9,6 @@ Govern the Behaviour of tiny helper Mappings
                      DependencyLevel.sstcore.port.structures[0.3:2]
 """
 
-from enum import StrEnum, auto
-
 __all__: list[str] = [
     "LazyMap",
     "LazyMode",
@@ -18,6 +16,7 @@ __all__: list[str] = [
 
 
 from collections.abc import Hashable, Mapping
+from enum import StrEnum, auto
 from typing import Any, Literal, Self, Unpack
 
 from ..._types import Types as _T  # noqa: N814

@@ -19,7 +19,7 @@ from typing_extensions import TypedDict
 from ...brick.call import ArgCast, ArgCaster, ArgCasting, CastInput
 from ...port.empty import VOID, MayBe
 from ...port.link import portlink
-from ...port.modulepath import ModulePath
+from ...port.module import ModulePath
 from ...port.primitives import LockedClsMeta
 from ...port.structures import ArgSpec
 
@@ -31,7 +31,7 @@ class ModuleSpec(ArgSpec[ModulePath], frozen=True):
     allow_relative: bool = False
     resolve: bool = False
     module_exists: bool = False
-    must_exists: bool = False
+    ensure_exists: bool = False
 
     @classmethod
     def from_path(
@@ -75,8 +75,8 @@ class ModuleSpec(ArgSpec[ModulePath], frozen=True):
                 modulepath: ModulePath = ModulePath.identify(target)
 
         if resolve and modulepath.is_relative:
-            _check = _kw("module_exists", False) or _kw("must_exists", False)
-            modulepath = modulepath.resolve(check_exists=_check)
+            _check = _kw("module_exists", False) or _kw("ensure_exists", False)
+            modulepath = modulepath.resolve(ensure_exists=_check)
 
         return cls(target=modulepath, **tkw)
 
@@ -98,7 +98,7 @@ class ModuleSpec(ArgSpec[ModulePath], frozen=True):
         if self.module_exists and not mp.module_exists():
             raise ModuleNotFoundError(f"Module does not exist: {mp.module}")
 
-        if self.must_exists and not mp.importable():
+        if self.ensure_exists and not mp.importable():
             raise ImportError(f"Module target cannot be imported: {mp}")
 
         return mp
@@ -125,7 +125,7 @@ class ModuleTypes(metaclass=LockedClsMeta):
     ]
     type SourceModule = Annotated[
         ModuleArg,
-        ModuleCaster(require_attr=True, must_exists=True),
+        ModuleCaster(require_attr=True, ensure_exists=True),
     ]
 
     #  LINE: -- TypedKwargs fragments -- -- - -- -- - -- -- - -- -- - -- -- - -- --
@@ -144,7 +144,7 @@ class ModuleTypes(metaclass=LockedClsMeta):
         allow_relative: bool
         resolve: bool
         module_exists: bool
-        must_exists: bool
+        ensure_exists: bool
 
     #  LINE: -- TypedKwargs Spec -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 

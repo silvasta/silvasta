@@ -24,7 +24,13 @@ from ..primitives import (
     RaiserMeta,
     RaiserParams,
 )
+from ..primitives.format import FORMAT_GATE, FormatFrame, FormatGate
 from ..raising import SstPortError
+
+MODULE_GATE: FormatGate = FORMAT_GATE.derive(default_frame=FormatFrame.BARE)
+DOT_GATE: FormatGate = FORMAT_GATE.derive(
+    exclude="e", default_frame=FormatFrame.BARE
+)
 
 
 class ModulePathError(SstPortError):

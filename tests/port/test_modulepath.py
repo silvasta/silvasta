@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 import sstcore.port.structures as structures_pkg
-from sstcore.port.modulepath import DotPath, ModulePath
+from sstcore.port.module import DotPath, ModulePath
 from sstcore.util.path import ModuleArg, ModuleSpec, ModuleTypes
 from sstcore.util.path.guard import ModuleGuard
 from sstcore.util.path.guard._ensure import _dir_logic
@@ -196,13 +196,11 @@ def test_existence_and_lazy_loader() -> None:
     assert missing_mod.module_exists() is False
     assert missing_mod.importable() is False
 
-    fn_loader = valid.lazy_loader(call_if_callable=False, ensure_exists=True)
+    fn_loader = valid.lazy_loader(call_it=False, ensure_exists=True)
     assert fn_loader() is math.sqrt
 
     factory_mp = ModulePath.identify(DummyClass.factory)
-    val_loader = factory_mp.lazy_loader(
-        call_if_callable=True, ensure_exists=True
-    )
+    val_loader = factory_mp.lazy_loader(call_it=True, ensure_exists=True)
     assert val_loader() == 42
 
     with pytest.raises(ImportError):

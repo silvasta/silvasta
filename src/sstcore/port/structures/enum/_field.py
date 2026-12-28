@@ -17,7 +17,7 @@ from enum import Enum
 from typing import Any, Self
 
 from ...empty import MayNot
-from ...modulepath import ModulePath
+from ...module import ModulePath
 from ...primitives import Loader
 from ...primitives.flow import LoaderInputs as _LI  # noqa:N814
 from ...primitives.format import fmt
@@ -105,7 +105,7 @@ class EnumField[T]:
     ) -> Self:
         """Create lazy field via deferred 'module.path:Attr' resolution."""
         return cls.lazy(
-            path.lazy_loader(call_if_callable=call_it),
+            path.lazy_loader(call_it=call_it),
             fallback=fallback,
             cache_fallback=cache_fallback,
             **tkw,

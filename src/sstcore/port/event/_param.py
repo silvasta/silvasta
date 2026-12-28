@@ -33,7 +33,7 @@ from .._types import Types as _T  # noqa: N814
 from .._types import _CliSerial, _RichView
 from ..color import Color, ColorArg
 from ..empty import MayNot
-from ..modulepath import ModulePath
+from ..module import ModulePath
 from ..primitives import LockedClsMeta
 from ..solid import EnumOption
 from ..structures import EnumField, ParamSpec, SpecBase

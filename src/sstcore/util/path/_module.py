@@ -23,7 +23,8 @@ from pathlib import Path
 from typing import Any
 from typing import Unpack as _U  # noqa:N814
 
-from ...port.modulepath import _MI, ModulePath
+from ...port.module import ModulePath
+from ...port.module._define import _MI
 from ._modulecast import ModuleSpec
 
 

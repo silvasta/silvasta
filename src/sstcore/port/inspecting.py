@@ -28,7 +28,7 @@ from . import structures as _structures
 from ._types import _DataClass, _LockedClsMeta
 from .color import Color as _Color
 from .empty import MayNot as _MayNot
-from .modulepath import ModulePath as _ModulePath
+from .module import ModulePath as _ModulePath
 from .primitives import ExplainedTuple as _ExplainedTuple
 from .solid import ExplainedIntFlag as _ExplainedIntFlag
 

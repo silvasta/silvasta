@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from ...port.color import ColorArg
-from ...port.modulepath import ModulePath
+from ...port.module import ModulePath
 from ..call import castarg
 from .box import Colors
 

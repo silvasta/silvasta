@@ -12,20 +12,30 @@ __all__: list[str] = [
 ]
 
 
+from typing import ClassVar
 from typing import Self as _Self
 from typing import Unpack as _U  # noqa:N814
 
 from .._types import _T
-from ..primitives.format import _fmt
-from ._define import _MI, ModuleRaiser
+from ..primitives.format import (
+    FormatBase,
+    FormatGate,
+    FormatSpec,
+    _fmt,
+    render_format_spec,
+)
+from ._define import _MI, DOT_GATE, ModuleRaiser
 
 type DotStr = DotPath | str
 
 
-class DotPath(str):
+class DotPath(FormatBase, str):
     """Validate dotted Python identifier path (like pkg.mod or .sub.mod)"""
 
     __slots__ = ()
+    icon: ClassVar[str] = "·"
+    sep: ClassVar[str] = ", "
+    format_gate: ClassVar[FormatGate] = DOT_GATE
 
     def __new__(cls, target: str, /, **tkw: _U[_MI.RelativeOk]) -> _Self:
         """Confirm input and create ...valid.dot.path (leading dots on flag)"""
@@ -46,6 +56,32 @@ class DotPath(str):
         if path := target.lstrip(".") if allow_relative else target:
             return all(_fmt.string_ok(part) for part in path.split("."))
         return False
+
+    def __repr__(self) -> str:
+        """Distinguish DotPath from plain str in logs and tracebacks."""
+        return self.__format__("c")  # -> DotPath[· | a.b.c]
+        # Alternative if you prefer eval-able repr:
+        # return f"{type(self).__name__}({super().__repr__()})"
+
+    def __format__(self, spec: str, /) -> str:
+        """Route valid FormatGate specs to primitives.format; fallback to str."""
+        if spec and self.format_gate.accepts(spec):
+            return render_format_spec(self, spec)
+        return super().__format__(spec)
+
+    def format_body(self, spec: FormatSpec, /) -> str | _T.StrIter:
+        """Support :v metadata, :t leaf segment, and ;sep segment joining."""
+        if spec.verbose:
+            yield repr(str(self))
+            if self.is_relative:
+                yield f"depth={self.depth}"
+            yield f"parts={len(tuple(self.parts))}"
+            return
+        if spec.title:
+            return tuple(self.parts)[-1] if self else ""
+        if spec.sep is not None:
+            return f"{'.' * self.depth}{spec.sep.join(self.parts)}"
+        return str(self)
 
     @property
     def parts(self) -> _T.Iter[str]:

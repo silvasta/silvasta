@@ -63,10 +63,9 @@ def main() -> None:
             case,
             str(loader),
             found.render().split(", ", 1)[-1],
-            found.value.source,
+            found.result.source,
             found.render().split(", ", 1)[0],
             found.params.source,
-            found.extras(),
         )
     print(table)
     print(Panel(repr(ready), title="loaded repr"))

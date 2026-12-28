@@ -4,8 +4,6 @@ Prepare the Frame, Gate and Spec
 ...
 """
 
-from src.sstcore.port.empty import MayNot
-
 __all__: list[str] = [
     "FormatSpec",
     "FormatGate",
@@ -23,6 +21,7 @@ from typing import Unpack as _U  # noqa:N814
 
 from typing_extensions import TypedDict
 
+from ...empty import MayNot
 from . import _define, _flag
 from ._define import Flags, FormatFrame, FrameRule
 from ._flag import SpecParts, StrFlag

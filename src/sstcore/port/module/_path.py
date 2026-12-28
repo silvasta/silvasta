@@ -20,8 +20,9 @@ from typing import Unpack as _U  # noqa:N814
 from .. import _zero as _z
 from .._types import Types as _T  # noqa: N814
 from ..primitives import Loader
+from ..primitives.format import FormatSpec, addfmt
 from . import _func as _m
-from ._define import _MI, ModuleRaiser
+from ._define import _MI, MODULE_GATE, ModuleRaiser
 from ._dot import DotPath, DotStr
 
 
@@ -32,6 +33,7 @@ class _ModulePathData(_typing.NamedTuple):
     qualname: DotPath
 
 
+@addfmt(icon="◰", sep=", ", gate=MODULE_GATE, str_spec="b", repr_spec="cv")
 class ModulePath(_ModulePathData):
     """Represent package.module:qualname including Path Utils"""
 
@@ -47,6 +49,63 @@ class ModulePath(_ModulePathData):
         _module, _qualname = DotPath.double_dot(target, **_MI.allow_rel(tkw))
         _require_qual = tkw.get("require_qual", False)
         return bool(_module) and (not _require_qual or bool(_qualname))
+
+    def __truediv__(self, extension: str) -> _Self:
+        """
+        Extend Module Path, Replace(":") or Extend("::") Qualname
+
+        - ModulePath("my.path") / "next" # = "my.path.next"
+        - ModulePath("my.path:Cls") / "next" # = "my.path.next:Cls"
+
+        - ModulePath("my.path:Cls") / ":next" # = "my.path:next"
+        - ModulePath("my.path:Cls") / "::next" # = "my.path:Cls.next"
+
+        """
+        if extension.startswith("::"):
+            return self.evolve(qualname=self.qualname / extension[2:])
+
+        if extension.startswith(":"):
+            return self.evolve(qualname=extension[1:])
+
+        return self.evolve(module=self.module / extension)
+
+    def format_body(self, spec: FormatSpec, /) -> str | _T.StrIter:
+        """Render canonical, quiet, title, extended, or verbose views."""
+        if spec.verbose:
+            return self._format_verbose()
+
+        if spec.title:
+            return self.target or self.modules[-1]
+
+        path_sep: str = spec.sep if spec.sep is not None else ":"
+        base_mod: str = self.public if spec.quiet else self.module
+        rendered: str = self.concat(base_mod, path_sep, self.qualname)
+
+        if spec.extend:
+            ctx: str = (
+                f"relative depth={self.depth}"
+                if self.is_relative
+                else (
+                    f"public={self.public}"
+                    if self.public != self.module
+                    else f"project={self.project}"
+                )
+            )
+            return f"{rendered} ({ctx})"
+
+        return rendered
+
+    def _format_verbose(self) -> _T.StrIter:
+        """Yield structural key-value fields for :v / :vn / repr()."""
+        yield f"module={str(self.module)!r}"
+        if self.qualname:
+            yield f"qualname={str(self.qualname)!r}"
+        if self.is_relative:
+            yield f"depth={self.depth}"
+        else:
+            yield f"project={self.project!r}"
+            if self.public != self.module:
+                yield f"public={self.public!r}"
 
     @property
     def modules(self) -> _T.Tuple:
@@ -105,28 +164,9 @@ class ModulePath(_ModulePathData):
         """Format Path per Instance State and with custom Separator"""
         return self.concat(self.module, sep, self.qualname)
 
-    def __str__(self) -> str:
-        """Format Path per Instance and ':' separated"""
-        return self.concat(self.module, ":", self.qualname)
-
-    def __truediv__(self, extension: str) -> _Self:
-        """
-        Extend Module Path, Replace(":") or Extend("::") Qualname
-
-        - ModulePath("my.path") / "next" # = "my.path.next"
-        - ModulePath("my.path:Cls") / "next" # = "my.path.next:Cls"
-
-        - ModulePath("my.path:Cls") / ":next" # = "my.path:next"
-        - ModulePath("my.path:Cls") / "::next" # = "my.path:Cls.next"
-
-        """
-        if extension.startswith("::"):
-            return self.evolve(qualname=self.qualname / extension[2:])
-
-        if extension.startswith(":"):
-            return self.evolve(qualname=extension[1:])
-
-        return self.evolve(module=self.module / extension)
+    # def __str__(self) -> str:
+    #     """Format Path per Instance and ':' separated"""
+    #     return self.concat(self.module, ":", self.qualname)
 
     def evolve(self, **tkw: _U[_MI.ModuleQualname]) -> _Self:
         """Update Module or Qualname on new ModulePath"""
@@ -220,7 +260,7 @@ class ModulePath(_ModulePathData):
     @classmethod
     def cwd(cls, *, depth: int = 1) -> _Self:
         """Extract current Module/Package of caller as ModulePath"""
-        return cls(_m.caller_package(depth + 1))  # MOVE: into _module
+        return cls(_m.caller_package(depth + 1))
 
     @classmethod  # LATER: check by flag if it is importable?
     def parse(cls, target: str, /, **tkw: _U[_MI.RelativeExist]) -> _Self:

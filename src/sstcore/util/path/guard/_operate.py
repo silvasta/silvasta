@@ -40,7 +40,7 @@ from ....port.files import SyncMode
 from ....port.functorial import ErrorPolicy
 from ....port.inspecting import LspViolation
 from ....port.link import portlink
-from ....port.modulepath import DotPath
+from ....port.module import DotPath
 from .._pathcast import PathArg
 from .._pathcast import PathTypes as _PT  # noqa:N814
 from . import _ensure, _increment

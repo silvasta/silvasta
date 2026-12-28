@@ -132,10 +132,10 @@ class LazyModuleField[T]:  # CHECK: how well does this work?
         self,
         fget: Callable[[Any], ModuleArg],
         *,
-        call_if_callable: bool = False,
+        call_it: bool = False,
     ) -> None:
         self.fget: Callable[[Any], ModuleArg] = fget
-        self.call_if_callable: bool = call_if_callable
+        self.call_it: bool = call_it
         self.attr_name: str = reflect.funcname(fget)
 
     @overload
@@ -147,6 +147,6 @@ class LazyModuleField[T]:  # CHECK: how well does this work?
         if unit is None:
             return self
         _mp = ModuleSpec.ok(self.fget(unit), resolve=True, must_exists=True)
-        val: T = _mp.lazy_loader(call_if_callable=self.call_if_callable)()
+        val: T = _mp.lazy_loader(call_it=self.call_it)()
         setattr(unit, self.attr_name, val)  # Cache on instance dict
         return val
