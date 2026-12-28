@@ -17,14 +17,14 @@ import typing as _t
 from annotationlib import Format, get_annotations
 from collections.abc import Iterator, KeysView, Mapping
 from dataclasses import dataclass
-from typing import Any, Self
+from typing import Any
 
 import typing_extensions as _te
 from typing_extensions import TypedDict
 
 from ..._types import Types as _T  # noqa:N814
 from ...empty import VOID, MayNot
-from ...primitives import Kwargs, TupleBase, UnitField, addfmt, frozendict
+from ...primitives import Kwargs, UnitField, addfmt, frozendict
 from ...primitives.tupled import catalog
 from ._meta import CachedDataclassMeta, computed_dataclass_field
 
@@ -54,54 +54,15 @@ def is_typed_dict(target: object, /) -> _t.TypeIs[TypingDict]:
     return _te.is_typeddict(target)
 
 
-class TypedVar(catalog.TypedVarData, TupleBase):
+class TypedVar(catalog.TypedVarBase):
     """Represent one TypedDict Item"""
 
     icon = UnitField[str]("κ")
     sep = UnitField[str](": ")
 
-    @property  # CHECK: actually needed?
-    def is_optional(self) -> bool:
-        return not self.required
-
-    @property  # CHECK: actually needed?
-    def is_mutable(self) -> bool:
-        return not self.readonly
-
-    @property
-    def typename(self) -> str:
-        return (
-            self.annotation.__name__
-            if isinstance(self.annotation, type)
-            else f"{self.annotation}"
-        )
-
-    def __str__(self) -> str:
-        read_only: str = "" if self.readonly else ""
-        optional: str = "?" if self.is_optional else ""
-        _optional_idea = "󰟢"
-        # LATER: compare with _format, this rebuilds it somehow
-        return f"{self.name}{optional}{read_only}: {self.typename}"
-
-    def evolve(  # CHECK: this is basically TupleBase.create...
-        self,
-        *,
-        name: str | None = None,
-        annotation: Any = VOID,  # NOTE: maybe differs here
-        required: bool | None = None,
-        readonly: bool | None = None,
-    ) -> Self:
-        return type(self)(
-            name=self.name if name is None else name,
-            annotation=self.annotation if annotation is VOID else annotation,
-            required=self.required if required is None else required,
-            readonly=self.readonly if readonly is None else readonly,
-        )
-
     def param(
         self, *, default: Any = VOID, unwrap_qualifiers: bool = True
     ) -> _inspect.Parameter:
-        """Project this TypedDict item into a KEYWORD_ONLY inspect.Parameter."""
         annot: Any = self.annotation
         if unwrap_qualifiers:
             while _t.get_origin(annot) in QUALIFIERS:

@@ -1,7 +1,7 @@
 """
 ExplainedTuple
 
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:+]
+            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:5]
 """
 
 __all__: list[str] = [
@@ -9,35 +9,15 @@ __all__: list[str] = [
 ]
 
 from collections.abc import Iterable, Mapping
-from typing import Any, ClassVar, Self
+from typing import Any, Self
 
-from .._field import UnitField
-from ..format import EXPLAIN_GATE, FormatGate, FormatSpec, format_explain_body
 from ._base import TupleBase
 from ._catalog import ExplainedData
+from ._core import TupleKeyError, TupleValueError
 
 
 class ExplainedTuple[T: Any = Any](ExplainedData[T], TupleBase):
     """Hold explanation data and formatting rules for an origin object or Enum/IntFlag."""
-
-    format_gate: ClassVar[FormatGate] = EXPLAIN_GATE
-    icon = UnitField[str]("ⓘ")
-    sep = UnitField[str](" — ")
-
-    def __call__(self, *, brief: bool = False) -> str:
-        """Render human-readable explanation (brief title or multiline full)"""
-        return self.__format__("t" if brief or not self.detail else "vn")
-
-    def __rich__(self) -> Any:
-        from rich.console import Group
-        from rich.panel import Panel
-
-        _header = Panel(f"{self:t}")
-        _body = Panel(f"{self:vn}")
-        return Group(_header, _body)
-
-    def format_body(self, spec: FormatSpec, /) -> str:
-        return format_explain_body(self, spec)
 
     @classmethod
     def table(cls, *items: Self) -> dict[T, Self]:
@@ -45,7 +25,7 @@ class ExplainedTuple[T: Any = Any](ExplainedData[T], TupleBase):
         out: dict[T, Self] = {}
         for item in items:
             if item.origin in out:
-                raise ValueError(
+                raise TupleValueError(
                     f"Duplicate ExplainedTuple origin: {item.origin!r}"
                 )
             out[item.origin] = item
@@ -61,7 +41,7 @@ class ExplainedTuple[T: Any = Any](ExplainedData[T], TupleBase):
                 val: Any = getattr(flag, attr.public_name, None)
                 if isinstance(val, cls):
                     return val
-        raise KeyError(flag)
+        raise TupleKeyError(flag)
 
     @classmethod
     def combine(
@@ -79,7 +59,7 @@ class ExplainedTuple[T: Any = Any](ExplainedData[T], TupleBase):
             tuple(member) if isinstance(member, Iterable) else ()
         )
         if not flags or (len(flags) == 1 and flags[0] == member):
-            raise KeyError(member)
+            raise TupleKeyError(member)
 
         parts: list[ExplainedTuple[T]] = (
             [cls.resolve(flag) for flag in flags]

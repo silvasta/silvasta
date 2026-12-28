@@ -9,7 +9,7 @@ Analyze the Signature of Callables (SigSpec & SigVar)
 
 __all__: list[str] = [
     "SigVar",
-    "Buckets",
+    "SigBuckets",
     "SigSpec",
 ]
 
@@ -22,7 +22,7 @@ from typing import Any, NamedTuple, Self
 from typing import Unpack as _U  # noqa: N814
 
 from ....port._types import _T
-from ....port.empty import VOID, MayBe, MayNot
+from ....port.empty import VOID, MayNot
 from ....port.inspecting import Binding, LspViolation, SigSpecting, SigVariable
 from ....port.inspecting import InspectParams as _IP  # noqa: N814
 from ....port.link import portlink
@@ -37,46 +37,21 @@ type SigVars = tuple[SigVar, ...]
 
 
 @portlink(SigVariable)
-class SigVar(catalog.SigVarData):
+class SigVar(catalog.SigVarBase):
     icon = UnitField[str]("λ")
     sep = UnitField[str](": ")
 
-    def __new__(
-        cls,
-        name: str,
-        kind: _ParameterKind,
-        default: Any = VOID,
-        annotation: Any = VOID,
-    ) -> Self:
-        _default: MayBe[Any] = VOID if default is EMPTY else default
-        _annotation: MayBe[Any] = VOID if annotation is EMPTY else annotation
-        return tuple.__new__(cls, (name, kind, _default, _annotation))
-
-    def __str__(self) -> str:
-        return f"{type(self).__name__}[{self.name}]::{self.kind}"
-
-    @property
-    def has_default(self) -> bool:
-        return self.default is not VOID
-
-    @property
-    def has_annotation(self) -> bool:
-        return self.annotation is not VOID
-
-    def evolve(
-        self,
-        *,
-        name: MayNot[str] = None,
-        kind: MayNot[_ParameterKind] = None,
-        default: Any = EMPTY,
-        annotation: Any = EMPTY,
-    ) -> Self:
-        return type(self)(
-            name=self.name if name is None else name,
-            kind=self.kind if kind is None else kind,
-            default=self.default if default is EMPTY else default,
-            annotation=self.annotation if annotation is EMPTY else annotation,
-        )
+    # CHECK:
+    # def __new__(
+    #     cls,
+    #     name: str,
+    #     kind: _ParameterKind,
+    #     default: Any = VOID,
+    #     annotation: Any = VOID,
+    # ) -> Self:
+    #     _default: MayBe[Any] = VOID if default is EMPTY else default
+    #     _annotation: MayBe[Any] = VOID if annotation is EMPTY else annotation
+    #     return tuple.__new__(cls, (name, kind, _default, _annotation))
 
     @classmethod
     def detect(
@@ -93,7 +68,7 @@ class SigVar(catalog.SigVarData):
 type _BucketMap = dict[_ParameterKind, list[SigVar]]
 
 
-class Buckets(NamedTuple):
+class SigBuckets(NamedTuple):
     """Define Container for all Parameter Kinds"""
 
     pos: SigVars
@@ -104,7 +79,7 @@ class Buckets(NamedTuple):
 
     @classmethod
     def fill(cls, sig: Signature, hints: _T.StrDict) -> Self:
-        """Sort incoming Sig and Hints into Buckets stored as SigVar"""
+        """Sort incoming Sig and Hints into SigBuckets stored as SigVar"""
         buckets: _BucketMap = {part: [] for part in _ParameterKind}
         for param in sig.parameters.values():
             annotation: Any = reflect.types.normalize(
@@ -316,7 +291,7 @@ class SigSpec:
             func, include_extras=tkw.get("include_extras", False)
         )
         spec: Self = cls(
-            *Buckets.fill(sig, hints),
+            *SigBuckets.fill(sig, hints),
             result=reflect.types.normalize(reflect.sig.returns(hints, sig)),
             is_async=reflect.is_async(func),
             is_generator=reflect.is_generator(func),

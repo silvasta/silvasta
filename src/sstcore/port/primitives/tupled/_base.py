@@ -1,10 +1,7 @@
 """
-Most basic parts
+TupleBase: Formatting, Smart Factory, Immutable Evolution, and JSON I/O
 
-- Keep Attr Definition
-- Assign general methods and dunders
-
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:1]
+            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:3]
 """
 
 __all__: list[str] = [
@@ -12,46 +9,48 @@ __all__: list[str] = [
     "is_tuplebased",
 ]
 
-import collections.abc as _cabc
 import json
 import typing as _typing
 from pathlib import Path
 from typing import Any, Self
 
 from ..._types import Types as _T  # noqa:N814
-from ...empty import VOID
 from .._field import UnitField
 from ..format import FormatMixin
-from . import _forge
+from . import _core, _forge
+from ._core import TupleCreateError, TupleTypeError
+from ._forge import extract_tuple_schema
+from ._json import named_tuple_from_json, named_tuple_to_json
 
 
 def is_tuplebased(target: object, /) -> _typing.TypeIs[TupleBase]:
-    # IDEA: classmethod on TupleBase? TupleBase.is_member(...) or similar?
+    """Is the target a TupleBase instance?"""
     return isinstance(target, TupleBase)
 
 
 class TupleBase(FormatMixin, _forge.Tupled):
-    """Inject Behaviour into NamedTuples"""
+    """Inject Formatting, Construction, Evolution, and JSON I/O into Tuples"""
 
     __iter__: Any
-    _fields: tuple[Any, ...]
+    _fields: _T.Tuple
     icon = UnitField[str]("◈")
     sep = UnitField[str](", ")
 
-    def joins(self) -> _cabc.Iterator[Any]:
+    def joins(self) -> _T.Iter:
         """Stream the visual representation joins (independent of __iter__)."""
         yield from self
 
-    def fields(self) -> _cabc.Iterator[tuple[str, Any]]:
+    def fields(self) -> _T.Iter[tuple[str, Any]]:
         """Bypass custom __iter__ and yield all valid Member fields"""
-        if not _forge.is_namedtuple(self):
-            raise TypeError(f"Mix {type(self).__name__} into NamedTuple first!")
-        return _forge.iter_tuplefields(self)
+        if not _core.is_namedtuple(self):
+            _type = f"{type(self).__name__}(TupleBase)"
+            raise TupleTypeError(f"Mix {_type} into a NamedTuple first!")
+        return _core.iter_tuplefields(self)
 
     def __reduce__(
         self,
     ) -> tuple[type, _T.Tuple] | tuple[type, _T.Tuple, _T.StrDict]:
-        """Provide anchor for Pickling"""
+        """Provide pickle reduction bypassing custom __iter__"""
         raw_fields: _T.Tuple = tuple(tuple.__iter__(self))  # ty:ignore
         if state := getattr(self, "__dict__", None):
             return type(self), raw_fields, state
@@ -80,39 +79,27 @@ class TupleBase(FormatMixin, _forge.Tupled):
         """
         if len(args) == 1 and not kwargs and isinstance(args[0], cls):
             return args[0]
+        return cls(*extract_tuple_schema(cls).resolve(cls, args, kwargs))
 
-        _fields, _defaults, _annotations = _forge.extract_tuple_schema(cls)
+    def evolve(self, **changes: Any) -> Self:  # TODO: how to type this?
+        """Return a new instance with updated fields, routed through cls.__new__."""
+        current: dict[str, Any] = dict(self.fields())
+        if unknown := changes.keys() - current.keys():
+            pending: _T.StrDict = {k: changes[k] for k in unknown}
+            raise TupleCreateError(type(self), pending=pending)
+        current.update(changes)
+        return type(self)(*[current[field] for field in type(self)._fields])
 
-        if (n_a := len(args)) > (n_f := len(_fields)):
-            # CHECK: TupleError?
-            raise TypeError(f"{_fn(cls)} Got {n_a} *args but takes max: {n_f}")
-        _tasks = _forge.TupleInputTasks.prepare(_fields, args, kwargs)
-        _resolver = _tasks.create_field_resolver(cls, _defaults, _annotations)
-
-        resolved: list[Any | VOID] = [_resolver(f) for f in _fields]
-
-        _missing = [f for f, v in zip(_fields, resolved) if v is VOID]  # noqa:B905
-        if _missing or _tasks.pending:
-            # CHECK: TupleError?
-            raise TypeError(f"{_fn(cls)} failed! {_missing=} [{_tasks}]")
-
-        return cls(*resolved)
-
-    @classmethod
+    @classmethod  # TODO: version for self?
     def write(cls, path: Path, *items: Self, indent: int = 2) -> list[Any]:
-        """Serialize Variadic Sequence of instances to a JSON file"""
-        serialized: list[Any] = _forge.named_tuple_to_json(items)
+        """Serialize a variadic sequence of instances to a JSON file."""
+        serialized: list[Any] = named_tuple_to_json(items)
         json_data: str = json.dumps(serialized, indent=indent)
         path.write_text(json_data, encoding="utf-8")
-        return serialized  # for inspection
+        return serialized
 
     @classmethod
     def read(cls, path: Path, /) -> list[Self]:
         """Deserialize a list of instances from a JSON file."""
         raw: object = json.loads(s=path.read_text(encoding="utf-8"))
-        return _forge.named_tuple_from_json(cls, raw)
-
-
-def _fn(cls) -> str:
-    # TASK: resolve (probably with TupleRaiser? or just TupleError as RaiserField needs params... maybe lightweight pre-Raiser?)
-    return f" {cls.__name__}.create()"
+        return named_tuple_from_json(cls, raw)
