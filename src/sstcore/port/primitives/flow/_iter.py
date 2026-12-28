@@ -18,10 +18,12 @@ from typing import Unpack as _U  # noqa:N814
 
 from ..._types import Types as _T  # noqa:N814
 from ...empty import MayNot
-from ._walk import Collector, UntilInput, Walker
+from ..format import FormatSpec, _fmt
+from ._stop import Collector, UntilInput
+from ._walk import Walker
 
 
-class FrameWalker(Walker[tuple[FrameType, str]]):  # MOVE: ?
+class FrameWalker(Walker[tuple[FrameType, str]]):
     """Provide and Collect System Frames"""
 
     OFFSET = 2
@@ -45,6 +47,9 @@ class FrameWalker(Walker[tuple[FrameType, str]]):  # MOVE: ?
         self._depth: int = depth
         # LATER: excludes? already here?
         self.frames.configure(**tkw)
+
+    def _format_details(self, _spec: FormatSpec) -> _T.Yield[str]:
+        yield f"depth={self._depth}"
 
     def stream(self) -> _T.Yield[tuple[FrameType, str]]:
         """Iterate upwards in call stack and provide (frame, module_name)"""
@@ -70,6 +75,19 @@ class SlotWalker(Walker[tuple[type, str]]):
         raw: Any = cls.__dict__.get("__slots__", ())
         return (raw,) if isinstance(raw, str) else raw
 
+    def _format_details(self, spec: FormatSpec) -> _T.Yield[str]:
+        yield f"target={_fmt.stringed(self._target, verbose=spec.verbose)}"
+        if self._include_unset:
+            yield "include_unset=True"
+
+    def names(self) -> _T.Yield[str]:
+        for _, name in self:
+            yield name
+
+    def items(self) -> _T.Yield[tuple[str, Any]]:
+        for _, name in self:
+            yield name, getattr(self._target, name)  # LATER: default?
+
     def stream(self) -> _T.Yield[tuple[type, str]]:
         seen: set[str] = set()
         for cls in type(self._target).__mro__:
@@ -83,11 +101,3 @@ class SlotWalker(Walker[tuple[type, str]]):
                 ):
                     seen.add(slot)
                     yield cls, slot
-
-    def names(self) -> _T.Yield[str]:
-        for _, name in self:
-            yield name
-
-    def items(self) -> _T.Yield[tuple[str, Any]]:
-        for _, name in self:
-            yield name, getattr(self._target, name)  # LATER: default?

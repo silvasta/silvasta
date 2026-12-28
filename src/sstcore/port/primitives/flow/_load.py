@@ -23,10 +23,12 @@ from typing_extensions import TypedDict
 from ..._types import Types as _T  # noqa:N814
 from ..._types import _LockedClsMeta
 from ...empty import VOID, MayBe, MayNot
+from ..format import FormatSpec, _fmt, addfmt
 from ..format._fmt import rich_colorize as _c
 from ._typearg import TypeArg
 
 
+@addfmt(sep=" | ", str_spec="", repr_spec="v")
 class Loader[**P, T]:
     """Govern the tools and state for predefined Loading"""
 
@@ -156,23 +158,22 @@ class Loader[**P, T]:
     def color(self, color: str, /) -> None:  # LATER: global color strategy
         type(self)._color = color
 
-    def __str__(self) -> str:
-        name: str = type(self).__name__
-        is_ready: str = "👍️" if self.is_ready else "👎️"
-        _in, _out = self.type_args.sig()
-        _typearg = f"{_in} -> {_out}"
-        _source = self.type_args.params.source
-        return f"{name}[{is_ready}({self._value}) | {_typearg} via {_source}]"
+    @property
+    def icon(self) -> str:
+        return "👍️" if self.is_ready else "👎️"
 
-    def __repr__(self) -> str:
-        _d = {
-            "func": getattr(self._func, "__name__", repr(self._func)),
-            "default": repr(self._default),
-            "prefer": self._prefer,
-            "counter": f"{self._counter}/{self._total_counter}",
-            "type_args": self.type_args,
-        }
-        return f"{self}({', '.join(f'{k}={v}' for k, v in _d.items())})"
+    def format_body(self, spec: FormatSpec) -> _T.StrIter:
+        yield (
+            f"({self._value})" if not spec.verbose else f"value={self._value!r}"
+        )
+        if not spec.verbose:
+            yield self.type_args.summary()
+            return
+        yield f"func={_fmt.stringed(self._func)}"
+        yield f"default={self._default!r}"
+        yield f"prefer={self._prefer}"
+        yield f"counter={self._counter}/{self._total_counter}"
+        yield self.type_args  # recursively formatted by _childspec!
 
     def __rich__(self) -> str:
         # LATER: apply port.color.Color or brick.color.Colors

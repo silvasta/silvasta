@@ -19,9 +19,10 @@ from enum import StrEnum, auto
 from inspect import Parameter, Signature, signature
 from typing import Any, Generic, NamedTuple, ParamSpec, Self
 
+from ..._types import _T
 from ...empty import VOID, MayNot
 from .. import _zero
-from ..format import _fmt
+from ..format import FormatSpec, _fmt, addfmt
 
 
 class Sourced[S: StrEnum](NamedTuple):
@@ -148,6 +149,7 @@ def _inspect_callable(func: Callable[..., Any]) -> tuple[Any, Any]:
 #  LINE: -- Main -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
+@addfmt(icon="τ", sep=" | ", str_spec="", repr_spec="v")  # TEST:
 @dataclass(frozen=True, slots=True)
 class TypeArg:
     result: Sourced[ResultSource]
@@ -157,7 +159,6 @@ class TypeArg:
 
     def render(self) -> str:
         shown: str = _fmt.types(self.result.value)
-        # LATER: (forward) formatting
         return f"{_fmt.params(self.params.value)} -> {shown}"
 
     def sig(self) -> tuple[str, str]:
@@ -166,13 +167,14 @@ class TypeArg:
     def summary(self) -> str:
         return f"{self.render()} via {self.params.source}"
 
-    def extras(self) -> str:
-        parts: list[str] = []
-        if self.func_return is not VOID:
-            parts.append(f"func={_fmt.types(self.func_return)}")
-        if self.default_type is not VOID:
-            parts.append(f"default={_fmt.types(self.default_type)}")
-        return ", ".join(parts) or "-"
+    def format_body(self, spec: FormatSpec) -> _T.StrIter:
+        yield self.summary() if spec.verbose else self.render()
+        if spec.verbose:
+            if self.func_return is not VOID:
+                yield f"func={_fmt.types(self.func_return)}"
+            if self.default_type is not VOID:
+                yield f"default={_fmt.types(self.default_type)}"
+            yield f"result={self.result.source}"
 
     @classmethod
     def detect(
