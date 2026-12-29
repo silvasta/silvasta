@@ -25,7 +25,7 @@ import collections.abc as _cabc
 import typing as _typing
 from keyword import iskeyword as _iskeyword
 from typing import Any as _Any
-
+from types import ModuleType as _ModuleType
 from ..._types import Types as _T  # noqa:N814
 from ...empty import _VOID
 from ...empty import MayBe as _MayBe
@@ -108,15 +108,29 @@ def uniqued(name: str, out: _T.StrDict | _T.StrSet):
 
 
 def stringed(val: object, /, *, verbose: bool = False) -> str:
-    """Format values cleanly (types and functions by name unless verbose)"""
-    # TODO: compare with cls/func/objname
+    """Format values cleanly without noisy class/function/object wrappers."""
     if verbose:
         return repr(val)
+    if val is _VOID:
+        return "VOID"
+    if val is Ellipsis:
+        return "..."
     if _is(val, type):
+        return qualname(val) or val.__name__
+    if _is(val, _ModuleType):
         return val.__name__
-    if callable(val) and hasattr(val, "__name__"):
-        return getattr(val, "__qualname__", getattr(val, "__name__", repr(val)))
+    if _zero.is_type_param(val) or _typing.get_origin(val) is not None:
+        return types(val)
+    if callable(val) and _is(getattr(val, "__name__", None), str):
+        return qualname(val) or funcname(val)
     return f"{val}"
+
+
+def clsname(target: object, /, default: str = "") -> str:
+    """Extract class name from a class or an instance (safe on functions/modules)."""
+    if _is(target, type):
+        return target.__name__ or default
+    return default or type(target).__name__
 
 
 # TODO: compare with stringed

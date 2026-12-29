@@ -10,6 +10,8 @@ __all__: list[str] = [
 ]
 
 
+from string.templatelib import Interpolation, Template
+from typing import NamedTuple
 import sys
 import typing as _typing
 from types import FrameType
@@ -102,3 +104,78 @@ class SlotWalker(Walker[tuple[type, str]]):
                 ):
                     seen.add(slot)
                     yield cls, slot
+
+
+#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+from ..format._tstring2 import (
+    TEMPLATE_POLICY,
+    TemplatePolicy,
+    addfmt,
+    format_interpolation,
+)
+from ._stop import Collector  # noqa: E402
+from ._walk import Walker
+
+
+@addfmt(icon="⧖", sep=" -> ", str_spec="", repr_spec="v")
+class TemplateStep(NamedTuple):
+    """Evaluated segment yielded by TemplateWalker."""
+
+    rendered: str
+    raw: str | Interpolation
+
+    @property
+    def is_interpolated(self) -> bool:
+        return isinstance(self.raw, Interpolation)
+
+    def format_body(self, spec: FormatSpec):
+        kind = "EXPR" if self.is_interpolated else "TEXT"
+        yield f"{kind}({self.rendered!r})"
+        if spec.verbose and isinstance(self.raw, Interpolation):
+            yield f"expr={self.raw.expression!r}"
+
+
+# TODO: check the features
+
+
+class TemplateWalker(Walker[TemplateStep]):
+    """
+    Walk a PEP 750 Template, evaluating parts via TemplatePolicy and collecting
+
+    interpolations into a Bucket (ready for Rich styled assembly in brick.format).
+    """
+
+    interpolations: Collector[Interpolation] = Collector(limit=None)
+
+    def __init__(
+        self,
+        template: Template,
+        /,
+        *,
+        policy: TemplatePolicy = TEMPLATE_POLICY,
+        **tkw: _U[UntilInput[Interpolation]],
+    ) -> None:
+        super().__init__()
+        self._template = template
+        self.policy = policy
+        if tkw:
+            self.interpolations.configure(**tkw)
+
+    def _format_details(self, _spec: FormatSpec):
+        yield f"values={len(self._template.values)}"
+        yield f"policy={self.policy:b}"
+
+    def stream(self):
+        for part in self._template:
+            if isinstance(part, Interpolation):
+                self.interpolations.add(part)
+                rendered = format_interpolation(part, policy=self.policy)
+                yield TemplateStep(rendered, part)
+            else:
+                yield TemplateStep(part, part)
+
+    def render(self) -> str:
+        """Consume walker and join rendered text segments."""
+        return "".join(step.rendered for step in self)
