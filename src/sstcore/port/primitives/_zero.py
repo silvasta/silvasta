@@ -1,7 +1,7 @@
 """
 Collect TypeArgs Helper for tupled and flow
 
--
+- Extend below with SigParam utils
 """
 
 __all__: list[str] = [
@@ -12,6 +12,9 @@ __all__: list[str] = [
     "resolve_type_hints",
     "resolve_type_env",
     "substitute_type_args",
+    "safe_type_hints",
+    #
+    "safe_sig",
 ]
 
 
@@ -20,9 +23,14 @@ import operator
 import types
 import typing as _t
 from collections.abc import Mapping
+from inspect import Signature, signature
 from typing import Any, Generic, ParamSpec, TypeIs, TypeVar
 
-from ..empty import VOID, MayNot
+from .._types import _T
+from ..empty import VOID, MayBe, MayNot
+
+#
+#  LINE: -- TypeParam -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 type TypeParamTypes = TypeVar | ParamSpec | _t.TypeVarTuple
 
@@ -32,6 +40,10 @@ def is_type_param(target: object, /) -> TypeIs[TypeParamTypes]:
 
 
 def _is_empty(target: object, /) -> bool:
+    # TODO: figure out when empty is VOID,Ellipsis,even None, inspect._empty,...
+    # IDEA: maybe create a function that reacts on an IntFlag?
+    # - just lookup 1 number, add to call, maybe even get typed result with some overload
+    # - if so, then probably in port.empty below VOID (it is actually very empty there)
     return target is VOID or target is Ellipsis
 
 
@@ -150,6 +162,8 @@ def _align_args(
 
 def _get_type_params(owner: type, /) -> tuple[Any, ...]:
     # Supports both PEP 695 (__type_params__) and legacy Generic[T] (__parameters__)
+    # AI_QUESTION: how long is __parameters__ outdated / legacy?
+    # - I use Py3.15 and the library is >= Py3.14
     return tuple(
         getattr(owner, "__type_params__", ())
         or getattr(owner, "__parameters__", ())
@@ -164,18 +178,43 @@ def substitute_type_args(arg: Any, env: Mapping[Any, Any], /) -> Any:
     if isinstance(arg, (tuple, list)):
         return type(arg)(substitute_type_args(item, env) for item in arg)
 
-    owner, raw = _t.get_origin(arg), _t.get_args(arg)
-    if owner is None or not raw:
+    # TODO: better chain, like more readable, maybe split
+    _owner, _raw = _t.get_origin(arg), _t.get_args(arg)
+    if _owner is None or not _raw:
         return arg
 
-    updated = tuple(substitute_type_args(item, env) for item in raw)
-    if updated == raw:
+    _updated = tuple(substitute_type_args(item, env) for item in _raw)
+    if _updated == _raw:
         return arg
 
-    # Fix: PEP 604 `X | Y` has origin `types.UnionType`, which is not subscriptable
-    if owner is types.UnionType:
-        return functools.reduce(operator.or_, updated)
+    if _owner is types.UnionType:
+        return functools.reduce(operator.or_, _updated)
     try:
-        return owner[updated[0]] if len(updated) == 1 else owner[updated]
+        return _owner[_updated[0]] if len(_updated) == 1 else _owner[_updated]
     except TypeError:
         return arg
+
+
+def safe_type_hints(func: _T.Call | object) -> _T.StrDict:
+    """Safely extract TypeHints or provide {empty dict}"""
+    try:
+        return _t.get_type_hints(func)
+    except NameError, TypeError, ValueError:
+        return {}
+
+
+#  LINE: -- TypeParam -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+@_t.overload
+def safe_sig(func: _T.Call | object) -> MayBe[Signature]: ...
+@_t.overload
+def safe_sig[T](func: _T.Call | object, default: T) -> Signature | T: ...
+def safe_sig(func: _T.Call | object, default: MayBe = VOID) -> MayBe[Signature]:
+    """Safely extract Signature or provide VOID or custom default"""
+    try:
+        if callable(func):
+            return signature(func)
+    except TypeError, ValueError:
+        ...
+    return default

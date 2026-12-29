@@ -118,9 +118,9 @@ def resolve(
         if (hook := hooks.get(cls)) is not None:
             return hook(value)
     if isinstance(value, type):
-        return objname(value)
+        return value.__name__
     if callable(value):
-        return funcname(value)
+        return f"{value}"
     return fallback(value) if fallback is not None else value
 
 

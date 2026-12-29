@@ -41,6 +41,7 @@ class FrameWalker(Walker[tuple[FrameType, str]]):
     def __init__(self, depth: int = 2):
         """Use only the Flag for Immediate Interrupt"""
 
+    # TODO: excludes?
     def __init__(self, depth: int = 2, **tkw: _U[UntilInput]):
         """Set Frame Limit by Number, None for unbound or use default on Cls"""
         super().__init__()

@@ -143,7 +143,7 @@ def objname(target: object, default: str = "", /) -> str:
     return default or type(target).__name__
 
 
-@_typing.overload
+@_typing.overload  # MOVE: maybe close to safe_sig?
 def digattr(target, attrs: _T.StrIter, /) -> _MayBe[_Any]: ...
 @_typing.overload
 def digattr[T](target, attrs: _T.StrIter, default: T, /) -> _Any | T: ...

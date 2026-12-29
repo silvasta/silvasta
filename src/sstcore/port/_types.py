@@ -72,7 +72,8 @@ class Types(metaclass=_LockedClsMeta):
     type Yield[T = Any] = _cabc.Iterator[T]
     type YieldVar[V] = _cabc.Iterator[tuple[str, V]]
     # callable
-    type Call[**P, T = Any] = _cabc.Callable[P, T]
+    type Call[**P, R = Any] = _cabc.Callable[P, R]
+    type Void[**P] = Call[P, None]  # CHECK: or return Any?
     type StrCall[T = Any] = Call[[str], T]
     type Predicate[**P] = Call[P, bool]
     type Bool[**P] = Call[P, bool]  # CHECK: if that makes sense
