@@ -133,7 +133,7 @@ def _is_seq(target: object, /) -> TypeIs[_T.Seq]:
 
 def _is_map(target: object, /) -> TypeIs[_T.Map]:
     """Is the Target a Mapping?"""
-    return isinstance(target, _cabc.Sequence)
+    return isinstance(target, _cabc.Mapping)
 
 
 class MergeTypeError(SstPortError, TypeError):

@@ -63,6 +63,21 @@ def resolve_type_hints(cls: type, /) -> dict[str, Any]:
     return {key: substitute_type_args(hint, env) for key, hint in hints.items()}
 
 
+def resolve_schema_hints(cls: type[Any]) -> dict[str, Any]:
+    """Resolve annotations and substitute TypeVars across parameterized generic bases."""
+    hints: dict[str, Any] = dict(resolve_type_hints(cls))
+    type_map: dict[Any, Any] = {}
+    for base in getattr(cls, "__mro__", ()):
+        for orig in getattr(base, "__orig_bases__", ()):
+            origin: Any = _t.get_origin(orig)
+            tparams: tuple[Any, ...] = getattr(
+                origin, "__type_params__", ()
+            ) or getattr(origin, "__parameters__", ())
+            for param, arg in zip(tparams, _t.get_args(orig), strict=False):
+                type_map[param] = type_map.get(arg, arg)
+    return {name: type_map.get(ann, ann) for name, ann in hints.items()}
+
+
 _SKIP_ORIGINS = (Generic, _t.Protocol)
 
 

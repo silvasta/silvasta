@@ -6,7 +6,6 @@ Centralized Assembly and Distribution of Structured Tuples
 
 from . import (
     _args,
-    _base,
     _core,
     _explained,
     _forge,
@@ -17,7 +16,6 @@ from . import (
     _var,
 )
 from ._args import *
-from ._base import *
 from ._core import *
 from ._explained import *
 from ._forge import *
@@ -27,8 +25,9 @@ from ._params import *
 from ._var import *
 
 __all__: list[str] = [
+    "TupleError",
+    "tuple_errors",
     *_args.__all__,
-    *_base.__all__,
     *_core.__all__,
     *_explained.__all__,
     *_forge.__all__,
@@ -36,26 +35,22 @@ __all__: list[str] = [
     *_kwargs.__all__,
     *_params.__all__,
     *_var.__all__,
-    "tuple_errors",
-    "TupleError",
+    "TupleBase",
     "catalog",
 ]
 
-# AI: all regular imports belong below the __all__
+# NOTE: all regular imports belong below the __all__
 # - the only exceptions are otherwise undesired: import *
 
 from ..._types import _LockedClsMeta
 from . import _catalog as catalog
-from . import _error as tuple_errors
-from ._error import TupleError
+from . import _errors as tuple_errors
+from ._base import TupleBase
+from ._errors import TupleError
 
 
-class TupleTypes(metaclass=_LockedClsMeta):  # CHECK: what is needed...
-    """Inputs, payloads, and aliases collected after the stack has loaded.
-
-    Leaf modules keep their own aliases (needed at their dependency level).
-    This namespace is the map, not the source.
-    """
+class TupleTypes(metaclass=_LockedClsMeta):
+    """Collect the different Tuple Inputs, Params and Types"""
 
     Argable = _args.Argable
     Kwargable = _kwargs.Kwargable

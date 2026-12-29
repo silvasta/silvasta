@@ -24,7 +24,7 @@ from .._field import UnitField
 from .._frozen import frozendict
 from ._catalog import CaptureMixin, FeedMixin, SingleTuple
 from ._core import MergeTypeError, merge_into_mapping
-from ._error import TupleTypeError
+from ._errors import TupleTypeError
 from ._var import Var
 
 type Kwargable = Kwargs[Any] | _T.StrMap | Var[Any]

@@ -23,10 +23,11 @@ from ._core import (
     KeyFormatting,
     MergeTypeError,
     _is_seq,
+    _is_text,
     is_plain_seq,
     merge_into_sequence,
 )
-from ._error import TupleTypeError
+from ._errors import TupleTypeError
 from ._mixins import KeyFormatMixin
 from ._var import Var
 
@@ -65,9 +66,9 @@ class Args[S: _cabc.Sequence[Any] = _T.Tuple](
         """Unwrap Args / keep tuple|list / tuple-ize other iterables; reject text."""
         if isinstance(data, Args):
             return data.data
-        if isinstance(data, (str, bytes, bytearray)):
+        if _is_text(data):
             raise TupleTypeError.expect(cls, data, "a non-text sequence")
-        if isinstance(data, (tuple, list)):
+        if type(data) is tuple or type(data) is list:
             return data
         if isinstance(data, _cabc.Iterable):
             return tuple(data)

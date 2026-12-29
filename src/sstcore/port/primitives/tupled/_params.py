@@ -16,7 +16,7 @@ from ..._types import Types as _T  # noqa:N814
 from .._frozen import frozendict
 from ._args import ARGS, Argable, Args, is_argable
 from ._catalog import FeedMixin, VariadicsBase
-from ._error import TupleTypeError
+from ._errors import TupleTypeError
 from ._kwargs import KWARGS, Kwargable, Kwargs, VarKey, is_kwargable, is_varkey
 
 
@@ -54,17 +54,15 @@ class Params[A: _cabc.Sequence[Any] = _T.Tuple, K: _T.Map = _T.StrDict](
 
     @classmethod
     def _from_capture(cls, data: _T.StrMap, /) -> Self:
-        """Route `.vars(target)` into `kwargs`."""
         return cls(ARGS, Kwargs(data))
 
     @classmethod
     def _from_slots(cls, data: _T.StrMap, /) -> Self:
-        """Route `.slots(target)` into `args` so `slots | vars == inspect`."""
         return cls(Args._from_capture(data), KWARGS)
 
     @classmethod
     def _from_inspect(cls, slots: _T.StrMap, attrs: _T.StrMap, /) -> Self:
-        """Capture `__slots__` in `args` and `vars()` in `kwargs`."""
+        """Capture __slots__ in args and __dict__ in kwargs"""
         return cls(Args._from_capture(slots), Kwargs(attrs))
 
     @classmethod
@@ -72,17 +70,7 @@ class Params[A: _cabc.Sequence[Any] = _T.Tuple, K: _T.Map = _T.StrDict](
         return cls(Args(args), Kwargs(kwargs))
 
     def __or__(self, other: Params | Kwargs[Any] | _T.StrMap, /) -> Self:
-        """Merge two Params (concatenating args and updating kwargs)."""
-        if isinstance(other, Params):
-            return type(self)(
-                self.args + other.args, self.kwargs | other.kwargs
-            )
-        if is_kwargable(other):
-            return type(self)(self.args, self.kwargs | other)
-        return NotImplemented
-
-    def ___or__(self, other: Params | Kwargs[Any] | _T.StrMap, /) -> Self:
-        """Merge two Params (concatenating args and updating kwargs)."""
+        """Merge two Params: concat args and update kwargs"""
         return (
             type(self)(self.args + other.args, self.kwargs | other.kwargs)
             if isinstance(other, Params)

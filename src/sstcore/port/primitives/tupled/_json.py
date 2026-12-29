@@ -15,7 +15,7 @@ from typing import Any
 
 from ..._types import _T
 from ._core import Tupled, is_namedtuple, is_tuplebase_cls, iter_tuplefields
-from ._error import JsonTypeError
+from ._errors import JsonTypeError
 from ._forge import TupleSchema, extract_tuple_schema
 
 

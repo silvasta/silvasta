@@ -17,6 +17,9 @@ __all__: list[str] = [
 import typing as _typing
 from collections.abc import Callable, Iterable, Iterator
 from typing import Any, Self
+from typing import Unpack as _U  # noqa: N814
+
+from typing_extensions import TypedDict
 
 from .._types import Types as _T  # noqa: N814
 from .._types import _LockedClsMeta
@@ -164,13 +167,10 @@ class RaiserField[**P, SE: SstError = SstError, BE: Exception = Exception]:
 
     def _pipeline_assemble(self, *args, **kwargs) -> _EP.Mixed[SE, BE]:
         """Route Payloud trough Process and Format"""
-        params: Params = Params(Args(args), Kwargs(kwargs))
-        prepared: RaiserParams = self._process(params)
-
-        text: str = self._format(params=prepared.text)
+        params: RaiserParams = self._process(Params(Args(args), Kwargs(kwargs)))
+        text: str = self._format(params=params.text)
         message: str = self._redact(text)
-
-        return self.mixed_error(message, *prepared.error, **prepared.error)
+        return self.mixed_error(message, *params.error, **params.error)
 
     def _redact(self, text: str) -> str:
         """Create the final Layout"""
@@ -242,24 +242,33 @@ def _clean_middle(custom: type[SstError], owner: type, /) -> str:
     return prefix
 
 
-@TupleBase.mix
-class RaiserParams(_typing.NamedTuple):
-    """Handle incoming Params for Message and for Exception"""
+class RaiserParamsFields(TypedDict, total=False, closed=True):
+    text: Params
+    error: Params
+    text_args: Args[Any] | Iterable[Any]
+    text_kwargs: Kwargs[Any] | _T.Map[str, Any]
+    error_args: Args[Any] | Iterable[Any]
+    error_kwargs: Kwargs[Any] | _T.Map[str, Any]
 
+
+def _raiser_params_spec(**_kw: _U[RaiserParamsFields]) -> None: ...
+
+
+class _RaiserParamsData(_typing.NamedTuple):
     text: Params
     error: Params
 
-    if _typing.TYPE_CHECKING:
-        # WARN: confirm how TupleBase.create absorbs the data
 
-        @classmethod
-        def create(
-            cls,
-            text: MayNot[Params] = None,
-            error: MayNot[Params] = None,
-            *,  # TODO: tkw?
-            text_args: MayNot[Iterable[Any] | Args[Any]] = None,
-            text_kwargs: MayNot[_T.StrMap | Kwargs[Any]] = None,
-            error_args: MayNot[Iterable[Any] | Args[Any]] = None,
-            error_kwargs: MayNot[_T.StrMap | Kwargs[Any]] = None,
-        ) -> Self: ...
+class RaiserParams(TupleBase, _RaiserParamsData):
+    """Handle incoming Params for Message and for Exception"""
+
+    create, evolve = TupleBase.typed(_raiser_params_spec)
+
+
+params = RaiserParams.create(
+    error_args=(0,), text_args=("a", "b"), text_kwargs={"A": 22.3}
+)
+print(params)
+
+params = params.evolve(text_kwargs={"hey": 1})
+print(params)

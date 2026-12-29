@@ -25,7 +25,6 @@ __all__: list[str] = [
     "is_tkw",
     "is_tuple",
     "is_tuplebase_cls",
-    "is_tuplebased",
     "is_type",
     "is_typed_dict",
     "is_untyped",
@@ -42,7 +41,6 @@ from ...port.primitives import (
     is_namedtuple_cls,
     is_nullary,
     is_tuplebase_cls,
-    is_tuplebased,
 )
 from ...port.structures import is_typed_dict
 from ._sig import is_async, is_generator

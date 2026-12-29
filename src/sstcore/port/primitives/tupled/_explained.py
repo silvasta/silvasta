@@ -20,7 +20,7 @@ from .._field import UnitField
 from ..format import EXPLAIN_GATE, FormatGate, FormatSpec, format_explain_body
 from ._base import TupleBase
 from ._catalog import ExplainedData
-from ._error import TupleKeyError, TupleValueError
+from ._errors import TupleKeyError, TupleValueError
 
 
 class ExplainedTuple[T: Any = Any](ExplainedData[T], TupleBase):

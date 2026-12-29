@@ -27,7 +27,7 @@ from .._frozen import frozendict
 from ..flow import SlotWalker
 from . import _core
 from ._core import KeyFormatting, Variadics, default_keyformat
-from ._error import TupleViewError
+from ._errors import TupleViewError
 
 if _typing.TYPE_CHECKING:  # TASK: remove this somehow
     from ._params import Params
@@ -36,8 +36,9 @@ if _typing.TYPE_CHECKING:  # TASK: remove this somehow
 class AttrView(StrEnum):
     """Shared memberless StrEnum base for attribute capture views."""
 
-    type Vars = Literal["dict", "frozen", "live"]
-    type Slot = Literal["dict", "frozen"]
+    if _typing.TYPE_CHECKING:
+        type Vars = Literal["dict", "frozen", "live"]
+        type Slot = Literal["dict", "frozen"]
 
     def apply(self, data: _T.StrMap, /) -> _T.StrMap:
         """Bring the extrated Data into the Member View form"""
@@ -77,7 +78,8 @@ class SlotView(AttrView):
     DICT = auto()
     FROZEN = auto()
 
-    type Id = SlotView | AttrView.Slot
+    if _typing.TYPE_CHECKING:
+        type Id = SlotView | AttrView.Slot
 
     @classmethod
     def coerce(cls, view: Id, /) -> Self:
@@ -97,7 +99,8 @@ class VarsView(AttrView):
     DICT = auto()
     FROZEN = auto()
 
-    type Id = VarsView | AttrView.Vars
+    if _typing.TYPE_CHECKING:
+        type Id = VarsView | AttrView.Vars
 
     @classmethod
     def coerce(cls, view: Id, /) -> Self:

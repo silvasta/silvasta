@@ -14,7 +14,7 @@ from typing import Any, Literal, Self, SupportsIndex, overload
 from ..._types import _T
 from .._field import UnitField
 from ._catalog import NamedValue, NamedValueData
-from ._error import TupleIndexError, TupleKeyError, TupleTypeError
+from ._errors import TupleIndexError, TupleKeyError, TupleTypeError
 from ._mixins import FeedMixin
 
 

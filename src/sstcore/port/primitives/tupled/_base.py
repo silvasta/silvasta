@@ -4,10 +4,12 @@ TupleBase: Formatting, Smart Factory, Immutable Evolution, and JSON I/O
             DependencyLevel.sstcore.port.primitives.tupled[0.1.3:3]
 """
 
-from collections.abc import Callable
-
 __all__: list[str] = [
     "TupleBase",
+    "ShapedCls",
+    "ShapeBinder",
+    "TypedCreate",
+    "TypedEvolve",
 ]
 
 import json
@@ -19,16 +21,20 @@ from typing import Any, Concatenate, Protocol, Self, overload
 from typing_extensions import TypedDict
 
 from ..._types import Types as _T  # noqa:N814
+from ...empty import MayNot
 from .._field import UnitField
 from ..format import FormatMixin
 from . import _core
-from ._core import Tupled
-from ._error import TupleTypeError
+from ._errors import TupleTypeError
 from ._forge import extract_tuple_schema
 from ._json import named_tuple_from_json, named_tuple_to_json
 
+type Sig[**P] = _T.Call[P, object]
 
-class TupleBase(FormatMixin, Tupled):
+type Fields[**C, **E] = tuple[TypedCreate[C], TypedEvolve[E]]
+
+
+class TupleBase(FormatMixin, _core.Tupled):
     """Inject Formatting, Construction, Evolution, and JSON I/O into Tuples"""
 
     __iter__: Any
@@ -36,75 +42,66 @@ class TupleBase(FormatMixin, Tupled):
     icon = UnitField[str]("◈")
     sep = UnitField[str](", ")
 
-    @classmethod
-    def create(cls, *args: Any, **kwargs: Any) -> Self:
-        """
-        Universal smart factory for any TupleBase NamedTuple.
-
-        Supports:
-          - None fallback to empty defaults / child .create()
-          - Auto-coercion of raw Sequences/Mappings into child TupleBase types
-          - Flattened prefix kwargs (e.g. text_args=..., error_kwargs=...)
-
-        """
-        if len(args) == 1 and not kwargs and isinstance(args[0], cls):
-            return args[0]
-        return cls(*extract_tuple_schema(cls).resolve(cls, args, kwargs))
-
     def evolve(self, *args, **changes) -> Self:
-        """Build a new instance with updated fields routed through cls.__new__"""
+        """Update fields on new instance routed through cls.__new__"""
         cls: type[Self] = type(self)
         return cls(
             *extract_tuple_schema(cls).resolve_evolve(self, args, changes)
         )
 
     @classmethod
-    def shaped[**P](cls, spec: _T.Call[P, object], /) -> _ShapeBinder[P]:
-        """Functional factory `PointD = TupleBase.shaped(spec)(PointData)`.
-
-        Note: Prefer subclassing `(DataTuple, TupleBase)` + `typed_ops` over `@shaped`
-        class decoration whenever the class is used in type annotations or `.evolve()`.
+    def create(cls, *args: Any, **kwargs: Any) -> Self:
         """
-        _create_op, _evolve_op = cls.typed_ops(spec)
+        Universal smart factory for any TupleBase NamedTuple.
 
-        def _shape[**Q, T](target: _T.Call[Q, T], /) -> _ShapedCls[Q, T, P]:
+        - None fallback to empty defaults / child .create()
+        - Auto-coercion of raw Sequences/Mappings into child TupleBase types
+        - Flattened prefix kwargs (e.g. text_args=..., error_kwargs=...)
+        """
+        # AI_QUESTION: what exactly happens for missing values?
+        if len(args) == 1 and not kwargs and isinstance(args[0], cls):
+            return args[0]
+        return cls(*extract_tuple_schema(cls).resolve(cls, args, kwargs))
+
+    @classmethod
+    def shaped[**P](cls, spec: _T.Call[P, object], /) -> ShapeBinder[P]:
+        """
+        Apply Signatues to create() and evolve() like @TupleBase.shaped
+
+        - only one works well but both together is somehow tricky...
+        - use class MyTuple(TupleBase,MyTupleData):... for perfect results
+        """
+        _create_op, _evolve_op = cls.typed(spec)
+
+        def _shape[**Q, T](target: _T.Call[Q, T], /) -> ShapedCls[Q, T, P]:
             return cls.mix(target, create=_create_op, evolve=_evolve_op)  # ty:ignore
 
         return _shape
 
     @overload
     @classmethod
-    def typed_ops[**P](
-        cls, spec: _T.Call[P, object], /
-    ) -> tuple[_TypedCreate[P], _TypedEvolve[P]]: ...
+    def typed[**S](cls, spec: Sig[S], /) -> Fields[S, S]:
+        """Use 1 Spec to annotated both callable Fields"""
+
     @overload
     @classmethod
-    def typed_ops[**PC, **PE](
-        cls,
-        create_spec: _T.Call[PC, object],
-        evolve_spec: _T.Call[PE, object],
-        /,
-    ) -> Pair[PC, PE]: ...
+    def typed[**C, **E](cls, create: Sig[C], evolve: Sig[E], /) -> Fields[C, E]:
+        """Use 2 Specs the first for create() and the second for evolve()"""
+
     @classmethod
-    def typed_ops(
-        cls,
-        create_spec: _T.Call[..., object],
-        evolve_spec: _T.Call[..., object] | None = None,
-        /,
-    ) -> tuple[_TypedCreate[Any], _TypedEvolve[Any]]:
-        return (
-            _TypedCreate(create_spec),
-            _TypedEvolve(create_spec if evolve_spec is None else evolve_spec),
-        )
+    def typed(cls, create: Sig, evolve: MayNot[Sig] = None, /) -> Fields:
+        """Install Descriptors equipped with Signatures in class body"""
+        _evolve = create if evolve is None else evolve
+        return TypedCreate(create), TypedEvolve(_evolve)
 
     def fields(self) -> _T.Iter[tuple[str, Any]]:
-        """Bypass custom __iter__ and yield all valid Member fields"""
+        """Provide all valid Member fields"""
         if not _core.is_namedtuple(self):
             raise TupleTypeError.unmixed(self)
         return _core.iter_tuplefields(self)
 
     def joins(self) -> _T.Iter:
-        """Stream the visual representation joins (independent of __iter__)."""
+        """Stream the representation fragments"""
         yield from self
 
     @staticmethod
@@ -143,15 +140,15 @@ class TupleBase(FormatMixin, Tupled):
     def __reduce__(
         self,
     ) -> tuple[type, _T.Tuple] | tuple[type, _T.Tuple, _T.StrDict]:
-        """Pickle instance while bypassing custom __iter__"""
+        """Pickle instance and avoid custom __iter__ fails"""
         raw_fields: _T.Tuple = tuple(tuple.__iter__(self))  # ty:ignore
         if state := getattr(self, "__dict__", None):
             return type(self), raw_fields, state
         return type(self), raw_fields
 
 
-class _ShapedCls[**Q, T, **P](Protocol):
-    """Static facade for functional PointD = TupleBase.shaped(spec)(PointData)."""
+class ShapedCls[**Q, T, **P](Protocol):
+    """Static facade for functional Signature typing"""
 
     def __call__(self, *args: Q.args, **kwargs: Q.kwargs) -> T: ...
     @property
@@ -175,13 +172,13 @@ class _ShapedCls[**Q, T, **P](Protocol):
     def write(self, path: Path, *items: T, indent: int = 2) -> list[Any]: ...
 
 
-class _ShapeBinder[**P](Protocol):
-    def __call__[**Q, T](self, target: _T.Call[Q, T], /) -> _ShapedCls[Q, T, P]:
+class ShapeBinder[**P](Protocol):
+    def __call__[**Q, T](self, target: _T.Call[Q, T], /) -> ShapedCls[Q, T, P]:
         """Type at least TupleBase.create() quite well as Decorator"""
 
 
-class _TypedCreate[**P]:
-    """Descriptor: bind `spec`'s signature onto classmethod `create` -> owner."""
+class TypedCreate[**P]:
+    """Bind Signature onto instance method create()"""
 
     __slots__ = ("__wrapped__",)
 
@@ -189,20 +186,20 @@ class _TypedCreate[**P]:
         self.__wrapped__ = spec
 
     @overload
-    def __get__[S](self, obj: None, owner: type[S], /) -> _T.Call[P, S]: ...
+    def __get__[S](self, unit: None, owner: type[S], /) -> _T.Call[P, S]: ...
     @overload
     def __get__[S](
-        self, obj: S, owner: type[S] | None = None, /
+        self, unit: S, owner: type[S] | None = None, /
     ) -> _T.Call[P, S]: ...
     def __get__(
-        self, obj: Any, owner: type[Any] | None = None, /
+        self, unit: Any, owner: type[Any] | None = None, /
     ) -> _T.Call[..., Any]:
-        target_cls: type[Any] = type(obj) if owner is None else owner
-        return partial(TupleBase.create.__func__, target_cls)
+        unit_cls: type[Any] = type(unit) if owner is None else owner
+        return partial(TupleBase.create.__func__, unit_cls)
 
 
-class _TypedEvolve[**P]:
-    """Descriptor: bind `spec`'s signature onto instance method `evolve` -> Self."""
+class TypedEvolve[**P]:
+    """Bind Signature onto instance method evolve()"""
 
     __slots__ = ("__wrapped__",)
 
@@ -211,22 +208,19 @@ class _TypedEvolve[**P]:
 
     @overload
     def __get__[S](
-        self, obj: None, owner: type[S], /
+        self, unit: None, owner: type[S], /
     ) -> _T.Call[Concatenate[S, P], S]: ...
     @overload
     def __get__[S](
-        self, obj: S, owner: type[S] | None = None, /
+        self, unit: S, owner: MayNot[type[S]] = None, /
     ) -> _T.Call[P, S]: ...
-    def __get__(
-        self, obj: Any, owner: type[Any] | None = None, /
-    ) -> _T.Call[..., Any]:
+    def __get__(self, unit: Any, owner: MayNot[type] = None, /) -> _T.Call:
         return (
-            TupleBase.evolve if obj is None else partial(TupleBase.evolve, obj)
+            TupleBase.evolve
+            if unit is None
+            else partial(TupleBase.evolve, unit)
         )
 
-
-type Pair[**PC, **PE] = tuple[_TypedCreate[PC], _TypedEvolve[PE]]
-type Sig[**P] = Callable[P, object]
 
 if __name__ == "__main__":
     from typing import NamedTuple, Unpack
@@ -242,7 +236,7 @@ if __name__ == "__main__":
         y: int
 
     class Point(PointData, TupleBase):
-        create, evolve = TupleBase.typed_ops(point_spec)
+        create, evolve = TupleBase.typed(point_spec)
 
     x = Point(3, 4)
     Point.create()  # Expected int, found Literal[""]
@@ -260,7 +254,7 @@ if __name__ == "__main__":
         x: int
         y: int
         z: int
-        # create, evolve = TupleBase.typed_ops(next_point_spec)
+        # create, evolve = TupleBase.typed(next_point_spec)
 
     n1 = NextPointData.create(x=1)
     # n1.evolve(y=3)
