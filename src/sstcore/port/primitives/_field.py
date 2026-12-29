@@ -12,13 +12,18 @@ __all__: list[str] = [
     "looks_like_evalfunc",
 ]
 
-import inspect as _inspect
 import typing as _typing
 from collections.abc import Hashable, MutableMapping
+from inspect import Parameter, Signature
 from typing import Any, Never, Self
 from weakref import WeakKeyDictionary
 
 from ..empty import VOID, MayBe, MayNot
+from ..raising import SstPortError
+from ._zero import safe_sig
+
+
+class PortFieldError(SstPortError): ...
 
 
 @_typing.runtime_checkable
@@ -41,13 +46,13 @@ class _Field[Key: Hashable, Value: Any, Result: Any]:
         self._name: str = "__set_name__(...pending)"
         self._host: type = type(self)
 
-    def _data(self, target: object, /) -> MutableMapping[Key, Value]:
+    def _data(self, unit: object, /) -> MutableMapping[Key, Value]:
         """Subhook for Store"""
-        raise NotImplementedError(target)
+        raise NotImplementedError(unit)
 
-    def _key(self, target: Any, /) -> Key:
+    def _key(self, unit: Any, /) -> Key:
         """Subhook for Id"""
-        return target
+        return unit
 
     def _apply(self, value: Value, _: Any, /) -> Result:
         """Subhook for Value -> Result transform"""
@@ -69,19 +74,19 @@ class _Field[Key: Hashable, Value: Any, Result: Any]:
         scope: str = f"::{caller.__name__}" if caller is not self._host else ""
         return f"{self._host.__name__}{scope}.{self._name}"
 
-    def __setitem__(self, target: Any, value: Value) -> None:
+    def __setitem__(self, unit: Any, value: Value) -> None:
         if value is VOID:
             raise RuntimeError(f"Assign Value or Default to Access: {self}")
-        self._data(target)[self._key(target)] = value
+        self._data(unit)[self._key(unit)] = value
 
-    def __getitem__(self, target: Any) -> Value:
-        if target not in self:
-            self[target] = self.default
-        return self._data(target)[self._key(target)]
+    def __getitem__(self, unit: Any) -> Value:
+        if unit not in self:
+            self[unit] = self.default
+        return self._data(unit)[self._key(unit)]
 
-    def __contains__(self, target: object) -> bool:
+    def __contains__(self, unit: object) -> bool:
         """Heavily Wired! Change with care..."""
-        return self._key(target) in self._data(target)
+        return self._key(unit) in self._data(unit)
 
     @_typing.overload
     def __get__(self, unit: None, caller: type) -> Self: ...
@@ -118,15 +123,15 @@ class ClsField[Value](_Field[type, Value, Value]):
     def _data(self, _=None, /) -> MutableMapping[type, Value]:
         return self._cache
 
-    def _key(self, target: object, /) -> type:
-        return target if isinstance(target, type) else type(target)
+    def _key(self, unit: object, /) -> type:
+        return unit if isinstance(unit, type) else type(unit)
 
     def __set__(self, unit: object, _: object) -> Never:
         field = f"{type(unit).__name__}.{self._name}"
         raise AttributeError(f"Class-scoped! assign via {field}[cls] = ...")
 
-    def __getitem__(self, target: object) -> Value:
-        for base in self._key(target).__mro__:
+    def __getitem__(self, unit: object) -> Value:
+        for base in self._key(unit).__mro__:
             if base in self._data():
                 return self._data()[base]
         return self.default
@@ -138,29 +143,118 @@ class EvalField[Unit, Result](UnitField[EvalFunc[Unit, Result], Result]):
     def _apply(self, value: EvalFunc[Unit, Result], unit: Unit, /) -> Result:
         return value(unit)
 
-    def __setitem__(self, target: object, value: Any) -> None:
-        if looks_like_evalfunc(value):  # raises otherwise
-            super().__setitem__(target, value)
+    def __setitem__(self, unit: object, value: Any) -> None:
+        """Ensure Value Callable (only) with Unit - Or Raise all Errors"""
+
+        if not looks_like_evalfunc(value, tracker=(tracker := [])):
+            raise ExceptionGroup("EvalFail!", tracker)
+
+        super().__setitem__(unit, value)
 
 
-def looks_like_evalfunc(func: object, /) -> _typing.TypeIs[EvalFunc]:
+def looks_like_evalfunc(
+    func: object, /, *, tracker: MayNot[list[Exception]] = None
+) -> _typing.TypeIs[EvalFunc]:
     """
     Evaluate basic Parameters to confirm EvalFunc
 
-    - Is the target callable, has len==1 and is positional only?
+    - Is the Target callable, has len==1 and is positional only?
     - Desired signature is only: unit = self = host = instance
 
     """
+    if tracker is None:
+        tracker: list[Exception] = []
+    _track = tracker.append
+    count_before: int = len(tracker)
+
     if not isinstance(func, EvalFunc):
-        raise TypeError(f"Function has no __call__! {func=}")
+        _track(PortFieldError.weave(TypeError)(t"{func} is no EvalFunc!"))
 
-    sig: _inspect.Signature = _inspect.signature(func)
-    if (num_params := len(sig.parameters)) != 1:
-        raise TypeError(f"Only 1 Positional Param allowed! {num_params=}")
+    signature: MayBe[Signature] = safe_sig(func)
+    if signature is VOID:
+        text = t"No inspectable signature for {func}"
+        _track(PortFieldError.weave(TypeError)(text))
+        return False
 
-    _P = _inspect.Parameter  # noqa:N806
-    param: _P = next(iter(sig.parameters.values()))
-    if param.kind not in (_P.POSITIONAL_ONLY, _P.POSITIONAL_OR_KEYWORD):
-        raise TypeError(f"Only 1 Positional Param allowed! {param.kind=}")
+    if len(signature.parameters) == 0:
+        text = t"1 Positional Param Required! Got 0: {signature}"
+        _track(PortFieldError.weave(TypeError)(text))
+        return False
 
-    return True
+    if (n := len(signature.parameters)) != 1:
+        text = t"Only 1 Positional Param allowed! Got {n}: {signature}"
+        _track(PortFieldError.weave(TypeError)(text))
+
+    _Param = Parameter  # noqa:N806
+    param: _Param = next(iter(signature.parameters.values()))
+    if param.kind not in (_Param.POSITIONAL_ONLY, _Param.POSITIONAL_OR_KEYWORD):
+        text = t"Only 1 Positional Param allowed! Receivied: {param.kind}"
+        _track(PortFieldError.weave(TypeError)(text))
+
+    return len(tracker) == count_before
+
+
+if __name__ == "__main__":
+
+    class Demo:
+        def __init__(self, flag: bool = True) -> None:
+            self.flag = flag
+
+        @EvalField
+        def icon(self) -> str:
+            return "★" if self.flag else "↺"
+
+    def ok(u: Demo) -> str:
+        return "⚡" if u.flag else "·"
+
+    def bad_zero() -> str:
+        return "x"
+
+    def bad_two(a: object, b: object) -> str:
+        return f"{a}{b}"
+
+    def bad_kwonly(*, u: Demo) -> str:
+        return "kw"
+
+    def bad_varargs(*args: object) -> str:
+        return str(args)
+
+    demo = Demo()
+    print("Default @EvalField access ->", demo.icon)
+
+    cases: list[tuple[str, Any]] = [
+        ("valid fn", ok),
+        ("non-callable (2 errors)", 42),
+        ("0 params", bad_zero),
+        ("2 params", bad_two),
+        ("kw-only param", bad_kwonly),
+        ("*args param", bad_varargs),
+    ]
+
+    for label, candidate in cases:
+        print(f"\n--- {label} ---")
+
+        try:
+            demo.icon = candidate
+            print("  assigned OK ->", demo.icon)
+
+        except* PortFieldError as eg:
+            print(f"  caught {len(eg.exceptions)}x PortFieldError:")
+            for err in eg.exceptions:
+                print(f"    - {type(err).__name__}: {err}")
+
+        except* TypeError as eg:
+            print(f"  caught plain TypeError group: {eg.exceptions}")
+
+    print("\n--- direct tracker reuse ---")
+    shared: list[Exception] = []
+    for candidate in (42, bad_kwonly, ok):
+        passed = looks_like_evalfunc(candidate, tracker=shared)
+        print(
+            f"  {candidate!r:<28} -> passed={passed}, total_tracked={len(shared)}"
+        )
+    if shared:
+        try:
+            raise ExceptionGroup("Batch EvalFail!", shared)
+        except ExceptionGroup as eg:
+            print(f"  batch group ({len(eg.exceptions)} errors):", eg)
