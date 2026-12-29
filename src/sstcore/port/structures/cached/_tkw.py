@@ -80,11 +80,6 @@ class TypedVar(catalog.TypedVarBase):
         )
 
 
-def _():  # REMOVE:
-    var = TypedVar.create("", VOID, required=False, readonly=True)
-    var.evolve(required=True)  # ty:ignore FIX:
-
-
 def _iter_forward_annotations(cls: type, /) -> Iterator[tuple[str, Any]]:
     """Evaluate every Annotation immediatly and yield Name,Type"""
     yield from get_annotations(cls, format=Format.FORWARDREF).items()

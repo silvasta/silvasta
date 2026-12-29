@@ -84,13 +84,19 @@ class WalkZero(NamedTuple):
 
     @classmethod
     def resolve_and_filter(cls, ckw: MetaInput, bases: _T.Tuple[type]) -> Self:
+        """Filter typed class kwargs in-place and resolve Zero"""
         zero: bool = ckw.pop("zero", False)
         walk: bool = ckw.pop("walk", False)
         return cls.resolve(walk, zero, bases)
 
     @classmethod
     def resolve(cls, walk: bool, zero: bool, bases: _T.Tuple[type]) -> Self:
-        """Resolve inherited walk and zero flags from kwargs and bases"""
+        """
+        Resolve inherited walk and zero flags from kwargs and bases
+
+        - walk: check entire mro, it is set if any superclass activated it
+        - zero: only check the mro if walk is active otherwise current value
+        """
         walked_walk: bool = walk or any(
             getattr(base, "_walk_for_zero", False) for base in bases
         )
