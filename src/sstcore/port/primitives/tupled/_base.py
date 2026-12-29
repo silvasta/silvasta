@@ -23,9 +23,10 @@ from typing_extensions import TypedDict
 from ..._types import Types as _T  # noqa:N814
 from ...empty import MayNot
 from .._field import UnitField
+from .._json import JsonField
 from ..format import FormatMixin
 from . import _zero
-from ._engine import TupleSchema, extract_tuple_schema, tupled_json
+from ._engine import TupleJsonCodec, TupleSchema, extract_tuple_schema
 
 type Sig[**P] = _T.Call[P, object]
 
@@ -45,7 +46,7 @@ class TupleBase(FormatMixin, _zero.Tupled):
     _fields: _T.Tuple
     icon = UnitField[str]("◈")
     sep = UnitField[str](", ")
-    json = tupled_json
+    json = JsonField(TupleJsonCodec)
 
     def evolve(self, *args, **changes) -> Self:
         """Update fields on new instance routed through cls.__new__"""

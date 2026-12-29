@@ -106,19 +106,23 @@ class ExplainedTuple[T: _Any = _Any](_Explained[T], _TupleBase):
 
 if __name__ == "__main__":
     pass
-# NOTE: serialize worked
-#
-# from pathlib import Path
-#
-# from rich import print
-#
-# tup = ExplainedTuple(
-#     5,
-#     "The Field for Tuples",
-#     "\n".join(("bla,..." * 5)),
-# )
-# print(tup)
-# reveal_type(tup.json)
-# reveal_type(type(tup).json)
-#
-# type(tup).json.write(Path.cwd() / "tup.json", tup)
+    # # NOTE: serialize worked for json1 and json(2?) currently named _json.py
+    #
+    # from pathlib import Path
+    #
+    # from rich import print
+    #
+    # tup = ExplainedTuple(
+    #     5,
+    #     "The Field for Tuples",
+    #     "\n".join("bla,..." * 5),
+    # )
+    # print(tup)
+    # reveal_type(tup.json)
+    # reveal_type(type(tup).json)
+    #
+    # # type(tup).json.write(Path.cwd() / "tup.json", tup)
+    # data = type(tup).json.read(Path.cwd() / "tup.json")
+    # print(data)
+    # for d in data:
+    #     print(d)
