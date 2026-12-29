@@ -1,7 +1,7 @@
 """
 Support Handling of Python package.module:Object Paths
 
-                     DependencyLevel.sstcore.port.primitives[0.1:4]
+                                DependencyLevel.sstcore.port[0.2:0]
 """
 
 __all__: list[str] = [
@@ -27,7 +27,9 @@ from ..primitives import (
 from ..primitives.format import FORMAT_GATE, FormatFrame, FormatGate
 from ..raising import SstPortError
 
-MODULE_GATE: FormatGate = FORMAT_GATE.derive(default_frame=FormatFrame.BARE)
+MODULE_GATE: FormatGate = FORMAT_GATE.derive(
+    default_frame=FormatFrame.BARE,
+)
 DOT_GATE: FormatGate = FORMAT_GATE.derive(
     exclude="e", default_frame=FormatFrame.BARE
 )

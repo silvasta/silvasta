@@ -3,7 +3,7 @@ Support Handling of Python package.module:Object Paths
 
 - DotPath: 'string.separated.with.dots'
 
-                           DependencyLevel.sstcore.port.module[0.2:XXX]
+                                DependencyLevel.sstcore.port[0.2:1]
 """
 
 __all__: list[str] = [

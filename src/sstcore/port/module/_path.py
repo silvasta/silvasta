@@ -3,7 +3,7 @@ Support Handling of Python package.module:Object Paths
 
 - ModulePath: 'path.to.module:Optional.WithTarget'
 
-                           DependencyLevel.sstcore.port.module[0.2:XXX]
+                                DependencyLevel.sstcore.port[0.2:2]
 """
 
 __all__: list[str] = [
@@ -17,7 +17,6 @@ from typing import Any as _Any
 from typing import Self as _Self
 from typing import Unpack as _U  # noqa:N814
 
-from .. import _zero as _z
 from .._types import Types as _T  # noqa: N814
 from ..primitives import Loader
 from ..primitives.format import FormatSpec, addfmt
@@ -212,14 +211,14 @@ class ModulePath(_ModulePathData):
 
     def import_module(self, **tkw: _U[_MI.Package]) -> _ModuleType:
         """Provide the imported Module, anchor by package for relative paths"""
-        return _m.get_module(self.module, **tkw)
+        return _m.load_module(self.module, **tkw)
 
     def importing(self, **tkw: _U[_MI.Package]) -> _Any:
         """Import the Attribute defined by qualname from module, anchor by package if relative"""
         return (
-            _m.get_module_by_name(self)
+            _m.find_module(self)
             if self.is_absolute and self.quals
-            else _m.extract_from_module(self.module, self.qualname.parts, **tkw)
+            else _m.module_extract(self.module, self.qualname.parts, **tkw)
         )
 
     def lazy_loader(self, **tkw: _U[_MI.Lazy]) -> _T.Loader:
@@ -253,7 +252,7 @@ class ModulePath(_ModulePathData):
         """Extract ModulePath from Object to Identify"""
         return (
             cls(target.__name__, "")
-            if _z.is_module(target)
+            if _m.is_module(target)
             else cls(*_m.mod_qual_of_cls(target))
         )
 
