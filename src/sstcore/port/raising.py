@@ -13,10 +13,9 @@ __all__: list[str] = [
     "is_ssterror",
     "is_ssterror_cls",
     "is_porterror",
-    "ErrorParams",
-    #
     "SstPortError",
     "FailedHackError",
+    "ErrorParams",
 ]
 
 import copyreg
@@ -28,29 +27,31 @@ from typing import Unpack as _U  # noqa:N814
 
 from ._types import Types as _T  # noqa:N814
 from ._types import _LockedClsMeta
+from ._zero import Hooks, Template, render  # level-zero only
 from .empty import MayNotCls
 
-
-def is_ssterror_cls(target: object, /) -> _typing.TypeIs[type[SstError]]:
-    """Is the Target a Subclass of the SstError?"""
-    return isinstance(target, type) and issubclass(target, SstError)
+_ERROR_HOOKS: Hooks = {}  # brick.format.tstring может расширять
 
 
-def is_ssterror(target: object, /) -> _typing.TypeIs[SstError]:
-    """Is the Target an Instance of the SstError?"""
-    return isinstance(target, SstError)
-
-
-def is_porterror(target: object, /) -> _typing.TypeIs[SstPortError]:
-    """Is the Target an Instance of the SstError?"""
-    return isinstance(target, SstPortError)
+class _SstError(Exception):
+    def __init__(self, text: str | Template = "", /, *args, **kwargs) -> None:
+        if isinstance(text, Template):
+            self.tst: Template = text  # keep for re-render/debug
+            text = render(text, _ERROR_HOOKS)
+        self._text: str = text
+        self._args: tuple[Any, ...] = args
+        self._kwargs: dict[str, Any] = kwargs
+        super().__init__(text) if text else super().__init__(*args)
 
 
 class SstError(Exception):
     """The Root of all sst Exceptions"""
 
-    def __init__(self, text: str = "", /, *args, **kwargs) -> None:
+    def __init__(self, text: str | Template = "", /, *args, **kwargs) -> None:
         """Text the final Message and Capture all Arg/Kwargs"""
+        if isinstance(text, Template):
+            self.tst: Template = text  # keep for re-render/debug
+            text = render(text, _ERROR_HOOKS)
         self._text: str = text
         self._args: tuple[Any, ...] = args
         self._kwargs: dict[str, Any] = kwargs
@@ -69,16 +70,19 @@ class SstError(Exception):
     @classmethod
     def weave[BuiltinError: Exception](
         cls, builtin: type[BuiltinError], /, **tkw: _U[_EP.Weave]
-    ) -> type[_EP.Woven[Self, BuiltinError]]: ...
+    ) -> type[_EP.Woven[Self, BuiltinError]]:
+        """Mix the SstError[MRO left] with a Builtin Exception"""
+
     @_typing.overload
     @classmethod
-    def weave(cls, builtin: None, /, **tkw: _U[_EP.Weave]) -> type[Self]: ...
+    def weave(cls, builtin: None, /, **tkw: _U[_EP.Weave]) -> type[Self]:
+        """Change SstError name with Prefix or just no-op"""
 
     @classmethod
     def weave[BuiltinError: Exception](
         cls, builtin: MayNotCls[BuiltinError] = None, /, **tkw: _U[_EP.Weave]
     ) -> type[_EP.Mixed[Self, BuiltinError]]:
-        """Mix the Error with a builtin Exception (cached and picklable)"""
+        """Format name, Mix (cached) and ensure is Picklable"""
 
         if builtin is None and not tkw.get("prefix"):
             return cls
@@ -151,6 +155,21 @@ def _error_stem(cls: type[Exception], /) -> str:
 
 
 #  LINE: -- Implementations -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+def is_ssterror_cls(target: object, /) -> _typing.TypeIs[type[SstError]]:
+    """Is the Target a Subclass of the SstError?"""
+    return isinstance(target, type) and issubclass(target, SstError)
+
+
+def is_ssterror(target: object, /) -> _typing.TypeIs[SstError]:
+    """Is the Target an Instance of the SstError?"""
+    return isinstance(target, SstError)
+
+
+def is_porterror(target: object, /) -> _typing.TypeIs[SstPortError]:
+    """Is the Target an Instance of the SstError?"""
+    return isinstance(target, SstPortError)
 
 
 class SstPortError(SstError):
