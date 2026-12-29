@@ -109,7 +109,7 @@ def uniqued(name: str, out: _T.StrDict | _T.StrSet):
 
 def stringed(val: object, /, *, verbose: bool = False) -> str:
     """Format values cleanly (types and functions by name unless verbose)"""
-    # NEXT: compare with cls/func/objname
+    # TODO: compare with cls/func/objname
     if verbose:
         return repr(val)
     if _is(val, type):
@@ -119,21 +119,21 @@ def stringed(val: object, /, *, verbose: bool = False) -> str:
     return f"{val}"
 
 
-# NEXT: compare with stringed
+# TODO: compare with stringed
 def clsname(target: object, /, default="") -> str:
     """Extract name from instance or class"""
     default: str = default or type(target).__name__
     return digattr(target, ("__name__",), default)
 
 
-# NEXT: compare with stringed
+# TODO: compare with stringed
 def funcname(target: object, /, default="Func") -> str:
     """Check attribute list, provide match or default"""
     attrs: _T.StrSeq = ("__name__", "__qualname__")
     return digattr(target, attrs, default)
 
 
-# NEXT: compare with stringed
+# TODO: compare with stringed
 def objname(target: object, default: str = "", /) -> str:
     """Resolves the best identifying name for ANY object"""
     if name := digattr(target, attrs := ("__qualname__", "__name__"), ""):
@@ -144,11 +144,9 @@ def objname(target: object, default: str = "", /) -> str:
 
 
 @_typing.overload
-def digattr(target: object, attrs: _T.StrIter, /) -> _MayBe[_Any]: ...
+def digattr(target, attrs: _T.StrIter, /) -> _MayBe[_Any]: ...
 @_typing.overload
-def digattr[T](
-    target: object, attrs: _T.StrIter, default: T, /
-) -> _Any | T: ...
+def digattr[T](target, attrs: _T.StrIter, default: T, /) -> _Any | T: ...
 def digattr[T](
     target: object, attrs: _T.StrIter, default: _MayBe[T] = _VOID, /
 ) -> _MayBe:

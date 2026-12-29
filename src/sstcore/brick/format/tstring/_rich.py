@@ -11,7 +11,7 @@ from rich.pretty import Pretty
 from rich.text import Text
 
 from ....port.represent import Stringable, is_richable
-from ._base import Conversion, is_sensitive, looks_like_format_spec
+from ._base import Conversion, looks_like_format_spec
 from ._definition import ViewTable
 
 
@@ -31,7 +31,7 @@ def render_interpolation(item: Interpolation, /, views: ViewTable):
     if spec:
         return Text(str(value), style=spec)
 
-    return fallback_unknown(value, item)
+    # return fallback_unknown(value, item)
 
 
 def template_to_pieces(
@@ -58,10 +58,7 @@ def render_tstring(
     return Group(*pieces)
 
 
-def fallback_unknown(value: Stringable, item: Interpolation) -> RenderableType:
-
-    if is_sensitive(item.expression):
-        return Text("***", style="dim")
+def fallback_unknown(value: Stringable) -> RenderableType:
 
     if is_richable(value):
         return str(value)

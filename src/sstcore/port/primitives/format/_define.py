@@ -30,17 +30,23 @@ type FrameRule = tuple[str, FormatFrame]
 type Flags = frozenset[str] | str
 
 
+# MOVE: .._zero, unite overlapping is_* with ..tupled
 def is_notext_iter(target: object, /) -> _t.TypeGuard[_cabc.Iterable]:
     """True for non-text, non-mapping iterables (lists, tuples, sets, generators)."""
     return _is(target, _cabc.Iterable) and not _is(target, _TEXT_OR_MAP)
 
 
+# MOVE: .._zero, unite overlapping is_* with ..tupled
 _TEXT_OR_MAP = (str, bytes, bytearray, memoryview, _cabc.Mapping)
 
 
+# MOVE: .._zero, unite overlapping is_* with ..tupled
 def is_notext_seq(target: object, /) -> _t.TypeGuard[_cabc.Sequence]:
     """True for non-text, non-mapping iterables (lists, tuples, sets, generators)."""
     return _is(target, _cabc.Sequence) and not _is(target, _TEXT_OR_MAP)
+
+
+#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 def is_formattable(target: object, /) -> _t.TypeGuard[Formattable | FormatBase]:
@@ -49,6 +55,9 @@ def is_formattable(target: object, /) -> _t.TypeGuard[Formattable | FormatBase]:
         or hasattr(target, "format_body")
         or (hasattr(target, "joins") and hasattr(target, "sep"))
     )
+
+
+# TASK: sqash this together if possible, why proto and base?
 
 
 @_t.runtime_checkable
@@ -68,6 +77,9 @@ class FormatBase:
     _is_formattable_: ClassVar[bool] = True
 
 
+#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
 # -- # TASK: prepare Error setup
 class FormatError(_SstPortError):
     """Provide FormatFail NameSpace"""
@@ -77,6 +89,7 @@ class FormatValueError(FormatError, ValueError):
     """Provide FormatFail NameSpace"""
 
 
+# MOVE: _flag?
 class FormatFrame(StrEnum):
     """
     Envelope Modes for Formatted Objects

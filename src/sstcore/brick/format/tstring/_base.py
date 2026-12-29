@@ -7,40 +7,6 @@ from typing import Any
 from ....port.represent import Stringable
 
 
-def normalize(target: Any) -> Stringable:
-    return str(target)
-
-
-def sanitize(template: Template, max_str: int = 120) -> Template:
-    def wrap(i: Interpolation) -> Interpolation:
-        v = i.value
-        if is_sensitive(i.expression):
-            v = "***"
-        elif isinstance(v, str) and len(v) > max_str:
-            v = v[: max_str - 1] + "…"
-        return Interpolation(v, i.expression, i.conversion, i.format_spec)
-
-    return map_template(template, wrap)
-
-
-def map_template(
-    template: Template, fn: Callable[[Interpolation], Interpolation]
-) -> Template:
-    return Template(
-        *(fn(p) if isinstance(p, Interpolation) else p for p in template)
-    )
-
-
-def replace_values(template: Template, values: tuple[Any, ...]) -> Template:
-    it = iter(values)
-    return map_template(
-        template,
-        lambda i: Interpolation(
-            next(it), i.expression, i.conversion, i.format_spec
-        ),
-    )
-
-
 class Conversion(StrEnum):
     STRING = "s"
     REPR = "r"
@@ -67,6 +33,40 @@ class Conversion(StrEnum):
                 return ascii(target)
             case "n":
                 return target
+
+
+def normalize(target: Any) -> Stringable:
+    # IDEA: use primitives.format._fmt instead
+    return str(target)
+
+
+def sanitize(template: Template, max_str: int = 120) -> Template:
+    # TODO: something similar
+    def wrap(i: Interpolation) -> Interpolation:
+        v: Any = i.value
+        if isinstance(v, str) and len(v) > max_str:
+            v: str = v[: max_str - 1] + "…"
+        return Interpolation(v, i.expression, i.conversion, i.format_spec)
+
+    return map_template(template, wrap)
+
+
+def map_template(
+    template: Template, fn: Callable[[Interpolation], Interpolation]
+) -> Template:
+    return Template(
+        *(fn(p) if isinstance(p, Interpolation) else p for p in template)
+    )
+
+
+def replace_values(template: Template, values: tuple[Any, ...]) -> Template:
+    it = iter(values)
+    return map_template(
+        template,
+        lambda i: Interpolation(
+            next(it), i.expression, i.conversion, i.format_spec
+        ),
+    )
 
 
 #  LINE: -- Render -- -- - -- -- - -- -- - -- -- - -- -- - -- --
@@ -100,18 +100,6 @@ def render_plain(template: Template) -> str:
     return "".join(parts)
 
 
-#  LINE: -- Checks -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-SENSITIVE = (
-    "password",
-    "passwd",
-    "secret",
-    "token",
-    "key",
-    "credential",
-)
-
-
 _FORMAT_SPEC_RE = re.compile(
     r"""^
     (?:.[<>=^])?      # fill + align
@@ -129,14 +117,6 @@ _FORMAT_SPEC_RE = re.compile(
 
 def looks_like_format_spec(spec: str) -> bool:
     return bool(spec) and bool(_FORMAT_SPEC_RE.match(spec))
-
-
-def is_sensitive(expression: str) -> bool:
-    lowered = expression.lower()
-    return any(part in lowered for part in SENSITIVE)
-
-
-#  LINE: -- Inspect -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 def inspect_template(template: Template) -> Any:
