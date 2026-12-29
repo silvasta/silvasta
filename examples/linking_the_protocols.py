@@ -55,7 +55,7 @@ g.handle(1)
 g._some_process()
 
 
-@portlink(TestProtocol)
+@portlink(TestProtocol)  # ty:ignore FIX:
 class MissingMethodImplementation:
     def __init__(self):
         self.side_info: dict[str, Any] = {}
@@ -66,7 +66,7 @@ class MissingMethodImplementation:
         raise NotImplementedError
 
 
-@portlink(TestProtocol)
+@portlink(TestProtocol)  # ty:ignore FIX:
 class TypeFailInSignatureImplementation:
     def __init__(self):
         self.side_info: dict[str, Any] = {}
@@ -83,7 +83,7 @@ class TypeFailInSignatureImplementation:
 
 if TYPE_CHECKING:
     _pattern: TestProtocol = ProperImplementation()
-    _pattern: TestProtocol = MissingMethodImplementation()
-    _pattern: TestProtocol = TypeFailInSignatureImplementation()
+    _pattern: TestProtocol = MissingMethodImplementation()  # ty:ignore FIX:r
+    _pattern: TestProtocol = TypeFailInSignatureImplementation()  # ty:ignore FIX:
 
 portlink.show()
