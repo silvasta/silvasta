@@ -11,9 +11,7 @@ __all__: list[str] = [
     "AnnotatedVarMixin",
 ]
 
-import json
 from functools import partial
-from pathlib import Path
 from typing import Any, ClassVar, Self, overload
 
 from ...._types import _T
@@ -27,45 +25,8 @@ from .._engine import (
     VarsView,
     default_keyformat,
     resolve_keyformat,
-    tupled_from_json,
-    tupled_to_json,
 )
-from .._zero import (
-    JsonTypeError,
-    Tupled,
-    Variadics,
-    is_plain_seq,
-    is_string_map,
-)
-
-
-class JsonMixin(Tupled):  # AI: final try didn't worked at all...
-    """In-memory JSON conversion and batch file I/O for Tupled classes."""
-
-    __slots__ = ()
-
-    def to_json(self) -> list[str]:
-        return tupled_to_json(self)  # ty:ignore FIX:
-
-    @classmethod
-    def from_json(cls, data: _T.StrMap, /) -> Self:
-        return tupled_from_json(cls, data)  # ty:ignore FIX:
-
-    @classmethod
-    def load_json(cls, path: Path, /) -> list[Self]:
-        raw: object = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(raw, list):
-            raise JsonTypeError.expected(cls, raw, what="Array")
-        return [tupled_from_json(cls, item) for item in raw]  # ty:ignore FIX:
-
-    @classmethod
-    def save_json(
-        cls, path: Path, items: _T.Iter[Self], /, *, indent: int = 2
-    ) -> list[dict[str, Any]]:
-        batch = (items,) if isinstance(items, cls) else items
-        payload = [tupled_to_json(item) for item in batch]  # ty:ignore FIX:
-        path.write_text(json.dumps(payload, indent=indent), encoding="utf-8")
-        return payload  # ty:ignore FIX:
+from .._zero import Variadics, is_plain_seq, is_string_map
 
 
 class KeyFormatMixin:

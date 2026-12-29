@@ -19,7 +19,7 @@ from ...._types import _T
 from ....empty import VOID, May
 from ..._zero import resolve_schema_hints
 from .. import _zero as _z
-from .._zero import Tupled, is_tuplebase_cls
+from .._zero import Tupled
 
 
 @cache  # IDEA: mount call to this on TupleSchema
@@ -95,7 +95,7 @@ class TupleSchema(NamedTuple):
     ) -> Any:
         return (
             self._resolve_tupled(cls, field, pending, bound)
-            if is_tuplebase_cls(self.annotations.get(field))
+            if _z.is_tupled_cls(self.annotations.get(field))
             else self._resolve_any(field, bound)
         )
 
@@ -117,7 +117,7 @@ class TupleSchema(NamedTuple):
     ) -> Any:
         _field_type = self.annotations.get(field)
         _tupled_cls = _typing.get_origin(_field_type) or _field_type
-        if not is_tuplebase_cls(_tupled_cls):
+        if not _z.is_tupled_cls(_tupled_cls):
             raise _z.TupleTypeError.unmixed(_tupled_cls)
 
         prefixed: _T.StrDict = slice_prefixed(field, pending)
@@ -211,19 +211,19 @@ class TupleSchema(NamedTuple):
     ) -> Any:  # NEXT: what is her returned?
         annotation: Any = self.annotations.get(field)
         tupled_cls: Tupled = _typing.get_origin(annotation) or annotation
-        if not is_tuplebase_cls(tupled_cls):
+        if not _z.is_tupled_cls(tupled_cls):
             return bound[field]
 
         prefixed: _T.StrDict = slice_prefixed(field, pending)
         if field in explicit:
             if prefixed:
                 raise _z.TupleCreateError.fields(cls, field, op="evolve")
-            return tupled_cls.create(bound[field])
+            return tupled_cls.create(bound[field])  # ty:ignore FIX:
 
         if prefixed:
             if isinstance(current, Tupled):
                 return current.evolve(**prefixed)
-            return tupled_cls.create(**prefixed)
+            return tupled_cls.create(**prefixed)  # ty:ignore FIX:
         return current
 
 

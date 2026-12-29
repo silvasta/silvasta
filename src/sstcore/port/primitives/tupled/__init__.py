@@ -13,6 +13,7 @@ __all__: list[str] = [
     "ExplainedTuple",
     "catalog",
     "TupleBase",
+    "is_tuplebase_cls",
     *_engine.__all__,
     "iter_tuplefields",
     "is_namedtuple",
@@ -25,7 +26,7 @@ __all__: list[str] = [
 ]
 
 from . import catalog
-from ._base import TupleBase
+from ._base import TupleBase, is_tuplebase_cls
 from ._zero import (
     Tupled,
     TupleError,
@@ -33,7 +34,6 @@ from ._zero import (
     is_namedtuple_cls,
     is_plain_seq,
     is_string_map,
-    is_tuplebase_cls,
     iter_tuplefields,
 )
 from .explain import ExplainedTuple

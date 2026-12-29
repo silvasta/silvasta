@@ -18,15 +18,15 @@ __all__: list[str] = [
     "iter_tuplefields",
     "is_namedtuple",
     "is_namedtuple_cls",
-    "is_tuplebase_cls",
     "is_string_map",
     "is_plain_seq",
+    "is_tupled_cls",
 ]
 
 import collections.abc as _cabc
 import typing as _typing
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any, NamedTuple, Self
+from typing import Any, NamedTuple, Self
 
 from ..._types import _T
 from ...raising import SstPortError
@@ -38,16 +38,22 @@ type Variadics = tuple[_T.Tuple, _T.StrMap]
 class Tupled:
     """Root marker and factory contract for TupleBase classes."""
 
-    if TYPE_CHECKING:
+    # if TYPE_CHECKING:
+    #
+    #     @classmethod
+    #     def create(cls, *args: Any, **kwargs: Any) -> Self:
+    #         """Build new Tuple from scratch"""
+    #         raise NotImplementedError(cls, args, kwargs)
+    #
+    #     def evolve(self, *args: Any, **changes: Any) -> Self:
+    #         """Rebuild Tuple with subset of existing attributes"""
+    #         raise NotImplementedError(type(self), args, changes)
 
-        @classmethod
-        def create(cls, *args: Any, **kwargs: Any) -> Self:
-            """Build new Tuple from scratch"""
-            raise NotImplementedError(cls, args, kwargs)
 
-        def evolve(self, *args: Any, **changes: Any) -> Self:
-            """Rebuild Tuple with subset of existing attributes"""
-            raise NotImplementedError(type(self), args, changes)
+def is_tupled_cls(target: object, /) -> _typing.TypeIs[type[Tupled]]:
+    """Is the target a TupleBase subclass?"""
+    cls: object = _typing.get_origin(target) or target
+    return isinstance(cls, type) and issubclass(cls, Tupled)
 
 
 def iter_tuplefields(target: NamedTuple, /) -> _T.YieldVar:
@@ -70,12 +76,6 @@ def is_namedtuple_cls(target: object, /) -> _typing.TypeIs[type[NamedTuple]]:
         and all(isinstance(f, str) for f in fields)
         and callable(getattr(cls, "_asdict", None))
     )
-
-
-def is_tuplebase_cls(target: object, /) -> _typing.TypeIs[type[Tupled]]:
-    """Is the target a TupleBase subclass?"""
-    cls: object = _typing.get_origin(target) or target
-    return isinstance(cls, type) and issubclass(cls, Tupled)
 
 
 def is_plain_seq(target: object, /) -> _typing.TypeGuard[_T.Seq]:

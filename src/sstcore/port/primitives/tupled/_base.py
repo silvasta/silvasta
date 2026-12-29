@@ -10,9 +10,9 @@ __all__: list[str] = [
     "ShapeBinder",
     "TypedCreate",
     "TypedEvolve",
+    "is_tuplebase_cls",
 ]
 
-import json
 import typing as _typing
 from functools import partial
 from pathlib import Path
@@ -24,12 +24,18 @@ from ..._types import Types as _T  # noqa:N814
 from ...empty import MayNot
 from .._field import UnitField
 from ..format import FormatMixin
-from . import _engine, _zero
-from ._engine import TupleSchema, extract_tuple_schema
+from . import _zero
+from ._engine import TupleSchema, extract_tuple_schema, tupled_json
 
 type Sig[**P] = _T.Call[P, object]
 
 type Fields[**C, **E] = tuple[TypedCreate[C], TypedEvolve[E]]
+
+
+def is_tuplebase_cls(target: object, /) -> _typing.TypeIs[type[TupleBase]]:
+    """Is the target a TupleBase subclass?"""
+    cls: object = _typing.get_origin(target) or target
+    return isinstance(cls, type) and issubclass(cls, TupleBase)
 
 
 class TupleBase(FormatMixin, _zero.Tupled):
@@ -39,18 +45,15 @@ class TupleBase(FormatMixin, _zero.Tupled):
     _fields: _T.Tuple
     icon = UnitField[str]("◈")
     sep = UnitField[str](", ")
+    json = tupled_json
 
     def evolve(self, *args, **changes) -> Self:
         """Update fields on new instance routed through cls.__new__"""
         cls: type[Self] = type(self)
-
-        schema: TupleSchema = extract_tuple_schema(cls)  # IDEA: make this clsfn
-        # NEXT: polish _gear first, figure out types
-        _x = schema.resolve_evolve(self, args, changes)
+        schema: TupleSchema = extract_tuple_schema(cls)
         return cls(*schema.resolve_evolve(self, args, changes))
 
     @classmethod
-    # AI_QUESTION: what exactly happens for missing values?
     def create(cls, *args: Any, **kwargs: Any) -> Self:
         """
         Universal smart factory for any TupleBase NamedTuple.
@@ -65,7 +68,7 @@ class TupleBase(FormatMixin, _zero.Tupled):
             else args[0]
         )
 
-    @classmethod  # TODO: naming
+    @classmethod
     def exists_already(cls, arg: tuple, kw: dict, /) -> bool:
         return len(arg) == 1 and not kw and cls.spans(arg[0])
 
@@ -120,21 +123,6 @@ class TupleBase(FormatMixin, _zero.Tupled):
         """Is the Target (Sub)Class Instance of Self?"""
         return isinstance(target, cls)
 
-    # IDEA: json mixin!
-    @classmethod
-    def read(cls, path: Path, /) -> list[Self]:
-        """Deserialize a list of instances from a JSON file."""
-        raw: object = json.loads(s=path.read_text(encoding="utf-8"))
-        return _engine.tupled_from_json(cls, raw)
-
-    @classmethod
-    def write(cls, path: Path, *items: Self, indent: int = 2) -> list[Any]:
-        """Serialize a variadic sequence of instances to a JSON file."""
-        serialized: list[Any] = _engine.tupled_to_json(items)
-        json_data: str = json.dumps(serialized, indent=indent)
-        path.write_text(json_data, encoding="utf-8")
-        return serialized
-
     @classmethod
     def mix[T](cls, target: type[T], /, **extra) -> _T._Intersect[T, Self]:
         """Inject Behaviour into Named Tuples"""
@@ -162,18 +150,6 @@ class ShapedCls[**Q, T, **P](Protocol):
     def __call__(self, *args: Q.args, **kwargs: Q.kwargs) -> T: ...
     @property
     def create(self) -> _T.Call[P, T]: ...
-    # TASK: figure out what is more important, create or evolve:
-    # - create is needed when __new__ is not available or already used
-    # - evolve allows for easily change any existing attribute
-    # - create needs defaults or a handler in __new__, otherwise crash
-    # - evolve has already all defaults on the existing instance
-    # - create is nice for a common interface
-    #   -> specializing it is basically the same as writing a new classmethod
-    # - evolve is way more homogeneous when applying over entire setups
-    # NOTE: conclusion
-    # - using __new__ as default is superior, create as nice extension sometimes
-    # - evolve is like the dataclasses.replace or NamedTuple._replace with extras
-    # -> focus on evolve as primaty goal, create as bonus, __new__ as absolute gate
     def evolve(
         self, instance: T, /, *args: P.args, **kwargs: P.kwargs
     ) -> T: ...
@@ -186,7 +162,6 @@ class ShapeBinder[**P](Protocol):
         """Type at least TupleBase.create() quite well as Decorator"""
 
 
-# MOVE:?
 class TypedCreate[**P]:
     """Bind Signature onto instance method create()"""
 
@@ -208,7 +183,6 @@ class TypedCreate[**P]:
         return partial(TupleBase.create.__func__, unit_cls)
 
 
-# MOVE:?
 class TypedEvolve[**P]:
     """Bind Signature onto instance method evolve()"""
 

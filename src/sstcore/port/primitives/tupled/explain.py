@@ -9,13 +9,15 @@ Info: after splitting this to _catalog and _mixins again everything assembled he
             DependencyLevel.sstcore.port.primitives.tupled[0.1.3:X]
 """
 
+from pathlib import Path
+
 __all__: list[str] = [
     "ExplainedTuple",
 ]
 
 # NEXT: set all private!
 from collections.abc import Iterable, Mapping
-from typing import Any, ClassVar, Self
+from typing import Any, ClassVar, Self, reveal_type
 
 # NEXT: set all private!
 from .._field import UnitField
@@ -101,3 +103,16 @@ class ExplainedTuple[T: Any = Any](ExplainedData[T], TupleBase):
                 f"[{r.origin.value}] {r.detail}" for r in parts if r.detail
             ),
         )
+
+
+if __name__ == "__main__":
+    from rich import print
+
+    tup = ExplainedTuple(
+        UnitField, "The Field for Tuples", "\n".join("bla,..." * 5)
+    )
+    print(tup)
+    reveal_type(tup.json)
+    reveal_type(type(tup).json)
+
+    type(tup).json.write(Path.cwd() / "tup.json", tup)  # ty:ignore FIX:
