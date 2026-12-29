@@ -1,7 +1,7 @@
 """
 Tupled Snapshot of Positional Parameter
 
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:6]
+                 DependencyLevel.sstcore.port.primitives[0.1.3.6:1]
 """
 
 __all__: list[str] = [
@@ -15,20 +15,13 @@ import collections.abc as _cabc
 import typing as _typing
 from typing import Any, Self, SupportsIndex, overload
 
-from ..._types import Types as _T  # noqa:N814
-from .._field import UnitField
-from ..format import _fmt
-from ._catalog import CaptureMixin, FeedMixin, SingleTuple
-from ._core import (
-    KeyFormatting,
-    MergeTypeError,
-    _is_seq,
-    _is_text,
-    is_plain_seq,
-    merge_into_sequence,
-)
-from ._errors import TupleTypeError
-from ._mixins import KeyFormatMixin
+from ...._types import Types as _T  # noqa:N814
+from ..._field import UnitField
+from ...format import _fmt
+from .._engine import KeyFormatting, merge_into_sequence
+from .._engine._work import MergeTypeError, _is_seq, _is_text
+from .._zero import TupleTypeError, is_plain_seq
+from ..catalog import CaptureMixin, FeedMixin, KeyFormatMixin, SingleTuple
 from ._var import Var
 
 type Argable[T = Any] = Args[Any] | _cabc.Sequence[T]

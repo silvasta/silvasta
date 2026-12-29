@@ -1,7 +1,7 @@
 """
 Tupled Snapshot of Keyword Parameter
 
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:6]
+                 DependencyLevel.sstcore.port.primitives[0.1.3.6:2]
 """
 
 __all__: list[str] = [
@@ -18,13 +18,13 @@ import collections.abc as _cabc
 import typing as _typing
 from typing import Any, Self, SupportsIndex, overload
 
-from ..._types import Types as _T  # noqa:N814
-from ...empty import VOID
-from .._field import UnitField
-from .._frozen import frozendict
-from ._catalog import CaptureMixin, FeedMixin, SingleTuple
-from ._core import MergeTypeError, merge_into_mapping
-from ._errors import TupleTypeError
+from ...._types import Types as _T  # noqa:N814
+from ....empty import VOID
+from ..._field import UnitField
+from ..._frozen import frozendict
+from .._engine import MergeTypeError, merge_into_mapping
+from .._zero import TupleTypeError
+from ..catalog import CaptureMixin, FeedMixin, SingleTuple
 from ._var import Var
 
 type Kwargable = Kwargs[Any] | _T.StrMap | Var[Any]

@@ -1,7 +1,7 @@
 """
 Var: Concrete Named Variable Primitive
 
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:5]
+                 DependencyLevel.sstcore.port.primitives[0.1.3.6:0]
 """
 
 __all__: list[str] = [
@@ -11,11 +11,10 @@ __all__: list[str] = [
 
 from typing import Any, Literal, Self, SupportsIndex, overload
 
-from ..._types import _T
-from .._field import UnitField
-from ._catalog import NamedValue, NamedValueData
-from ._errors import TupleIndexError, TupleKeyError, TupleTypeError
-from ._mixins import FeedMixin
+from ...._types import _T
+from ..._field import UnitField
+from .._zero import TupleIndexError, TupleKeyError, TupleTypeError
+from ..catalog import FeedMixin, NamedValue, NamedValueData
 
 
 class Var[T: Any = Any](NamedValue[T], FeedMixin):
@@ -40,7 +39,7 @@ class Var[T: Any = Any](NamedValue[T], FeedMixin):
 
     @classmethod
     def named(cls, item: Self | T, /) -> Self:
-        return item if cls.is_member(item) else cls(item, item)
+        return item if cls.spans(item) else cls(item, item)
 
     @classmethod
     def gettr(cls, target: object, name: str, /) -> Self:

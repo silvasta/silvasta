@@ -1,19 +1,10 @@
 """
 Centralized Tuple Assembly Station: Mixins, Pure Data Schemas, and Shared Bases
 
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:4]
+            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:5]
 """
 
-from . import _data, _mixins
-from ._data import *  # noqa: F403
-
-# LATER: resolve this somehow!
-# either build another subpackage with __init__ or import single
-from ._mixins import *  # noqa: F403
-
 __all__: list[str] = [
-    *_mixins.__all__,
-    *_data.__all__,
     "NamedValue",
     "SingleTuple",
     "HeavyTupleMix",
@@ -29,16 +20,23 @@ import collections.abc as _cabc
 import inspect as _inspect
 from collections.abc import KeysView
 from inspect import _ParameterKind
-from typing import Any, Self, reveal_type
+from typing import Any, Self
 
-from ..._types import _T
-from ...empty import VOID
-from .._field import UnitField
-from .._hashed import HashedTuple
-from ..format import format_named_value
-from ._base import TupleBase
-from ._data import RaiserParamsData, SingleTupleData, VariadicsData
+from ...._types import _T
+from ....empty import VOID
+from ..._field import UnitField
+from ..._hashed import HashedTuple
+from ...format import format_named_value
+from .._base import TupleBase
 from ._mixins import AnnotatedVarMixin, CaptureMixin, FeedMixin, KeyFormatMixin
+from ._schema import (
+    NamedValueData,
+    RaiserParamsData,
+    SigVarData,
+    SingleTupleData,
+    TypedVarData,
+    VariadicsData,
+)
 
 
 class HeavyTupleMix(FeedMixin, CaptureMixin, KeyFormatMixin, TupleBase):
@@ -46,7 +44,7 @@ class HeavyTupleMix(FeedMixin, CaptureMixin, KeyFormatMixin, TupleBase):
 
 
 class NamedValue[T: Any = Any](
-    _data.NamedValueData[T],
+    NamedValueData[T],
     KeyFormatMixin,  # TEST: here probably yes
     TupleBase,
 ):
@@ -66,7 +64,7 @@ class NamedValue[T: Any = Any](
         return HashedTuple(self.name, self.value, strict=strict)
 
 
-class SingleTuple[T: Any = Any](_data.SingleTupleData[T], TupleBase):
+class SingleTuple[T: Any = Any](SingleTupleData[T], TupleBase):
     """Shared base forwarding collection protocols to a single inner `data` slot."""
 
     def __iter__(self) -> _cabc.Iterator[Any]:
@@ -101,7 +99,7 @@ class SingleTuple[T: Any = Any](_data.SingleTupleData[T], TupleBase):
 class VariadicsBase[
     A: SingleTuple[Any] = SingleTuple[Any],
     K: SingleTuple[Any] = SingleTuple[Any],
-](_data.VariadicsData[A, K], HeavyTupleMix):
+](VariadicsData[A, K], HeavyTupleMix):
     """Shared base for `(args, kwargs)` composite call payloads."""
 
     sep = UnitField[str](", ")
@@ -124,7 +122,10 @@ class VariadicsBase[
         return tuple(self.args.data), self.kwargs.data
 
 
-class _RaiserParamBase(_data.RaiserParamsData, HeavyTupleMix):
+# NEXT:
+# NEXT:
+# NEXT:
+class _RaiserParamBase(RaiserParamsData, HeavyTupleMix):
     # LATER: create generic root that holds 2..N Params (or other parts)
     pass
 
@@ -132,7 +133,7 @@ class _RaiserParamBase(_data.RaiserParamsData, HeavyTupleMix):
 #  LINE: -- External Variable Bases -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class SigVarBase(_data.SigVarData, AnnotatedVarMixin, TupleBase):
+class SigVarBase(SigVarData, AnnotatedVarMixin, TupleBase):
     """Shared TupleBase foundation for callable signature parameters (`SigVar`)."""
 
     icon = UnitField[str]("λ")
@@ -166,7 +167,7 @@ class SigVarBase(_data.SigVarData, AnnotatedVarMixin, TupleBase):
             yield f"= {self.default!r}"
 
 
-class TypedVarBase(_data.TypedVarData, AnnotatedVarMixin, TupleBase):
+class TypedVarBase(TypedVarData, AnnotatedVarMixin, TupleBase):
     """Shared TupleBase foundation for TypedDict item descriptors (`TypedVar`)."""
 
     icon = UnitField[str]("κ")
@@ -195,18 +196,19 @@ if __name__ == "__main__":
     #  LINE: -- Attempt 2 -- -- - -- -- - -- -- - -- -- - -- -- - -- --
     #  - assuming that the RaiserParamsData without proper TupleBase failed
 
-    class RaiserParams1(HeavyTupleMix, RaiserParamsData): ...
-
-    a1 = SingleTupleData((1, 2))
-    a2 = SingleTupleData(("a", "b"))
-
-    k1 = SingleTupleData({"attr": "hello"})
-    k2 = SingleTupleData({"a": 2, "b": 4})
-
-    r1 = RaiserParams1.create(a1, k1, a2, k2)
-    reveal_type(r1)
-    print(r1)
-
-    r2 = r1.evolve(text=VariadicsData(a1, k2))
-    reveal_type(r2)
-    print(r2)
+    pass
+    # class RaiserParams1(HeavyTupleMix, RaiserParamsData): ...
+    #
+    # a1 = SingleTupleData((1, 2))
+    # a2 = SingleTupleData(("a", "b"))
+    #
+    # k1 = SingleTupleData({"attr": "hello"})
+    # k2 = SingleTupleData({"a": 2, "b": 4})
+    #
+    # r1 = RaiserParams1.create(a1, k1, a2, k2)
+    # reveal_type(r1)
+    # print(r1)
+    #
+    # r2 = r1.evolve(text=VariadicsData(a1, k2))
+    # reveal_type(r2)
+    # print(r2)

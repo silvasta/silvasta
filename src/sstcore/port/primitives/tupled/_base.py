@@ -24,17 +24,15 @@ from ..._types import Types as _T  # noqa:N814
 from ...empty import MayNot
 from .._field import UnitField
 from ..format import FormatMixin
-from . import _core
-from ._errors import TupleTypeError
-from ._forge import extract_tuple_schema
-from ._json import named_tuple_from_json, named_tuple_to_json
+from . import _engine, _zero
+from ._engine import TupleSchema, extract_tuple_schema
 
 type Sig[**P] = _T.Call[P, object]
 
 type Fields[**C, **E] = tuple[TypedCreate[C], TypedEvolve[E]]
 
 
-class TupleBase(FormatMixin, _core.Tupled):
+class TupleBase(FormatMixin, _zero.Tupled):
     """Inject Formatting, Construction, Evolution, and JSON I/O into Tuples"""
 
     __iter__: Any
@@ -45,23 +43,31 @@ class TupleBase(FormatMixin, _core.Tupled):
     def evolve(self, *args, **changes) -> Self:
         """Update fields on new instance routed through cls.__new__"""
         cls: type[Self] = type(self)
-        return cls(
-            *extract_tuple_schema(cls).resolve_evolve(self, args, changes)
-        )
+
+        schema: TupleSchema = extract_tuple_schema(cls)  # IDEA: make this clsfn
+        # NEXT: polish _gear first, figure out types
+        _x = schema.resolve_evolve(self, args, changes)
+        return cls(*schema.resolve_evolve(self, args, changes))
 
     @classmethod
+    # AI_QUESTION: what exactly happens for missing values?
     def create(cls, *args: Any, **kwargs: Any) -> Self:
         """
         Universal smart factory for any TupleBase NamedTuple.
 
         - None fallback to empty defaults / child .create()
-        - Auto-coercion of raw Sequences/Mappings into child TupleBase types
-        - Flattened prefix kwargs (e.g. text_args=..., error_kwargs=...)
+        - Auto-coerce raw Sequence / Mappings into child TupleBase types#CHECK:
+        - Flatten prefix_kwargs (like text_args=... -> args=... )
         """
-        # AI_QUESTION: what exactly happens for missing values?
-        if len(args) == 1 and not kwargs and isinstance(args[0], cls):
-            return args[0]
-        return cls(*extract_tuple_schema(cls).resolve(cls, args, kwargs))
+        return (
+            cls(*extract_tuple_schema(cls).resolve(cls, args, kwargs))
+            if not cls.exists_already(args, kwargs)
+            else args[0]
+        )
+
+    @classmethod  # TODO: naming
+    def exists_already(cls, arg: tuple, kw: dict, /) -> bool:
+        return len(arg) == 1 and not kw and cls.spans(arg[0])
 
     @classmethod
     def shaped[**P](cls, spec: _T.Call[P, object], /) -> ShapeBinder[P]:
@@ -96,9 +102,9 @@ class TupleBase(FormatMixin, _core.Tupled):
 
     def fields(self) -> _T.Iter[tuple[str, Any]]:
         """Provide all valid Member fields"""
-        if not _core.is_namedtuple(self):
-            raise TupleTypeError.unmixed(self)
-        return _core.iter_tuplefields(self)
+        if not _zero.is_namedtuple(self):
+            raise _zero.TupleTypeError.unmixed(self)
+        return _zero.iter_tuplefields(self)
 
     def joins(self) -> _T.Iter:
         """Stream the representation fragments"""
@@ -110,18 +116,21 @@ class TupleBase(FormatMixin, _core.Tupled):
         return isinstance(target, TupleBase)
 
     @classmethod
-    def read(cls, path: Path, /) -> list[Self]:
-        # TODO: create setup with read_one/multi and write_one/multi with and without Path
-        """Deserialize a list of instances from a JSON file."""
-        raw: object = json.loads(s=path.read_text(encoding="utf-8"))
-        return named_tuple_from_json(cls, raw)
+    def spans(cls, target: object, /) -> _typing.TypeIs[Self]:
+        """Is the Target (Sub)Class Instance of Self?"""
+        return isinstance(target, cls)
 
     # IDEA: json mixin!
     @classmethod
+    def read(cls, path: Path, /) -> list[Self]:
+        """Deserialize a list of instances from a JSON file."""
+        raw: object = json.loads(s=path.read_text(encoding="utf-8"))
+        return _engine.tupled_from_json(cls, raw)
+
+    @classmethod
     def write(cls, path: Path, *items: Self, indent: int = 2) -> list[Any]:
-        # TODO: create setup with read_one/multi and write_one/multi with and without Path
         """Serialize a variadic sequence of instances to a JSON file."""
-        serialized: list[Any] = named_tuple_to_json(items)
+        serialized: list[Any] = _engine.tupled_to_json(items)
         json_data: str = json.dumps(serialized, indent=indent)
         path.write_text(json_data, encoding="utf-8")
         return serialized
@@ -177,6 +186,7 @@ class ShapeBinder[**P](Protocol):
         """Type at least TupleBase.create() quite well as Decorator"""
 
 
+# MOVE:?
 class TypedCreate[**P]:
     """Bind Signature onto instance method create()"""
 
@@ -198,6 +208,7 @@ class TypedCreate[**P]:
         return partial(TupleBase.create.__func__, unit_cls)
 
 
+# MOVE:?
 class TypedEvolve[**P]:
     """Bind Signature onto instance method evolve()"""
 

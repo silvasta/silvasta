@@ -5,64 +5,37 @@ Core Identity, Type Guards, Protocols, and Centralized Tuple Errors
 """
 
 __all__: list[str] = [
-    "Tupled",
-    "Variadics",
     "KeyFormatting",
     "resolve_keyformat",
     "default_keyformat",
-    # guards & field iteration
-    "iter_tuplefields",
-    "is_namedtuple",
-    "is_namedtuple_cls",
-    "is_tuplebase_cls",
-    "is_plain_seq",
-    "is_string_map",
-    # concrete container mergers
+    #
     "merge_into_sequence",
     "merge_into_mapping",
     "MergeTypeError",
 ]
 
 import collections.abc as _cabc
-import typing as _typing
-from typing import Any, NamedTuple, Protocol, Self, TypeIs, overload
+from typing import Any, Protocol, TypeIs, overload
 
-from ..._types import _T
-from ...raising import SstPortError
-from .._frozen import frozendict
-from ..format import is_notext_seq
-
-type Variadics = tuple[_T.Tuple, _T.StrMap]
+from ...._types import _T
+from ....raising import SstPortError
+from ..._frozen import frozendict
+from .._zero import Tupled
 
 
-class Tupled:
-    """Root marker and factory contract for TupleBase classes."""
-
-    @classmethod
-    def is_member(cls, target: object, /) -> _typing.TypeIs[Self]:
-        """Narrow target to an instance of this Tupled class"""
-        return isinstance(target, cls)
-
-    @classmethod
-    def create(cls, *args: Any, **kwargs: Any) -> Self:
-        """Build new Tuple from scratch"""
-        raise NotImplementedError(cls, args, kwargs)
-
-    def evolve(self, *args: Any, **changes: Any) -> Self:
-        """Rebuild Tuple with subset of existing attributes"""
-        raise NotImplementedError(type(self), args, changes)
-
-
+# MOVE:
 def default_keyformat(target: object, /) -> str:
     """Provide picklable key formatter placeholder"""
     return target if isinstance(target, str) else f"{target}"
 
 
+# MOVE:
 class KeyFormatting(Protocol):
     def __call__(self, target: object, /) -> str:
         """Callable protocol rendering arbitrary objects into string keys"""
 
 
+# MOVE:
 def resolve_keyformat(target: object, /) -> KeyFormatting:
     """Extract callable key formatter from UnitField"""
     raw: Any = getattr(target, "keyformat", default_keyformat)
@@ -71,49 +44,10 @@ def resolve_keyformat(target: object, /) -> KeyFormatting:
     return raw if callable(raw) else default_keyformat
 
 
-def iter_tuplefields(target: NamedTuple, /) -> _T.YieldVar:
-    """Bypass Tupled.__iter__ overrides and yield (field, value) pairs"""
-    return zip(target._fields, tuple.__iter__(target), strict=True)
-
-
-def is_namedtuple(target: object, /) -> _typing.TypeIs[NamedTuple]:
-    """Is the target an instance of a NamedTuple class?"""
-    return is_namedtuple_cls(type(target))
-
-
-def is_namedtuple_cls(target: object, /) -> _typing.TypeIs[type[NamedTuple]]:
-    """Is the target an instance of the NamedTuple meta?"""
-    cls: object = _typing.get_origin(target) or target
-    return (
-        isinstance(cls, type)
-        and issubclass(cls, tuple)
-        and isinstance(fields := getattr(cls, "_fields", None), tuple)
-        and all(isinstance(f, str) for f in fields)
-        and callable(getattr(cls, "_asdict", None))
-    )
-
-
-def is_tuplebase_cls(target: object, /) -> _typing.TypeIs[type[Tupled]]:
-    """Is the target a TupleBase subclass?"""
-    cls: object = _typing.get_origin(target) or target
-    return isinstance(cls, type) and issubclass(cls, Tupled)
-
-
-def is_plain_seq(target: object, /) -> _typing.TypeGuard[_T.Seq]:
-    """Is the target a non-text Sequences and not a structured Tupled record?"""
-    return is_notext_seq(target) and not isinstance(target, Tupled)
-
-
-def is_string_map(target: object, /) -> _typing.TypeIs[_T.StrMap]:
-    """Is the Target a Mapping with string only Keys?"""
-    return isinstance(target, _cabc.Mapping) and all(
-        isinstance(k, str) for k in target
-    )
-
-
 #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
+# MOVE: sync with format
 type _TextOrMap = str | bytes | bytearray | memoryview | _cabc.Mapping
 
 
@@ -122,6 +56,7 @@ def _is_text(target: object, /) -> TypeIs[_TextOrMap]:
     return isinstance(target, _TextOrMap.__value__)
 
 
+# TASK: find best subset! (sync with _engine)
 def _is_tupled(target: object, /) -> TypeIs[Tupled]:
     return isinstance(target, Tupled)
 
@@ -131,6 +66,7 @@ def _is_seq(target: object, /) -> TypeIs[_T.Seq]:
     return isinstance(target, _cabc.Sequence)
 
 
+# TASK: find best subset! (sync with _engine)
 def _is_map(target: object, /) -> TypeIs[_T.Map]:
     """Is the Target a Mapping?"""
     return isinstance(target, _cabc.Mapping)

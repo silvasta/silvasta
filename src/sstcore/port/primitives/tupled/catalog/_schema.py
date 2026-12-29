@@ -1,7 +1,7 @@
 """
-Centralized Tuple Assembly Station: Mixins, Pure Data Schemas, and Shared Bases
+Define the Raw TupleValues and Parameter Annotations
 
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:4]
+            DependencyLevel.sstcore.port.primitives.tupled[0.1.3.X:0]
 """
 
 from ._mixins import *  # noqa: F403
@@ -23,11 +23,8 @@ from typing import Unpack as _U  # noqa: N814
 
 from typing_extensions import TypedDict
 
-from ..._types import _T
-from ...empty import VOID
-from ._base import TupleBase
-
-#  LINE: -- Var->KwArgs->Params -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+from ...._types import _T
+from ....empty import VOID
 
 
 class ExplainedData[T: Any = Any](_typing.NamedTuple):
@@ -36,6 +33,7 @@ class ExplainedData[T: Any = Any](_typing.NamedTuple):
     detail: Any = ""
 
 
+# TEST: T:Any or T=Any?
 class NamedValueData[T: Any = Any](_typing.NamedTuple):
     name: str
     value: T
@@ -98,7 +96,7 @@ class TypedVarData(_typing.NamedTuple):
     required: bool = True
     readonly: bool = False
 
-    create, evolve = TupleBase.typed(_typed_var_evolve_spec)
+    # create, evolve = TupleBase.typed(_typed_var_evolve_spec)
 
 
 #  LINE: -- MultiParams -- -- - -- -- - -- -- - -- -- - -- -- - -- --
@@ -139,14 +137,14 @@ def _raiser_params_create(
 class RaiserParamsData(_typing.NamedTuple):
     text: VariadicsData[SingleTupleData[tuple], SingleTupleData[dict]]
     error: VariadicsData[SingleTupleData[tuple], SingleTupleData[dict]]
-    create, evolve = TupleBase.typed(
-        # INFO: IDE view of TupleBase.typed:
-        # def typed[**C, **E](
-        #     create: Sig[C],
-        #     evolve: Sig[E],
-        #     /
-        # ) -> Fields[C, E]
-        # Use 2 Specs the first for create() and the second for evolve()
-        _raiser_params_create,
-        _raiser_params_evolve,
-    )
+    # create, evolve = TupleBase.typed(
+    #     # INFO: IDE view of TupleBase.typed:
+    #     # def typed[**C, **E](
+    #     #     create: Sig[C],
+    #     #     evolve: Sig[E],
+    #     #     /
+    #     # ) -> Fields[C, E]
+    #     # Use 2 Specs the first for create() and the second for evolve()
+    #     _raiser_params_create,
+    #     _raiser_params_evolve,
+    # )

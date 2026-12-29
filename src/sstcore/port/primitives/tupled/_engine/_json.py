@@ -5,28 +5,28 @@ Recursive JSON Serialization and Schema-Guided Deserialization for Tupled
 """
 
 __all__: list[str] = [
-    "named_tuple_to_json",
-    "named_tuple_from_json",
+    "tupled_to_json",
+    "tupled_from_json",
 ]
 
 import typing as _typing
 from types import UnionType
 from typing import Any
 
-from ..._types import _T
-from ._core import Tupled, is_namedtuple, is_tuplebase_cls, iter_tuplefields
-from ._errors import JsonTypeError
-from ._forge import TupleSchema, extract_tuple_schema
+from ...._types import _T
+from .. import _zero
+from .._zero import JsonTypeError, is_tuplebase_cls
+from ._gear import TupleSchema, extract_tuple_schema
 
 
-def named_tuple_to_json(items: _T.Iter[Tupled | _T.Tuple]) -> list[Any]:
+def tupled_to_json(items: _T.Iter[_zero.Tupled | _T.Tuple]) -> list[Any]:
     """Recursively convert NamedTuples into dicts without triggering custom __iter__."""
 
     def _to_json(target: object, /) -> Any:
-        if is_namedtuple(target):
+        if _zero.is_namedtuple(target):
             return {
                 field: _to_json(value)
-                for field, value in iter_tuplefields(target)
+                for field, value in _zero.iter_tuplefields(target)
             }
         if isinstance(target, dict):
             return {key: _to_json(value) for key, value in target.items()}
@@ -37,7 +37,7 @@ def named_tuple_to_json(items: _T.Iter[Tupled | _T.Tuple]) -> list[Any]:
     return [_to_json(item) for item in items]
 
 
-def named_tuple_from_json[T: Tupled](_cls: type[T], raw: Any) -> list[T]:
+def tupled_from_json[T: _zero.Tupled](_cls: type[T], raw: Any) -> list[T]:
     """Reconstruct a Tupled (and nested Tupled fields) from a JSON object."""
 
     def _coerce_json(annotation: object, value: object, /) -> Any:
@@ -47,7 +47,7 @@ def named_tuple_from_json[T: Tupled](_cls: type[T], raw: Any) -> list[T]:
 
         origin: object = _typing.get_origin(annotation)
         target_cls: object = origin or annotation
-        if is_tuplebase_cls(target_cls) and isinstance(value, dict):
+        if _zero.is_tuplebase_cls(target_cls) and isinstance(value, dict):
             return _from_json(target_cls, value)
 
         args: tuple[object, ...] = _typing.get_args(annotation)
@@ -73,7 +73,7 @@ def named_tuple_from_json[T: Tupled](_cls: type[T], raw: Any) -> list[T]:
 
         return value
 
-    def _from_json[B: Tupled](cls: type[B], data: object, /) -> B:
+    def _from_json[B: _zero.Tupled](cls: type[B], data: object, /) -> B:
         if not isinstance(data, dict):
             raise JsonTypeError.expected(cls, data)
         schema: TupleSchema = extract_tuple_schema(cls)

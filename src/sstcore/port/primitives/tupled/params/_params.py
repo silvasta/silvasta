@@ -1,7 +1,7 @@
 """
 Tupled Snapshot of realised Params
 
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:7]
+                 DependencyLevel.sstcore.port.primitives[0.1.3.6:3]
 """
 
 __all__: list[str] = [
@@ -12,11 +12,11 @@ __all__: list[str] = [
 import collections.abc as _cabc
 from typing import Any, Self, SupportsIndex, overload
 
-from ..._types import Types as _T  # noqa:N814
-from .._frozen import frozendict
+from ...._types import Types as _T  # noqa:N814
+from ..._frozen import frozendict
+from .._zero import TupleTypeError
+from ..catalog import FeedMixin, VariadicsBase
 from ._args import ARGS, Argable, Args, is_argable
-from ._catalog import FeedMixin, VariadicsBase
-from ._errors import TupleTypeError
 from ._kwargs import KWARGS, Kwargable, Kwargs, VarKey, is_kwargable, is_varkey
 
 
@@ -30,11 +30,8 @@ class Params[A: _cabc.Sequence[Any] = _T.Tuple, K: _T.Map = _T.StrDict](
     @overload
     def __new__(cls, args: Self, /) -> Self: ...
     @overload
-    def __new__(
-        cls,
-        args: Argable = ARGS,
-        kwargs: Kwargable = KWARGS,
-        /,  # CHECK:
+    def __new__(  # CHECK: positional
+        cls, args: Argable = ARGS, kwargs: Kwargable = KWARGS, /
     ) -> Self: ...
     def __new__(cls, args: Any = ARGS, kwargs: Any = KWARGS) -> Any:
         if isinstance(args, cls):

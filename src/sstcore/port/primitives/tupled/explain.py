@@ -6,21 +6,23 @@ Info: after splitting this to _catalog and _mixins again everything assembled he
 - so far once used for derivation, full features here are needed/desired for that
 -> just derive like: ExplainedTest(ExplainedTuple):... and fine
 
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:5]
+            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:X]
 """
 
 __all__: list[str] = [
     "ExplainedTuple",
 ]
 
+# NEXT: set all private!
 from collections.abc import Iterable, Mapping
 from typing import Any, ClassVar, Self
 
+# NEXT: set all private!
 from .._field import UnitField
 from ..format import EXPLAIN_GATE, FormatGate, FormatSpec, format_explain_body
 from ._base import TupleBase
-from ._catalog import ExplainedData
-from ._errors import TupleKeyError, TupleValueError
+from ._zero import TupleKeyError, TupleValueError
+from .catalog import ExplainedData
 
 
 class ExplainedTuple[T: Any = Any](ExplainedData[T], TupleBase):

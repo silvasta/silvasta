@@ -4,57 +4,48 @@ Centralized Assembly and Distribution of Structured Tuples
                      DependencyLevel.sstcore.port.primitives[0.1:3]
 """
 
-from . import (
-    _args,
-    _core,
-    _explained,
-    _forge,
-    _json,
-    _kwargs,
-    _mixins,
-    _params,
-    _var,
-)
-from ._args import *
-from ._core import *
-from ._explained import *
-from ._forge import *
-from ._json import *
-from ._kwargs import *
-from ._params import *
-from ._var import *
+from . import _engine, params
+from ._engine import *
+from .params import *
 
 __all__: list[str] = [
-    "TupleError",
-    "tuple_errors",
-    *_args.__all__,
-    *_core.__all__,
-    *_explained.__all__,
-    *_forge.__all__,
-    *_json.__all__,
-    *_kwargs.__all__,
-    *_params.__all__,
-    *_var.__all__,
-    "TupleBase",
+    *params.__all__,
+    "ExplainedTuple",
     "catalog",
+    "TupleBase",
+    *_engine.__all__,
+    "iter_tuplefields",
+    "is_namedtuple",
+    "is_namedtuple_cls",
+    "is_tuplebase_cls",
+    "is_string_map",
+    "is_plain_seq",
+    "Tupled",
+    "TupleError",
 ]
 
-# NOTE: all regular imports belong below the __all__
-# - the only exceptions are otherwise undesired: import *
-
-from ..._types import _LockedClsMeta
-from . import _catalog as catalog
-from . import _errors as tuple_errors
+from . import catalog
 from ._base import TupleBase
-from ._errors import TupleError
+from ._zero import (
+    Tupled,
+    TupleError,
+    is_namedtuple,
+    is_namedtuple_cls,
+    is_plain_seq,
+    is_string_map,
+    is_tuplebase_cls,
+    iter_tuplefields,
+)
+from .explain import ExplainedTuple
 
 
-class TupleTypes(metaclass=_LockedClsMeta):
-    """Collect the different Tuple Inputs, Params and Types"""
-
-    Argable = _args.Argable
-    Kwargable = _kwargs.Kwargable
-    VarKey = _kwargs.VarKey
-    Variadics = _core.Variadics
-    Feedable = _mixins.FeedMixin.Feedable
-    RawFeedable = _mixins.FeedMixin.RawFeedable
+# class TupleTypes(metaclass=_LockedClsMeta):
+# from ..._types import _LockedClsMeta
+#     """Collect the different Tuple Inputs, Params and Types"""
+#
+#     Argable = params.Argable
+#     Kwargable = params.Kwargable
+#     VarKey = params.VarKey
+#     Variadics = _core.Variadics
+#     Feedable = _mixins.FeedMixin.Feedable
+#     RawFeedable = _mixins.FeedMixin.RawFeedable

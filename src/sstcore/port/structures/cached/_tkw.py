@@ -220,6 +220,12 @@ class TypedKwargs[TD](metaclass=CachedTypedKwargsMeta):
             else NotImplemented
         )
 
+    # NEXT: compare with Kwargs
+    # def _where(self, keys: _cabc.Container[str], /, keep: bool) -> Self:
+    #     return type(self)(
+    #         {k: v for k, v in self.data.items() if (k in keys) is keep}
+    #     )
+
     def __rand__(self, other: object) -> dict[str, Any]:
         return self.__and__(other)
 
