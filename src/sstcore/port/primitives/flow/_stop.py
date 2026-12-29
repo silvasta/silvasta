@@ -8,7 +8,7 @@ Iterate over the Target and Collect the Data
   - Timeout
 - StopWalker: Exception
 
-                     DependencyLevel.sstcore.port.structures[0.3:0]
+              DependencyLevel.sstcore.port.primitives.flow[0.1.1:0]
 """
 
 __all__: list[str] = [

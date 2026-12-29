@@ -1,7 +1,7 @@
 """
 Predefined Walkers to Iterate over Targets
 
-                     DependencyLevel.sstcore.port.XXXX[0.3:0]
+              DependencyLevel.sstcore.port.primitives.flow[0.1.1:2]
 """
 
 __all__: list[str] = [

@@ -195,6 +195,7 @@ def looks_like_evalfunc(
 
 
 if __name__ == "__main__":
+    from rich import print
 
     class Demo:
         def __init__(self, flag: bool = True) -> None:
@@ -233,7 +234,28 @@ if __name__ == "__main__":
 
     for label, candidate in cases:
         print(f"\n--- {label} ---")
-
+        # from outside: demo.icon = candidate
+        # silvan@omen-u2604:~/sstcore|latest 
+        # ⇒  um sstcore.port.primitives._field
+        # RaiserParams[◈ | a, b, A=22.3, 0]
+        # RaiserParams[◈ | a, b, hey=1, 0]
+        # <frozen runpy>:129: RuntimeWarning: 'sstcore.port.primitives._field' found in sys.modules after import of package 'sstcore.port.primitives', but prior to execution of 'sstcore.port.primitives._field'; this may result in unpredictable behaviour
+        # Default @EvalField access -> ★
+        #
+        # --- valid fn ---
+        #   assigned OK -> ⚡
+        #
+        # --- non-callable (2 errors) ---
+        #   + Exception Group Traceback (most recent call last):
+        #   |   File "<frozen runpy>", line 201, in _run_module_as_main
+        #   |   File "<frozen runpy>", line 87, in _run_code
+        #   |   File "/home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/_field.py", line 238, in <module>
+        #   |     demo.icon = candidate
+        #   |     ^^^^^^^^^
+        #   |   File "/home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/_field.py", line 113, in __set__
+        #   |     self[unit] = value
+        #   |     ~~~~^^^^^^
+        #   |   File "/home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/primitives/_field.py", line 150, in __setitem__
         try:
             demo.icon = candidate
             print("  assigned OK ->", demo.icon)

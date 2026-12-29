@@ -4,6 +4,7 @@ The Main Parts for Application
 - FormatMixin: ...
 - addfmt: class-decorator
 
+            DependencyLevel.sstcore.port.primitives.format[0.1.0:4]
 """
 
 __all__: list[str] = [

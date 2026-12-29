@@ -10,7 +10,7 @@ Format and Parse Names in both directions
 
 - NameParser: Facade and Final Assembly 󰣏
 
-                     DependencyLevel.sstcore.port.structures[0.1:1]
+            DependencyLevel.sstcore.port.primitives.format[0.1.0:1]
 """
 
 __all__: list[str] = [

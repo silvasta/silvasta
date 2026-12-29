@@ -1,7 +1,7 @@
 """
 Define the Raw TupleValues and Parameter Annotations
 
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.3.X:0]
+  DependencyLevel.sstcore.port.primitives.tupled._engine[0.1.3.3:0]
 """
 
 from ._mixins import *  # noqa: F403
@@ -44,16 +44,8 @@ class SingleTupleData[T: Any = Any](_typing.NamedTuple):
 
 
 class VariadicsData[
-    # AI_QUESTION: if the parametrization below grows even more, how can I handle this?
     A: SingleTupleData = SingleTupleData,
     K: SingleTupleData = SingleTupleData,
-    # AI: maybe some presets? locking in some data types or think if flexibility for the standard set is needed at all
-    # - why not just tuple/dict like original args/kwargs all the time?
-    # - or tuple/frozendict to keep everything immutable
-    # - or sometimes list/dict when changes are continuous
-    # - and to conclude, when make custom Mappings or Sequences sense?
-    # summarized the flexible parameters have definitely advantages,
-    # - still the question, how and when lock them down when needed or desired?
 ](_typing.NamedTuple):
     args: A
     kwargs: K
@@ -78,16 +70,8 @@ def _typed_var_evolve_spec(
     *,
     required: bool = False,
     readonly: bool = False,
-    # AI_QUESTION: the unused parameters are slightly an issue:
-    # └╴󰌠  _data.py  4
-    #   ├╴  `name` is unused ty  [82, 5]
-    #   ├╴  `annotation` is unused ty  [83, 5]
-    #   ├╴  `required` is unused ty  [85, 5]
-    #   └╴  `readonly` is unused ty  [86, 5]
-    # the point is when I set them to _private they don't only show up like this in the create/evolve, way worse they don't match their fields anymore!
-    # - the function body is probably never touched somewhere, so just _,_,...=p1,p2,... silence them like this?
-    # - otherwise it might be possible that ty meanwhile has some silencer for that, I am lookin for that since years... anything new from them?
-) -> None: ...
+) -> None:
+    del name, annotation, required, readonly
 
 
 class TypedVarData(_typing.NamedTuple):
@@ -99,23 +83,11 @@ class TypedVarData(_typing.NamedTuple):
     # create, evolve = TupleBase.typed(_typed_var_evolve_spec)
 
 
-#  LINE: -- MultiParams -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-type Params = Any  # REMOVE:
-type Args[T] = Any  # REMOVE:
-type Kwargs[T] = Any  # REMOVE:
-
-
-class _OriginalRaiserParamsFields(TypedDict, total=False, closed=True):
-    text: Params
-    error: Params
-    text_args: Args[Any] | _T.Iter[Any]
-    text_kwargs: Kwargs[Any] | _T.Map[str, Any]
-    error_args: Args[Any] | _T.Iter[Any]
-    error_kwargs: Kwargs[Any] | _T.Map[str, Any]
+#  LINE: -- NestedTuples -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 class RaiserParamsFields(TypedDict, total=False, closed=True):
+    # CHECK: if here somehow makes sense
     text: VariadicsData
     error: VariadicsData
     text_args: SingleTupleData[tuple] | _T.Iter
@@ -126,25 +98,15 @@ class RaiserParamsFields(TypedDict, total=False, closed=True):
 
 def _raiser_params_evolve(**_kw: _U[RaiserParamsFields]): ...
 def _raiser_params_create(
+    # FAIL: figure out how to define custom setups
     text_args: SingleTupleData[tuple] | _T.Iter,
     text_kwargs: SingleTupleData[dict] | _T.Map[str, Any],
     error_args: SingleTupleData[tuple] | _T.Iter[Any],
     error_kwargs: SingleTupleData[dict] | _T.Map[str, Any],
 ):
-    _, _, _, _ = text_args, text_kwargs, error_args, error_kwargs
+    del text_args, text_kwargs, error_args, error_kwargs
 
 
 class RaiserParamsData(_typing.NamedTuple):
     text: VariadicsData[SingleTupleData[tuple], SingleTupleData[dict]]
     error: VariadicsData[SingleTupleData[tuple], SingleTupleData[dict]]
-    # create, evolve = TupleBase.typed(
-    #     # INFO: IDE view of TupleBase.typed:
-    #     # def typed[**C, **E](
-    #     #     create: Sig[C],
-    #     #     evolve: Sig[E],
-    #     #     /
-    #     # ) -> Fields[C, E]
-    #     # Use 2 Specs the first for create() and the second for evolve()
-    #     _raiser_params_create,
-    #     _raiser_params_evolve,
-    # )

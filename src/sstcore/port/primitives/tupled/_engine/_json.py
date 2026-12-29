@@ -1,7 +1,7 @@
 """
 Recursive JSON Serialization and Schema-Guided Deserialization for Tupled
 
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:2]
+  DependencyLevel.sstcore.port.primitives.tupled._engine[0.1.3.1:1]
 """
 
 __all__: list[str] = [
@@ -15,8 +15,7 @@ from types import UnionType
 from typing import Any
 
 from ..._json import JsonField, to_json_value
-from .._base import is_tuplebase_cls
-from .._zero import Tupled, is_namedtuple, iter_tuplefields
+from .._zero import Tupled, is_namedtuple, is_tupled_cls, iter_tuplefields
 from ._gear import TupleSchema, extract_tuple_schema
 
 
@@ -32,14 +31,14 @@ def _coerce_json(annotation: object, value: object, /) -> Any:
 
     origin: object = _typing.get_origin(annotation)
     target_cls: object = origin or annotation
-    if is_tuplebase_cls(target_cls) and isinstance(value, dict):
+    if is_tupled_cls(target_cls) and isinstance(value, dict):
         return load_tupled(target_cls, value)
 
     args: tuple[object, ...] = _typing.get_args(annotation)
     if origin in (_typing.Union, UnionType):
         for member in args:
             member_cls: object = _typing.get_origin(member) or member
-            if is_tuplebase_cls(member_cls) and isinstance(value, dict):
+            if is_tupled_cls(member_cls) and isinstance(value, dict):
                 return load_tupled(member_cls, value)
         return value
 

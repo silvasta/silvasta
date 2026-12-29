@@ -1,7 +1,7 @@
 """
 Cached NamedTuple Schema Introspection and Smart Input Resolution
 
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:1]
+  DependencyLevel.sstcore.port.primitives.tupled._engine[0.1.3.1:0]
 """
 
 __all__: list[str] = [

@@ -1,7 +1,7 @@
 """
 Assemble the Components ready to plug-in
 
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:X]
+  DependencyLevel.sstcore.port.primitives.tupled._engine[0.1.3.3:0]
 """
 
 __all__: list[str] = [
@@ -18,14 +18,8 @@ from ...._types import _T
 from ....empty import VOID, MayNot
 from ..._field import UnitField
 from ..._frozen import frozendict
-from .._engine import (
-    AttrView,
-    KeyFormatting,
-    SlotView,
-    VarsView,
-    default_keyformat,
-    resolve_keyformat,
-)
+from .._engine import KeyFormatting, default_keyformat, resolve_keyformat
+from .._engine._snap import AttrView, SlotView, VarsView
 from .._zero import Variadics, is_plain_seq, is_string_map
 
 
@@ -66,14 +60,11 @@ class AnnotatedVarMixin:
         )
 
 
-type _Params[T = Any, S = Any] = Any  # REMOVE:
-
-
-class FeedMixin:  # NEXT: parametrization
+class FeedMixin[P]:  # NEXT: parametrization, somehow P[A,K]
     """Uniform callable feeding, currying (.bind), and `@` composition."""
 
     __slots__ = ()
-    _variadics_cls: ClassVar[type[Any]]  # CHECK: _Params? (for the type hint)
+    _variadics_cls: ClassVar[type[Any]]
 
     type RawFeedable = _T.Seq | _T.StrMap
     type Feedable = FeedMixin | RawFeedable
@@ -93,7 +84,7 @@ class FeedMixin:  # NEXT: parametrization
         return partial(func, *args, **kwargs)
 
     @classmethod
-    def merge(cls, left: Variadics, right: Variadics, /) -> _Params[Any, Any]:
+    def merge(cls, left: Variadics, right: Variadics, /) -> P:
         (_a1, _k1), (_a2, _k2) = left, right
         return cls._variadics_cls((*_a1, *_a2), {**_k1, **_k2})
 
@@ -109,7 +100,7 @@ class FeedMixin:  # NEXT: parametrization
         return None
 
     @overload
-    def __matmul__(self, other: Feedable, /) -> _Params[Any, Any]: ...
+    def __matmul__(self, other: Feedable, /) -> P: ...
     @overload
     def __matmul__[R](self, other: _T.Call[..., R], /) -> R: ...
     def __matmul__(self, other: Any, /) -> Any:
@@ -122,7 +113,7 @@ class FeedMixin:  # NEXT: parametrization
             else NotImplemented
         )
 
-    def __rmatmul__(self, other: RawFeedable, /) -> _Params[Any, Any]:
+    def __rmatmul__(self, other: RawFeedable, /) -> P:
         return (
             NotImplemented
             if (lhs := self.coerce(other)) is None

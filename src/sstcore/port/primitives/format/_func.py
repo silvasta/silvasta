@@ -1,7 +1,7 @@
 """
 Universal Composable Formatting Pipeline
 
-                     DependencyLevel.sstcore.port.structures[0.1:0]
+            DependencyLevel.sstcore.port.primitives.format[0.1.0:3]
 """
 
 __all__: list[str] = [

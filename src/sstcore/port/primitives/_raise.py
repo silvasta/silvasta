@@ -1,7 +1,7 @@
 """
 Raiser
 
-                     DependencyLevel.sstcore.port.primitives[0.1:3]
+                     DependencyLevel.sstcore.port.primitives[0.1:4]
 """  # TODO:
 
 __all__: list[str] = [
@@ -27,6 +27,7 @@ from ..empty import MayNot, MayNotCls
 from ..raising import _EP, SstError, _error_stem, is_ssterror, is_ssterror_cls
 from .format import NameParser
 from .tupled import Args, Kwargs, Params, TupleBase, Var
+from .tupled.catalog import RaiserParamBase
 
 
 class RaiserMeta(_LockedClsMeta, type):
@@ -232,7 +233,6 @@ def _raiser_prefix(raiser: type, /) -> str:
     return raiser.__name__.removesuffix("Raiser")
 
 
-# NEXT: check how this looks
 def _clean_middle(custom: type[SstError], owner: type, /) -> str:
     """Return owner prefix unless the custom error stem already includes it"""
     prefix: str = _raiser_prefix(owner)
@@ -242,33 +242,28 @@ def _clean_middle(custom: type[SstError], owner: type, /) -> str:
     return prefix
 
 
+#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
 class RaiserParamsFields(TypedDict, total=False, closed=True):
     text: Params
     error: Params
     text_args: Args[Any] | Iterable[Any]
     text_kwargs: Kwargs[Any] | _T.Map[str, Any]
     error_args: Args[Any] | Iterable[Any]
-    error_kwargs: Kwargs[Any] | _T.Map[str, Any]
+    error_kwargs: Kwargs[Any] | _T.MutMap[str, Any]
 
 
-def _raiser_params_spec(**_kw: _U[RaiserParamsFields]) -> None: ...
+def raiser_params_evolve(**_: _U[RaiserParamsFields]): ...
 
 
-class _RaiserParamsData(_typing.NamedTuple):
-    text: Params
-    error: Params
-
-
-class RaiserParams(TupleBase, _RaiserParamsData):
+class RaiserParams(
+    RaiserParamBase[Args[tuple], Kwargs[dict], Params[tuple, dict]]
+):
     """Handle incoming Params for Message and for Exception"""
 
-    create, evolve = TupleBase.typed(_raiser_params_spec)
+    # IDEA: do this on RaiserParamBase in tupled.catalog?
+    create, evolve = TupleBase.typed(raiser_params_evolve)
 
 
-params = RaiserParams.create(
-    error_args=(0,), text_args=("a", "b"), text_kwargs={"A": 22.3}
-)
-print(params)
-
-params = params.evolve(text_kwargs={"hey": 1})
-print(params)
+RaiserParamBase.create()  # FIX: worked before parametrization...

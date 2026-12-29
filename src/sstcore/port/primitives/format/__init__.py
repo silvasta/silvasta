@@ -12,8 +12,6 @@ from ._func import *
 from ._name import *
 from ._spec import *
 
-# NEXT: Errors!
-
 __all__: list[str] = [
     *_apply.__all__,
     *_define.__all__,

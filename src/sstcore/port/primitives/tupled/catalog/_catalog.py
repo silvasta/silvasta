@@ -1,17 +1,17 @@
 """
 Centralized Tuple Assembly Station: Mixins, Pure Data Schemas, and Shared Bases
 
-            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:5]
+  DependencyLevel.sstcore.port.primitives.tupled._engine[0.1.3.3:1]
 """
 
 __all__: list[str] = [
     "NamedValue",
     "SingleTuple",
-    "HeavyTupleMix",
     "VariadicsBase",
-    # "RaiserParamBase",CHECK:
     "SigVarBase",
     "TypedVarBase",
+    "HeavyTupleMix",
+    "RaiserParamBase",
 ]
 
 
@@ -39,8 +39,12 @@ from ._schema import (
 )
 
 
-class HeavyTupleMix(FeedMixin, CaptureMixin, KeyFormatMixin, TupleBase):
+class HeavyTupleMix[P](FeedMixin[P], CaptureMixin, KeyFormatMixin, TupleBase):
     """Pre-assemble some of the currently most powerful mixins"""
+
+
+class RaiserParamBase[A, K, P](RaiserParamsData[A, K], HeavyTupleMix[P]):
+    """Manage 2 Params for Raiser"""
 
 
 class NamedValue[T: Any = Any](
@@ -120,14 +124,6 @@ class VariadicsBase[
 
     def parts(self) -> tuple[_T.Tuple, _T.StrMap]:
         return tuple(self.args.data), self.kwargs.data
-
-
-# NEXT:
-# NEXT:
-# NEXT:
-class _RaiserParamBase(RaiserParamsData, HeavyTupleMix):
-    # LATER: create generic root that holds 2..N Params (or other parts)
-    pass
 
 
 #  LINE: -- External Variable Bases -- -- - -- -- - -- -- - -- -- - -- -- - -- --
