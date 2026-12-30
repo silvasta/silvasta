@@ -24,6 +24,7 @@ __all__: list[str] = [
     "PortLinkStore",
     "PortLinkCollect",
     "LinkRegistry",
+    "LinkError",
 ]
 
 
@@ -36,7 +37,26 @@ from typing import NamedTuple, Protocol
 from weakref import WeakKeyDictionary, WeakSet
 
 from ..primitives import LockedClsMeta
-from ._define import LinkError  # TODO: use Raiser? yes, but MetaRaiser
+from ..raising import SstPortError
+
+
+class LinkError(SstPortError):
+    def __init__(
+        self,
+        message: str,
+        *args,
+        # TODO: remove all nones, make **tkw
+        text: str | None = None,
+        attr: str | None = None,
+        source: type | None = None,
+        **kwargs,
+    ):
+        self.message: str = message
+        self.doc_text: str | None = text
+        self.attr: str | None = attr
+        self.source: type | None = source
+        self.kwargs: dict = kwargs
+        super().__init__(*args)
 
 
 class LinkTypes(metaclass=LockedClsMeta):

@@ -257,14 +257,12 @@ class RaiserParamsFields(TypedDict, total=False, closed=True):
 def raiser_params_evolve(**_: _U[RaiserParamsFields]): ...
 
 
-class RaiserParams(  # NEXT: fix this, parametrization
-    RaiserParamBase[Args[tuple], Kwargs[dict], Params[tuple, dict]]
-):
+class _RaiserParamsData(_typing.NamedTuple):
+    text: Params
+    error: Params
+
+
+class RaiserParams(_RaiserParamsData, TupleBase):
     """Handle incoming Params for Message and for Exception"""
 
     create, evolve = TupleBase.typed(raiser_params_evolve)
-
-
-RaiserParams.create(
-    # NOTE: view in IDE: (*, error: Params[Tuple[Any], StrDict[Any]] = ..., error_args: Iterable[Any] = ..., error_kwargs: Kwargs[Any] | MutMap[str, Any] = ..., text: Params[Tuple[Any], StrDict[Any]] = ..., text_args: Iterable[Any] = ..., text_kwargs: Kwargs[Any] | Map[str, Any] = ...) -> RaiserParams
-)

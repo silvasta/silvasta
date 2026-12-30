@@ -94,12 +94,6 @@ class LinkConfig:
     use_loguru: MayNot[bool] = None  # TODO: bool -> field-> set
     use_printer: MayNot[bool] = None  # TODO: bool -> field-> set
     report: int = 0
-    # NEXT: something like this:
-    # apply_merge: bool = field(init=False)
-    # trace_init: bool = field(init=False)
-    # use_rich: bool = field(init=False)
-    # use_loguru: bool = field(init=False)
-    # use_printer: bool = field(init=False)
 
     def __post_init__(self) -> None:
         meta: CliChannel = self.meta_channel
@@ -128,7 +122,7 @@ class LinkConfig:
         return bool(self.use_rich or self.use_loguru or self.use_printer)
 
     @property
-    def limit(self) -> int:  # TODO: find proper numbers, and Configuration
+    def limit(self) -> int:
         return 6 if "stack" in self.meta_channel else 1
 
     def update_theme(self, **colors: _U[_def.RenderTheme]) -> Self:
@@ -150,7 +144,6 @@ class Tap:
     def __init__(self, config: LinkConfig, /):
         self.replace(config)
         # NEXT: self.frame(config.limit, sender=self, scope="Setup")
-        _x = _f.format_frames(5)
 
     def frame(self, limit: int = 8, /, **tkw: _U[_LI.FormatFrame]) -> None:
         """Emit the last `limit` call frames through the active Tap pipeline"""

@@ -195,7 +195,7 @@ def looks_like_evalfunc(
 
 
 if __name__ == "__main__":
-    from rich import print
+    # from rich import print
 
     class Demo:
         def __init__(self, flag: bool = True) -> None:

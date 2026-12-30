@@ -31,7 +31,6 @@ __all__: list[str] = [
     "LinkInputs",
     # raise
     "LinkRaiser",
-    "LinkError",
 ]
 
 
@@ -43,7 +42,6 @@ from typing_extensions import TypedDict
 
 from ..empty import MayNot
 from ..primitives import Args, CliChannel, LockedClsMeta, PresetMeta, RaiserMeta
-from ..raising import SstPortError
 from ._data import LinkRegistry, PortLinkCollect, SortedDocs
 from ._data import LinkTypes as _LT  # noqa:N814
 
@@ -242,22 +240,3 @@ class LinkPresets(metaclass=PresetMeta):  # MOVE: back to link
     # RENAME: config flags
     META_FLAGS = ("log", "report", "init", "rich", "printer", "merge")
     LINK_FLAGS = ("link", "port.link")
-
-
-class LinkError(SstPortError):
-    def __init__(
-        self,
-        message: str,
-        *args,
-        # TODO: remove all nones, make **tkw
-        text: str | None = None,
-        attr: str | None = None,
-        source: type | None = None,
-        **kwargs: Any,
-    ):
-        self.message: str = message
-        self.doc_text: str | None = text
-        self.attr: str | None = attr
-        self.source: type | None = source
-        self.kwargs: dict = kwargs
-        super().__init__(*args)
