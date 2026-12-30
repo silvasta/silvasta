@@ -17,10 +17,21 @@ import typing as _t
 from inspect import BoundArguments, Parameter
 from typing import Annotated, Any, NotRequired, Required
 
-from ...port._types import CallingTypes as _CT  # noqa: N814
-from ...port._types import _ArgCasting as ArgCasting
 from ...port.empty import MayNot
+from ...port.zero import _T, LockedClsMeta
+from ...port.zero._types import ArgCasting
 from .. import reflect
+
+
+class Types(metaclass=LockedClsMeta):  # CHECK: confusing with port.zero.Types?
+    # MOVE: maybe port.represent? @Reflect|ArgCast cleanup
+    type CastPlan = dict[str, ArgCasting]
+    type CastRegistry = dict[Any, ArgCasting]
+    type Castable = _T.Call | type  # RENAME:???
+    type Data = _T.MutStrMap[Any]
+
+
+_CT = Types
 
 
 def build_plan(

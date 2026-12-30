@@ -6,6 +6,7 @@ Write and Expose the Shape of the Dynamically created Classes
 
                                     DependencyLevel.sstcore.port[4]
 """
+# INFO: Everything Experimental so far
 
 __all__: list[str] = [
     "StackAnnotator",
@@ -15,21 +16,21 @@ __all__: list[str] = [
     "AnnotationPresets",
 ]
 
+# INFO: Everything Experimental so far
 
 import inspect
-from collections.abc import Callable, Mapping
+import typing as _typing
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any as _Any
 from typing import Protocol as _Protocol
 
-from ._presets import AnnotationPresets
-from ._types import StubTypes
+from .labor import AnnotationPresets
 from .shape import Typer  # 0
 from .solid import EnumMode  # 1
+from .zero import _T, LockedClsMeta
 
-_ST = StubTypes
 
-
+# INFO: Everything Experimental so far
 class MetaAnnotator(Typer, _Protocol):
     """Analyze the Meta Construction and Support with Typed Blueprints"""
 
@@ -51,6 +52,10 @@ class LazyTyper(Typer, _Protocol):
 
 
 #  LINE: -- _forge_typer -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+# INFO: Everything Experimental so far
+# INFO: Everything Experimental so far
+# INFO: Everything Experimental so far
 
 
 @dataclass(slots=True, frozen=True)
@@ -116,7 +121,7 @@ class StubJob3:
     class_name: str  # GreeterEmpty
     package: str  # sstcore.brick.stack
     stub_file: str  # _STs/_greeter.pyi
-    payload: Mapping[str, Any]  # INFO: bus
+    payload: _T.StrMap[_Any]  # INFO: bus
     overlay: bool = True
 
 
@@ -129,7 +134,21 @@ class StubJobDTO4:  # INFO: write.engine2
 
     public_symbol: str  # e.g., 'DTO_STACK'
     class_prefix: str  # e.g., 'Greeter'
-    source_target: Any  # Runtime object or Core supplying schema
+    source_target: _Any  # Runtime object or Core supplying schema
     target_module: str  # Dotted target e.g., 'sstcore.brick.stack'
-    renderer: Callable[[Any, str], str]  # (source, class_name) -> stub_str
+    renderer: _T.Call[[_Any, str], str]  # (source, class_name) -> stub_str
     sub_dir: str = "_STs"
+
+
+class StubTypes(metaclass=LockedClsMeta):
+    type ProtoType = type
+    type AttrName = str
+    type RawObject = object
+    type PublicMember = tuple[AttrName, RawObject, AttrKind]
+
+    type AttrKind = _typing.Literal["property", "method", "attribute"]
+    type TypeHints = dict[str, _Any]
+    type OverLoads = _T.Seq[_T.Call]
+
+
+_ST = StubTypes

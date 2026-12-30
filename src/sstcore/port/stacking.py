@@ -20,13 +20,14 @@ __all__: list[str] = [
 
 
 # TODO: make all imports _private
-from collections.abc import ItemsView, Iterator, KeysView, ValuesView
+
+
+# NEXT: explain *View
+from collections.abc import ItemsView, KeysView, ValuesView
 from enum import Enum, auto
 from typing import Any, Protocol, Self, runtime_checkable
 
-from ._types import StackTypes
-
-_ST = StackTypes
+from .zero import _T, LockedClsMeta
 
 
 class LayerMode(Enum):
@@ -70,7 +71,7 @@ class StackingLayer[ValueT](Protocol):
     def __len__(self) -> int:
         """How many (Value/Callable->Value)s?"""
 
-    def __iter__(self) -> Iterator[str]:
+    def __iter__(self) -> _T.StrIter:
         """Yield all (Value/Callable->Value)s"""
 
     def keys(self) -> KeysView[str]:
@@ -139,3 +140,16 @@ class RunningStack[**In, ValueT, Out](Protocol):
 
     def __call__(self, *args: In.args, **kwargs: In.kwargs) -> Out:
         """Apply the Accumulated Stacking Attributes"""
+
+
+class StackTypes(metaclass=LockedClsMeta):
+    """Types for Stacking Pipeline"""
+
+    type Map[ValueT] = _T.Map[str, ValueT]
+    type StackData[ValueT] = ValueT | _T.Factory[ValueT]
+    type LayerData[ValueT] = StackTypes.Map[StackTypes.StackData[ValueT]]
+
+    type Accumulated[ValueT] = dict[str, list[ValueT]]
+
+
+_ST = StackTypes

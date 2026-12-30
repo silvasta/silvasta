@@ -27,10 +27,9 @@ from typing import Any
 from loguru import logger
 from typing_extensions import TypedDict as _TypedDict
 
-from ...port._types import CallingTypes as _CT  # noqa: N814
-from ...port._types import _ArgCasting as ArgCasting
 from ...port.empty import VOID, MayBe
 from ...port.link import portlink
+from ...port.zero._types import ArgCasting
 from . import _cast
 
 
@@ -49,12 +48,12 @@ class ArgCast:
     """
 
     pass_defaults: bool = True
-    _registry: _CT.CastRegistry = {}
+    _registry: _cast.Types.CastRegistry = {}
 
     def __init__(self, *, pass_defaults: bool = True, **caster: ArgCasting):
         """Add predefined casters to use together with internal registry"""
         self.pass_defaults: bool = pass_defaults
-        self.caster: _CT.CastPlan = caster
+        self.caster: _cast.Types.CastPlan = caster
 
     def __contains__(self, target, /) -> bool:
         """Is the Target registered for Casting?"""
@@ -68,12 +67,14 @@ class ArgCast:
         cls._registry[key] = caster
 
     @classmethod
-    def walk(cls, target: _CT.Castable, /) -> _CT.CastPlan:
+    def walk(cls, target: _cast.Types.Castable, /) -> _cast.Types.CastPlan:
         """Inspect Signature by walking all Params"""
         return _cast.build_plan(target, cls._registry)
 
     @classmethod
-    def apply(cls, data: _CT.Data, target: _CT.Castable, /) -> _CT.Data:
+    def apply(
+        cls, data: _cast.Types.Data, target: _cast.Types.Castable, /
+    ) -> _cast.Types.Data:
         """Standalone helper: cast a kwargs dict against a Class/TypedDict/Func."""
         if plan := cls.walk(target):
             _cast.mapping(plan, data)

@@ -21,7 +21,7 @@ Use the VOID Sentinel as Value and as Type!
   like after isinstance(number,int) == False
   -> number clearly identified as VOID
 
-                                  DependencyLevel.sstcore.port[0:-]
+                           DependencyLevel.sstcore.port.zero[0.0:0]
 """
 
 __all__: list[str] = [
@@ -29,9 +29,6 @@ __all__: list[str] = [
     "May",
     "MayBe",
     "MayNot",
-    "MayCls",
-    "MayBeCls",
-    "MayNotCls",
     "sentinel",
     #
     "ViewSentinel",
@@ -40,7 +37,11 @@ __all__: list[str] = [
 
 
 import sys
+from dataclasses import MISSING
+from enum import Enum, auto
+from inspect import _empty
 from typing import TYPE_CHECKING as _TYPECHECKING
+from typing import Any
 
 if sys.version_info >= (3, 15):
     from builtins import sentinel
@@ -57,10 +58,6 @@ type MayBe[Some] = Some | VOID
 type MayNot[Some] = Some | None
 type May[Some] = Some | VOID | None
 
-type MayBeCls[Some] = type[Some] | VOID
-type MayNotCls[Some] = type[Some] | None
-type MayCls[Some] = type[Some] | VOID | None
-
 
 class _GhostBaseEradicator:
     """Create class dummy that gets filtered out at composition"""
@@ -69,12 +66,35 @@ class _GhostBaseEradicator:
         """The Trick: Empty tuple in __mro_entries__ eradicates the Ghost"""
         return ()
 
-    def __getitem__(self, *args, **kwargs):
+    def __getitem__(self, *_, **__):
         """Swallow Type Parametrization"""
         return self
 
 
 Ghost = _GhostBaseEradicator()
+
+
+class Undefined(Enum):
+    """Guide for None, Empy, VOID and other Sentinel Types"""
+
+    NONE = auto()
+    ELLIPSIS = auto()
+    VOID_SST = auto()
+    MISSING_DATACLASS = auto()
+    EMPTY_INSPECT = auto()
+
+    def realisation(self) -> Any:
+        match self:
+            case self.NONE:
+                return None
+            case self.VOID_SST:
+                return VOID
+            case self.MISSING_DATACLASS:
+                return MISSING
+            case self.EMPTY_INSPECT:
+                return _empty
+            case self.ELLIPSIS:
+                return Ellipsis
 
 
 class ViewSentinel:
@@ -90,6 +110,7 @@ class ViewSentinel:
         raise NotImplementedError
 
 
+# AI_IGNORE: this below is mainly playground, documentation and history
 if __name__ == "__main__" or _TYPECHECKING and VOID:  # ty:ignore
 
     def _example_pipeline():  # TODO: more beautiful
@@ -114,7 +135,7 @@ if __name__ == "__main__" or _TYPECHECKING and VOID:  # ty:ignore
         type checker to hard is not recommended.
         """
 
-        # NEXT: apply the idea with type(.,.,.) and alternating: see ParsedName
+        # TASK: apply the idea with type(.,.,.) and alternating: see ParsedName
 
         class BaseClass:
             def base_method(self) -> None: ...

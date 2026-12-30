@@ -25,21 +25,20 @@ __all__: list[str] = [
     "RegistryTypes",
 ]
 
-import collections.abc as _cabc
 import enum as _enum
 import typing as _typing
 from typing import Any as _Any
+from typing import Protocol as _Protocol
 
-from ._types import RegistryTypes
-from ._types import Types as _T  # noqa:N814
+from . import zero as _z
 from .solid import PolicyEnum as _PolicyEnum
+from .zero import _T
 
-_RT = RegistryTypes
 
-
-class RegisterCore[Item, Vault: _RT.Vault, K: _cabc.Hashable = _Any](
-    _typing.Protocol
-):
+class RegisterCore[Item, Vault: _RT.Vault, K: _T.Hash = _Any](_Protocol):
+    # TASK: combine this again with Register!
+    # - pydantic mix worked but is long-term inefficiant
+    # - use full registry here, adapt to other setups with other strategy
     """Dunder-safe Vault protocol (e.g. Pydantic)"""
 
     vault: Vault
@@ -76,15 +75,15 @@ class RegisterCore[Item, Vault: _RT.Vault, K: _cabc.Hashable = _Any](
         """Is the target item already member?"""
 
 
-class Register[Item, Vault: _RT.Vault, K: _cabc.Hashable = _Any](
-    RegisterCore[Item, Vault, K], _typing.Protocol
+class Register[Item, Vault: _RT.Vault, K: _T.Hash = _Any](
+    RegisterCore[Item, Vault, K], _Protocol
 ):
     """Define the Shape of the General Iterable Register"""
 
-    def __iter__(self) -> _cabc.Iterator[_Any]:
+    def __iter__(self) -> _T.Iter:
         """Provide values of all items"""
 
-    def keys(self) -> _cabc.Iterator[K]:
+    def keys(self) -> _T.Iter[K]:
         """Provide identity keys of all items"""
 
 
@@ -96,23 +95,21 @@ class VaultPolicy(_PolicyEnum):
     MERGE = _enum.auto()
 
 
-### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
-### Level 1 Mixins
-### -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- -- - -- -- --
+#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class ListRegister[Item, K: _cabc.Hashable = _Any](
-    Register[Item, list[Item], K], _typing.Protocol
+class ListRegister[Item, K: _T.Hash = _Any](
+    Register[Item, list[Item], K], _Protocol
 ):
     """Establish the Register with a List of Items"""
 
 
-class TupleRegister[Item](Register[Item, _RT.Tuple[Item]], _typing.Protocol):
+class TupleRegister[Item](Register[Item, _T.Tuple[Item]], _Protocol):
     """Establish the Register with Tuples"""
 
 
-class DictRegister[Item, K: _cabc.Hashable](
-    Register[Item, _RT.Dict[K, Item], K], _typing.Protocol
+class DictRegister[Item, K: _T.Hash](
+    Register[Item, dict[K, Item], K], _Protocol
 ):
     """Establish the Register with a Dict of Items"""
 
@@ -120,19 +117,16 @@ class DictRegister[Item, K: _cabc.Hashable](
 #  LINE: -- Extensions -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-class FuncRegister[Item: _cabc.Callable](_typing.Protocol):
+class FuncRegister[Item: _T.Call](_Protocol):
     """Extend the Register for Functions (LATER: and Functors)"""
 
-    # AI: so far no specific implementation, just the ErrorRegistry
-
-    def attach(self) -> _cabc.Callable[[Item], Item]:
+    def attach(self) -> _T.Call[[Item], Item]:
         """Register new member by Decorator"""
 
 
-class MixinRegister[S](TupleRegister[_T.Mixin], _typing.Protocol):
-    """Provide a stable Container for Compositiions"""
-
+class MixinRegister[S](TupleRegister[_T.Mixin], _Protocol):
     # TODO: check forge.compose.SLOT
+    """Provide a stable Container for Compositiions"""
 
     @property
     def mixins(self) -> tuple[S, ...]:
@@ -143,14 +137,14 @@ class MixinRegister[S](TupleRegister[_T.Mixin], _typing.Protocol):
 
 
 class BisectRegister[Item, DTO: BisectDTO](
-    Register[Item, list[Item]], _typing.Protocol
+    Register[Item, list[Item]], _Protocol
 ):
     """Define the Register with sort-and-read bisect access"""
 
     dto: DTO
 
 
-class BisectDTO[ThreshT: int | float](_typing.Protocol):
+class BisectDTO[ThreshT: int | float](_Protocol):
     """Define the Shape of the BisectDTOs"""
 
     @property
@@ -198,3 +192,27 @@ class BoundaryPolicy(BisectPolicyBase):
 
     INCLUSIVE = _enum.auto()
     EXCLUSIVE = _enum.auto()
+
+
+#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
+class RegistryTypes(metaclass=_z.LockedClsMeta):
+    """Collect all Types of the Registry Pipeline"""
+
+    type Key = str
+    type Index = int | slice
+    type Selector[T] = (
+        RegistryTypes.Key
+        | RegistryTypes.Index
+        | _T.Predicate[T]
+        | tuple[_Any, ...]
+        | _T.Hash
+    )
+    type Vaulting = slice | _T.Predicate | _T.Tuple
+
+    type Vault = _T.Seq | _T.Map
+    type TypedVault[T] = list[T] | _T.Tuple[T] | dict[_Any, T]
+
+
+_RT = RegistryTypes
