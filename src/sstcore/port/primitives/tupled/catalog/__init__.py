@@ -1,7 +1,7 @@
 """
 Centralized Assembly and Distribution of Structured Tuples
 
-    DependencyLevel.sstcore.port.primitives.tupled._engine[0.1.3:3]
+            DependencyLevel.sstcore.port.primitives.tupled[0.1.3:3]
 """
 
 from . import _catalog, _mixins, _schema

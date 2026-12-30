@@ -6,7 +6,7 @@ Govern the Behaviour of tiny helper Mappings
 - ActiveMap: grow at any time usually by inserted key and values
 - CacheGate: flyweight fetch with hit accounting and a FIFO cap
 
-                     DependencyLevel.sstcore.port.structures[0.3:2]
+               DependencyLevel.sstcore.port.structures.map[0.3.0:0]
 """
 
 __all__: list[str] = [

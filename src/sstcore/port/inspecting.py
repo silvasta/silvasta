@@ -32,6 +32,9 @@ from .module import ModulePath as _ModulePath
 from .primitives import ExplainedTuple as _ExplainedTuple
 from .solid import ExplainedIntFlag as _ExplainedIntFlag
 
+# STRATEGY: sync with .annotate, merge or find proper boundary
+# - maybe export the results of the final: _typearg _tkw
+
 
 class LspViolation(_ExplainedIntFlag):
     """Categorize different Levels of LSP Violations"""

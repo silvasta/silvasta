@@ -1,7 +1,7 @@
 """
 Centralized Tuple Assembly Station: Mixins, Pure Data Schemas, and Shared Bases
 
-  DependencyLevel.sstcore.port.primitives.tupled._engine[0.1.3.3:1]
+ DependencyLevel.sstcore.port.primitives.tupled._catalog[0.1.3.3:1]
 """
 
 __all__: list[str] = [
@@ -44,6 +44,7 @@ class HeavyTupleMix[P](FeedMixin[P], CaptureMixin, KeyFormatMixin, TupleBase):
 
 
 class RaiserParamBase[A, K, P](RaiserParamsData[A, K], HeavyTupleMix[P]):
+    # INFO: probably outdated
     """Manage 2 Params for Raiser"""
 
 

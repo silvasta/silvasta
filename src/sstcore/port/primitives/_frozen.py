@@ -1,7 +1,7 @@
 """
 Create Mapping Container with Key and Value
 
-                     DependencyLevel.sstcore.port.structures[0.1:0]
+                     DependencyLevel.sstcore.port.primitives[0.1:0]
 """
 
 __all__: list[str] = [

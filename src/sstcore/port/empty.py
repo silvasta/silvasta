@@ -21,7 +21,7 @@ Use the VOID Sentinel as Value and as Type!
   like after isinstance(number,int) == False
   -> number clearly identified as VOID
 
-                             DependencyLevel.sstcore.port.link[0:-]
+                                  DependencyLevel.sstcore.port[0:-]
 """
 
 __all__: list[str] = [

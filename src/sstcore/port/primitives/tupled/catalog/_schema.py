@@ -1,7 +1,7 @@
 """
 Define the Raw TupleValues and Parameter Annotations
 
-  DependencyLevel.sstcore.port.primitives.tupled._engine[0.1.3.3:0]
+ DependencyLevel.sstcore.port.primitives.tupled._catalog[0.1.3.3:0]
 """
 
 from ._mixins import *  # noqa: F403
@@ -87,7 +87,7 @@ class TypedVarData(_typing.NamedTuple):
 
 
 class RaiserParamsFields(TypedDict, total=False, closed=True):
-    # CHECK: if here somehow makes sense
+    # INFO: probably outdated
     text: VariadicsData
     error: VariadicsData
     text_args: SingleTupleData[tuple] | _T.Iter
@@ -108,5 +108,6 @@ def _raiser_params_create(
 
 
 class RaiserParamsData(_typing.NamedTuple):
+    # INFO: probably outdated
     text: VariadicsData[SingleTupleData[tuple], SingleTupleData[dict]]
     error: VariadicsData[SingleTupleData[tuple], SingleTupleData[dict]]

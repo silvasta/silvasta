@@ -27,6 +27,9 @@ from ._types import StubTypes, _DataClass, _LockedClsMeta
 from .empty import MayNot
 from .primitives import PresetMeta
 
+# STRATEGY: sync with .inspecting, merge or find proper boundary
+# - maybe export the results of the final: _typearg _tkw
+
 
 class Visibility(_enum.IntFlag):  # TODO: sync with IntFlagView and _format
     """Govern Subset of Attribute Visibility States"""
@@ -111,6 +114,23 @@ class AnnotationPresets(metaclass=PresetMeta):
 
 class FilterParams(metaclass=_LockedClsMeta):
     """Progressive TypedKwargs for the AttrFilter"""
+
+    """ TEMPORARY INFO with FilterParams outcommented
+⇒  tc
+error[missing-module-member]: Module `sstcore.port.annotate` has no member `FilterParams`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/forge/labor/_filter.py:21:30
+   |
+21 | from ...port.annotate import FilterParams as _FP  # noqa:N814
+   |                              ^^^^^^^^^^^^^^^^^^^
+
+error[missing-module-member]: Module `sstcore.port.annotate` has no member `FilterParams`
+  --> /home/silvan/PolyBox/Code/sstcore/latest/src/sstcore/port/structures/cached/_meta.py:34:25
+   |
+34 | from ...annotate import FilterParams as _FP  # noqa:N814
+   |                         ^^^^^^^^^^^^^^^^^^^
+
+Found 2 diagnostics
+    """
 
     class MetaCall[T](Protocol):
         def __call__(self, /, **ckw: Unpack[FilterParams.Create]) -> T:

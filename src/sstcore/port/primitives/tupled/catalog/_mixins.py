@@ -1,7 +1,7 @@
 """
 Assemble the Components ready to plug-in
 
-  DependencyLevel.sstcore.port.primitives.tupled._engine[0.1.3.3:0]
+ DependencyLevel.sstcore.port.primitives.tupled._catalog[0.1.3.3:0]
 """
 
 __all__: list[str] = [

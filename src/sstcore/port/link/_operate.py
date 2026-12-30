@@ -28,14 +28,14 @@ from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
 from functools import cached_property, partial
 from inspect import cleandoc
-from typing import TYPE_CHECKING, Any, Generic, Literal, Protocol, Self
+from typing import Any, Generic, Literal, Protocol, Self
 
+from .._zero import portlink1
 from ..empty import VOID, MayBe
 from ..primitives import DunderSet, Params
-from ..raising import SstPortError
 from . import _data
 from . import _define as _def
-from ._data import Doc, PortDoc
+from ._data import Doc, LinkError, PortDoc
 from ._data import LinkTypes as _LT  # noqa:N814
 from ._define import LinkPresets as _LP  # noqa:N814
 
@@ -87,7 +87,7 @@ class EasyCatch(EasyCore):
             self.emit(f"Call context: {self._last_call}")
             self._last_call: VOID = VOID
 
-        if isinstance(error, SstPortError):  # TODO: LinkError
+        if isinstance(error, LinkError):
             self.emit(f"Specific: {error=}")
             return False
 
@@ -98,6 +98,7 @@ class EasyCatch(EasyCore):
         return False
 
 
+@portlink1(_def.Reflecting)
 class Reflector[Core: Callable](EasyCatch):
     """Mixed Base for all Easy Member"""  # LATER: __core__?
 
@@ -113,8 +114,7 @@ class Reflector[Core: Callable](EasyCatch):
     def __init_subclass__(cls, id: str, **kwargs):
         super().__init_subclass__(**kwargs)
         if id in cls._registry:
-            raise _def.LinkError(
-                # INFO: raise LinkRaiser.PipeLine(
+            raise LinkError(
                 f"Duplicated {cls}[{id}]",
                 id=id,
                 state=cls._registry,
@@ -142,10 +142,6 @@ class Reflector[Core: Callable](EasyCatch):
     @property
     def redactor(self) -> Redactor:
         return self._get_operator("redact")
-
-
-if TYPE_CHECKING:
-    _reflect: type[_def.Reflecting] = Reflector
 
 
 class EasyAccess(Reflector, id="get"):

@@ -27,7 +27,6 @@ from ..empty import MayNot, MayNotCls
 from ..raising import _EP, SstError, _error_stem, is_ssterror, is_ssterror_cls
 from .format import NameParser
 from .tupled import Args, Kwargs, Params, TupleBase, Var
-from .tupled.catalog import RaiserParamBase
 
 
 class RaiserMeta(_LockedClsMeta, type):
@@ -65,7 +64,30 @@ class ErrorProcessor[**P](_typing.Protocol):  # noqa:D101
         """Preparete the Params before Error Assembly"""
 
 
-#  LINE: -- Raiser -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+class RaiserParamsFields(TypedDict, total=False, closed=True):
+    text: Params
+    error: Params
+    text_args: Args[Any] | Iterable[Any]
+    text_kwargs: Kwargs[Any] | _T.Map[str, Any]
+    error_args: Args[Any] | Iterable[Any]
+    error_kwargs: Kwargs[Any] | _T.MutMap[str, Any]
+
+
+def raiser_params_evolve(**_: _U[RaiserParamsFields]): ...
+
+
+class _RaiserParamsData(_typing.NamedTuple):
+    text: Params
+    error: Params
+
+
+class RaiserParams(_RaiserParamsData, TupleBase):  # TODO: check HeavyTupleMix
+    """Handle incoming Params for Message and for Exception"""
+
+    create, evolve = TupleBase.typed(raiser_params_evolve)
+
+
+#  LINE: -- Field - the main worker -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 class RaiserField[**P, SE: SstError = SstError, BE: Exception = Exception]:
@@ -240,29 +262,3 @@ def _clean_middle(custom: type[SstError], owner: type, /) -> str:
     if not prefix or prefix.casefold() in stem.casefold():
         return ""
     return prefix
-
-
-#  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-class RaiserParamsFields(TypedDict, total=False, closed=True):
-    text: Params
-    error: Params
-    text_args: Args[Any] | Iterable[Any]
-    text_kwargs: Kwargs[Any] | _T.Map[str, Any]
-    error_args: Args[Any] | Iterable[Any]
-    error_kwargs: Kwargs[Any] | _T.MutMap[str, Any]
-
-
-def raiser_params_evolve(**_: _U[RaiserParamsFields]): ...
-
-
-class _RaiserParamsData(_typing.NamedTuple):
-    text: Params
-    error: Params
-
-
-class RaiserParams(_RaiserParamsData, TupleBase):
-    """Handle incoming Params for Message and for Exception"""
-
-    create, evolve = TupleBase.typed(raiser_params_evolve)

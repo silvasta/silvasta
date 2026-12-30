@@ -4,7 +4,7 @@ Derive from (Frozen)Set to create Smart Gates
 - NormSet: normalize
 - CliChannel: env_var loading
 
-                     DependencyLevel.sstcore.port.structures[0.1:1]
+                     DependencyLevel.sstcore.port.primitives[0.1:1]
 """
 
 __all__: list[str] = [

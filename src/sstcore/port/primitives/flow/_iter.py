@@ -10,12 +10,11 @@ __all__: list[str] = [
 ]
 
 
-from string.templatelib import Interpolation, Template
-from typing import NamedTuple
 import sys
 import typing as _typing
+from string.templatelib import Interpolation, Template
 from types import FrameType
-from typing import Any
+from typing import Any, NamedTuple
 from typing import Unpack as _U  # noqa:N814
 
 from ..._types import Types as _T  # noqa:N814
