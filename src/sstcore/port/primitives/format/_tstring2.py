@@ -26,14 +26,15 @@ __all__: list[str] = [
 from collections.abc import Callable, Iterable
 from enum import StrEnum
 from string.templatelib import Interpolation, Template
-from typing import Any, Literal, Self, ClassVar
+from typing import Any, ClassVar, Literal, Self
 from typing import Unpack as _U  # noqa:N814
 
 from typing_extensions import TypedDict
 
 from ...empty import _VOID, MayBe
 
-# NEXT: from ...raising import set_template_renderer
+# NEXT:
+from ...raising import set_template_renderer
 from ._apply import addfmt
 from ._define import FormatFrame, FormatValueError, is_formattable
 from ._fmt import (
@@ -368,47 +369,11 @@ def inspect_template(
 
 
 # Mount ERROR_POLICY into level-0 SstError automatically on format package load
-# NEXT: set_template_renderer(ERROR_POLICY)
+# NEXT:
+set_template_renderer(ERROR_POLICY)
 
 
 #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-# from string.templatelib import Interpolation, Template
-
-type TemplateRenderer = Callable[[Template], str]
-
-
-def _bootstrap_render_template(template: Template, /) -> str:
-    """Level-0 stdlib fallback before primitives.format registers ERROR_POLICY."""
-    parts: list[str] = []
-    for item in template:
-        if isinstance(item, str):
-            parts.append(item)
-            continue
-        val: Any = item.value
-        if item.conversion == "r":
-            val = repr(val)
-        elif item.conversion == "s":
-            val = str(val)
-        elif item.conversion == "a":
-            val = ascii(val)
-        try:
-            parts.append(
-                format(val, item.format_spec) if item.format_spec else str(val)
-            )
-        except TypeError, ValueError:
-            parts.append(str(val))
-    return "".join(parts)
-
-
-_template_renderer: TemplateRenderer = _bootstrap_render_template
-
-
-def set_template_renderer(renderer: TemplateRenderer, /) -> None:
-    """Upgrade SstError t-string renderer from higher formatting layers."""
-    global _template_renderer
-    _template_renderer = renderer
 
 
 class SstError(Exception):
@@ -433,8 +398,8 @@ class SstError(Exception):
         super().__init__(rendered) if rendered else super().__init__(*args)
 
     @classmethod
-    def _render_template(cls, template: Template, /) -> str:
+    def _render_template(cls, template: Template, /) -> str:  # ty:ignore FIX:
         """Subclass hook for domain-specific TemplatePolicy overrides."""
-        return _template_renderer(template)
+        # return _template_renderer(template)
 
     # ... rest of SstError unchanged ...

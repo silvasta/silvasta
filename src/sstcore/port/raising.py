@@ -16,46 +16,52 @@ __all__: list[str] = [
     "SstPortError",
     "FailedHackError",
     "ErrorParams",
+    "set_template_renderer",
 ]
 
 import copyreg
 import functools as _functools
 import typing as _typing
 from collections.abc import Callable as _Callable
-from typing import Any, Self
+from string.templatelib import Template
+from typing import Any, ClassVar, Self
 from typing import Unpack as _U  # noqa:N814
 
 from ._types import Types as _T  # noqa:N814
 from ._types import _LockedClsMeta
-from ._zero import Hooks, Template, render  # level-zero only
 from .empty import MayNotCls
 
-_ERROR_HOOKS: Hooks = {}  # brick.format.tstring может расширять
-
-
-class _SstError(Exception):
-    def __init__(self, text: str | Template = "", /, *args, **kwargs) -> None:
-        if isinstance(text, Template):
-            self.tst: Template = text  # keep for re-render/debug
-            text = render(text, _ERROR_HOOKS)
-        self._text: str = text
-        self._args: tuple[Any, ...] = args
-        self._kwargs: dict[str, Any] = kwargs
-        super().__init__(text) if text else super().__init__(*args)
+type TemplateRenderer = _T.Call[[Template], str]
 
 
 class SstError(Exception):
     """The Root of all sst Exceptions"""
 
+    # LATER: decide on that
+    # Opt-in per subclass if raw Template retention is desired for inspection;
+    # False by default to keep exceptions picklable and release frame/buffer refs.
+    keep_template: ClassVar[bool] = False
+    _template: Template | None
+
     def __init__(self, text: str | Template = "", /, *args, **kwargs) -> None:
         """Text the final Message and Capture all Arg/Kwargs"""
+        # NEXT: check and slightly improve
+        # - what if subclasses only want accept str?
         if isinstance(text, Template):
-            self.tst: Template = text  # keep for re-render/debug
-            text = render(text, _ERROR_HOOKS)
-        self._text: str = text
+            self._template = text if self.keep_template else None
+            rendered: str = self._render_template(text)
+        else:
+            self._template = None
+            rendered = text
+        self._text: str = rendered
         self._args: tuple[Any, ...] = args
         self._kwargs: dict[str, Any] = kwargs
-        super().__init__(text) if text else super().__init__(*args)
+        super().__init__(rendered) if rendered else super().__init__(*args)
+
+    @classmethod
+    def _render_template(cls, template: Template, /) -> str:
+        """Subclass hook for domain-specific TemplatePolicy overrides."""
+        return _template_renderer(template)
 
     @property
     def name(self) -> str:
@@ -134,6 +140,38 @@ def _rebuild(name: str, bases: _T.Errors, module: str, args: tuple) -> SstError:
     return error
 
 
+def _bootstrap_render_template(template: Template, /) -> str:
+    """Level-0 stdlib fallback before primitives.format registers ERROR_POLICY."""
+    parts: list[str] = []
+    for item in template:
+        if isinstance(item, str):
+            parts.append(item)
+            continue
+        val: Any = item.value
+        if item.conversion == "r":
+            val = repr(val)
+        elif item.conversion == "s":
+            val = str(val)
+        elif item.conversion == "a":
+            val = ascii(val)
+        try:
+            parts.append(
+                format(val, item.format_spec) if item.format_spec else str(val)
+            )
+        except TypeError, ValueError:
+            parts.append(str(val))
+    return "".join(parts)
+
+
+_template_renderer: TemplateRenderer = _bootstrap_render_template
+
+
+def set_template_renderer(renderer: TemplateRenderer, /) -> None:
+    """Upgrade SstError t-string renderer from higher formatting layers."""
+    global _template_renderer
+    _template_renderer = renderer
+
+
 def _error_name(
     custom: type[SstError],
     root: MayNotCls[Exception] = None,
@@ -157,21 +195,6 @@ def _error_stem(cls: type[Exception], /) -> str:
 #  LINE: -- Implementations -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
-def is_ssterror_cls(target: object, /) -> _typing.TypeIs[type[SstError]]:
-    """Is the Target a Subclass of the SstError?"""
-    return isinstance(target, type) and issubclass(target, SstError)
-
-
-def is_ssterror(target: object, /) -> _typing.TypeIs[SstError]:
-    """Is the Target an Instance of the SstError?"""
-    return isinstance(target, SstError)
-
-
-def is_porterror(target: object, /) -> _typing.TypeIs[SstPortError]:
-    """Is the Target an Instance of the SstError?"""
-    return isinstance(target, SstPortError)
-
-
 class SstPortError(SstError):
     """Match and Catch all Errors in the lowest Port Layers"""
 
@@ -186,6 +209,21 @@ class FailedHackError(SstError):
     def __init__(self, *args) -> None:
         """Forward Args to Exception"""
         super().__init__("...I told you it will fail!", *args)
+
+
+def is_ssterror_cls(target: object, /) -> _typing.TypeIs[type[SstError]]:
+    """Is the Target a Subclass of the SstError?"""
+    return isinstance(target, type) and issubclass(target, SstError)
+
+
+def is_ssterror(target: object, /) -> _typing.TypeIs[SstError]:
+    """Is the Target an Instance of the SstError?"""
+    return isinstance(target, SstError)
+
+
+def is_porterror(target: object, /) -> _typing.TypeIs[SstPortError]:
+    """Is the Target an Instance of the SstError?"""
+    return isinstance(target, SstPortError)
 
 
 class ErrorParams(metaclass=_LockedClsMeta):
