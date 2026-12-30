@@ -1,0 +1,194 @@
+2026-12-29 23:24:44.499 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:35 - [MaySender] '--- ember.Ember.__init__' ()
+2026-12-29 23:24:44.500 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:36 - [MaySender] 'type(self).tasks=FireGate[0][\nKwargs[** | ]\n]' ()
+2026-12-29 23:24:44.500 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:37 - [MaySender] 'type(self).ignore=FireTag[\nEmber.execute::<function Ember.execute at 0x713c53596b90>\nEmber.run::<function Ember.run at 0x713c53596a30>\n]' ()
+2026-12-29 23:24:44.501 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:38 - [MaySender] 'type(self).command=FireTag[\nEmber.pick::<function Ember.pick at 0x713c53596610>\nEmber.safe::<function Ember.safe at 0x713c535968d0>\nEmber.all::<function Ember.all at 0x713c53596770>\n]' ()
+2026-12-29 23:24:44.504 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:35 - [MaySender] '--- ember.Ember.__init__' ()
+2026-12-29 23:24:44.504 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:36 - [MaySender] 'type(self).tasks=FireGate[0][\nKwargs[** | ]\n]' ()
+2026-12-29 23:24:44.504 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:37 - [MaySender] 'type(self).ignore=FireTag[\nEmber.execute::<function Ember.execute at 0x713c53596b90>\nEmber.run::<function Ember.run at 0x713c53596a30>\n]' ()
+2026-12-29 23:24:44.505 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:38 - [MaySender] 'type(self).command=FireTag[\nEmber.pick::<function Ember.pick at 0x713c53596610>\nEmber.safe::<function Ember.safe at 0x713c535968d0>\nEmber.all::<function Ember.all at 0x713c53596770>\n]' ()
+2026-12-29 23:24:44.506 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:35 - [MaySender] '--- ember.Ember.__init__' ()
+2026-12-29 23:24:44.507 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:36 - [MaySender] "type(self).tasks=FireGate[1][\nKwargs[** | \n  Var[◈ | \n    task2=FireDTO(call=<staticmethod(<function test_fire_command_invokes_task_not_mount.<locals>.task2 at 0x713c533459b0>)>, name='task2', doc='Write a DocString...', sig=SigSpec(pos=(), both=(), args=(), key=(), kwargs=(), result=VOID, is_async=False, is_generator=False, binding=Binding[Static::4]Kwargs[** | _value_=4, _name_=STATIC, __objclass__=Binding, _sort_order_=4], tolerance=<LspViolation.ZERO: 0>))\n  ]\n]\n]" ()
+2026-12-29 23:24:44.508 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:37 - [MaySender] 'type(self).ignore=FireTag[\nEmber.execute::<function Ember.execute at 0x713c53596b90>\nEmber.run::<function Ember.run at 0x713c53596a30>\n]' ()
+2026-12-29 23:24:44.508 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:38 - [MaySender] 'type(self).command=FireTag[\nEmber.pick::<function Ember.pick at 0x713c53596610>\nEmber.safe::<function Ember.safe at 0x713c535968d0>\nEmber.all::<function Ember.all at 0x713c53596770>\n]' ()
+2026-12-29 23:24:44.510 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:35 - [MaySender] '--- ember.Ember.__init__' ()
+2026-12-29 23:24:44.512 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:36 - [MaySender] "type(self).tasks=FireGate[1][\nKwargs[** | \n  Var[◈ | \n    task2=FireDTO(call=<staticmethod(<function test_fire_all_does_not_mount_string.<locals>.task2 at 0x713c53345bc0>)>, name='task2', doc='Write a DocString...', sig=SigSpec(pos=(), both=(), args=(), key=(), kwargs=(), result=VOID, is_async=False, is_generator=False, binding=Binding[Static::4]Kwargs[** | _value_=4, _name_=STATIC, __objclass__=Binding, _sort_order_=4], tolerance=<LspViolation.ZERO: 0>))\n  ]\n]\n]" ()
+2026-12-29 23:24:44.512 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:37 - [MaySender] 'type(self).ignore=FireTag[\nEmber.execute::<function Ember.execute at 0x713c53596b90>\nEmber.run::<function Ember.run at 0x713c53596a30>\n]' ()
+2026-12-29 23:24:44.512 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:38 - [MaySender] 'type(self).command=FireTag[\nEmber.pick::<function Ember.pick at 0x713c53596610>\nEmber.safe::<function Ember.safe at 0x713c535968d0>\nEmber.all::<function Ember.all at 0x713c53596770>\n]' ()
+2026-12-29 23:24:44.516 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:35 - [MaySender] '--- ember.Ember.__init__' ()
+2026-12-29 23:24:44.518 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:36 - [MaySender] "type(self).tasks=FireGate[3][\nKwargs[** | \n  Var[◈ | \n    task1=FireDTO(call=<function test_ember_cli.<locals>.TestCLI.task1 at 0x713c53346610>, name='task1', doc='Write a DocString...', sig=SigSpec(pos=(), both=(), args=(), key=(), kwargs=(), result=VOID, is_async=False, is_generator=False, binding=Binding[Func::0]Kwargs[** | _value_=0, _name_=FUNC, __objclass__=Binding, _sort_order_=0], tolerance=<LspViolation.ZERO: 0>))\n  ]\n  Var[◈ | \n    task2=FireDTO(call=<function test_ember_cli.<locals>.TestCLI.task2 at 0x713c53346ae0>, name='task2', doc='Write a DocString...', sig=SigSpec(pos=(), both=(), args=(), key=(), kwargs=(SigVar(name='_tkw', kind=<_ParameterKind.VAR_KEYWORD: 4>, default=VOID, annotation=typing.Unpack[sstcore.console.cli._fire._fire.FireTypes.CliInput]),), result=VOID, is_async=False, is_generator=False, binding=Binding[Func::0]Kwargs[** | _value_=0, _name_=FUNC, __objclass__=Binding, _sort_order_=0], tolerance=<LspViolation.ZERO: 0>))\n  ]\n  Var[◈ | \n    task3=FireDTO(call=<function test_ember_cli.<locals>.TestCLI.task3 at 0x713c53346980>, name='task3', doc='Write a DocString...', sig=SigSpec(pos=(), both=(), args=(), key=(), kwargs=(), result=VOID, is_async=False, is_generator=False, binding=Binding[Func::0]Kwargs[** | _value_=0, _name_=FUNC, __objclass__=Binding, _sort_order_=0], tolerance=<LspViolation.ZERO: 0>))\n  ]\n]\n]" ()
+2026-12-29 23:24:44.519 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:37 - [MaySender] 'type(self).ignore=FireTag[\nEmber.execute::<function Ember.execute at 0x713c53596b90>\nEmber.run::<function Ember.run at 0x713c53596a30>\n]' ()
+2026-12-29 23:24:44.519 +01:00 | DEBUG    | sstcore.console.cli._fire._ember:__init__:38 - [MaySender] 'type(self).command=FireTag[\nEmber.pick::<function Ember.pick at 0x713c53596610>\nEmber.safe::<function Ember.safe at 0x713c535968d0>\nEmber.all::<function Ember.all at 0x713c53596770>\n]' ()
+2026-12-29 23:24:44.547 +01:00 | ERROR    | test_ssterror:test_loguru_enqueued_woven_error:99 - caught woven error
+Traceback (most recent call last):
+
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/bin/pytest", line 10, in <module>
+    sys.exit(_console_main())
+    │   │    └ <function _console_main at 0x713c562cea30>
+    │   └ <built-in function exit>
+    └ <module 'sys' (built-in)>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/_pytest/config/__init__.py", line 286, in _console_main
+    code = _main(prog=_get_prog_name(sys.argv))
+           │          │              │   └ ['/home/silvan/PolyBox/Code/sstcore/latest/.venv/bin/pytest']
+           │          │              └ <module 'sys' (built-in)>
+           │          └ <function _get_prog_name at 0x713c562ce610>
+           └ <function _main at 0x713c562ce8d0>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/_pytest/config/__init__.py", line 262, in _main
+    ret: ExitCode | int = config.hook.pytest_cmdline_main(config=config)
+         │                │      │    │                          └ <_pytest.config.Config object at 0x713c56289a90>
+         │                │      │    └ <HookCaller 'pytest_cmdline_main'>
+         │                │      └ <pluggy._caller.HookRelay object at 0x713c56371e80>
+         │                └ <_pytest.config.Config object at 0x713c56289a90>
+         └ <enum 'ExitCode'>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/pluggy/_caller.py", line 197, in __call__
+    return self._hookexec(
+           │    └ <member '_hookexec' of 'HookCaller' objects>
+           └ <HookCaller 'pytest_cmdline_main'>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/pluggy/_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           │    │               │          │        │       └ True
+           │    │               │          │        └ {'config': <_pytest.config.Config object at 0x713c56289a90>}
+           │    │               │          └ [<HookImpl plugin_name='main', plugin=<module '_pytest.main' from '/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3...
+           │    │               └ 'pytest_cmdline_main'
+           │    └ <function _multicall at 0x713c566409e0>
+           └ <_pytest.config.PytestPluginManager object at 0x713c5639dbe0>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/pluggy/_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+          │         │         └ [<_pytest.config.Config object at 0x713c56289a90>]
+          │         └ <member 'function' of 'HookImpl' objects>
+          └ <HookImpl plugin_name='main', plugin=<module '_pytest.main' from '/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3....
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/_pytest/main.py", line 380, in pytest_cmdline_main
+    return wrap_session(config, _main)
+           │            │       └ <function _main at 0x713c560f8bf0>
+           │            └ <_pytest.config.Config object at 0x713c56289a90>
+           └ <function wrap_session at 0x713c560f8930>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/_pytest/main.py", line 333, in wrap_session
+    session.exitstatus = doit(config, session) or 0
+    │       │            │    │       └ <Session  exitstatus=<ExitCode.OK: 0> testsfailed=3 testscollected=170>
+    │       │            │    └ <_pytest.config.Config object at 0x713c56289a90>
+    │       │            └ <function _main at 0x713c560f8bf0>
+    │       └ <ExitCode.OK: 0>
+    └ <Session  exitstatus=<ExitCode.OK: 0> testsfailed=3 testscollected=170>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/_pytest/main.py", line 387, in _main
+    config.hook.pytest_runtestloop(session=session)
+    │      │    │                          └ <Session  exitstatus=<ExitCode.OK: 0> testsfailed=3 testscollected=170>
+    │      │    └ <HookCaller 'pytest_runtestloop'>
+    │      └ <pluggy._caller.HookRelay object at 0x713c56371e80>
+    └ <_pytest.config.Config object at 0x713c56289a90>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/pluggy/_caller.py", line 197, in __call__
+    return self._hookexec(
+           │    └ <member '_hookexec' of 'HookCaller' objects>
+           └ <HookCaller 'pytest_runtestloop'>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/pluggy/_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           │    │               │          │        │       └ True
+           │    │               │          │        └ {'session': <Session  exitstatus=<ExitCode.OK: 0> testsfailed=3 testscollected=170>}
+           │    │               │          └ [<HookImpl plugin_name='main', plugin=<module '_pytest.main' from '/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3...
+           │    │               └ 'pytest_runtestloop'
+           │    └ <function _multicall at 0x713c566409e0>
+           └ <_pytest.config.PytestPluginManager object at 0x713c5639dbe0>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/pluggy/_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+          │         │         └ [<Session  exitstatus=<ExitCode.OK: 0> testsfailed=3 testscollected=170>]
+          │         └ <member 'function' of 'HookImpl' objects>
+          └ <HookImpl plugin_name='main', plugin=<module '_pytest.main' from '/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3....
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/_pytest/main.py", line 411, in pytest_runtestloop
+    item.config.hook.pytest_runtest_protocol(item=item, nextitem=nextitem)
+    │    │                                        │              └ <Function test_empty_viewbuilder_defaults>
+    │    │                                        └ <Function test_loguru_enqueued_woven_error>
+    │    └ <member 'config' of 'Node' objects>
+    └ <Function test_loguru_enqueued_woven_error>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/pluggy/_caller.py", line 197, in __call__
+    return self._hookexec(
+           │    └ <member '_hookexec' of 'HookCaller' objects>
+           └ <HookCaller 'pytest_runtest_protocol'>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/pluggy/_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           │    │               │          │        │       └ True
+           │    │               │          │        └ {'item': <Function test_loguru_enqueued_woven_error>, 'nextitem': <Function test_empty_viewbuilder_defaults>}
+           │    │               │          └ [<HookImpl plugin_name='runner', plugin=<module '_pytest.runner' from '/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/pyt...
+           │    │               └ 'pytest_runtest_protocol'
+           │    └ <function _multicall at 0x713c566409e0>
+           └ <_pytest.config.PytestPluginManager object at 0x713c5639dbe0>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/pluggy/_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+          │         │         └ [<Function test_loguru_enqueued_woven_error>, <Function test_empty_viewbuilder_defaults>]
+          │         └ <member 'function' of 'HookImpl' objects>
+          └ <HookImpl plugin_name='runner', plugin=<module '_pytest.runner' from '/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/pyth...
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/_pytest/runner.py", line 118, in pytest_runtest_protocol
+    runtestprotocol(item, nextitem=nextitem)
+    │               │              └ <Function test_empty_viewbuilder_defaults>
+    │               └ <Function test_loguru_enqueued_woven_error>
+    └ <function runtestprotocol at 0x713c560da820>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/_pytest/runner.py", line 139, in runtestprotocol
+    reports.append(call_and_report(item, "call", log))
+    │       │      │               │             └ True
+    │       │      │               └ <Function test_loguru_enqueued_woven_error>
+    │       │      └ <function call_and_report at 0x713c560db1c0>
+    │       └ <method 'append' of 'list' objects>
+    └ [<TestReport 'tests/error/test_ssterror.py::test_loguru_enqueued_woven_error' when='setup' outcome='passed'>]
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/_pytest/runner.py", line 249, in call_and_report
+    call = CallInfo.from_call(
+           │        └ <classmethod(<function CallInfo.from_call at 0x713c560db950>)>
+           └ <class '_pytest.runner.CallInfo'>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/_pytest/runner.py", line 361, in from_call
+    result: TResult | None = func()
+            │                └ <function call_and_report.<locals>.<lambda> at 0x713c533dd0c0>
+            └ +TResult
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/_pytest/runner.py", line 250, in <lambda>
+    lambda: runtest_hook(item=item, **kwds),
+            │                 │       └ {}
+            │                 └ <Function test_loguru_enqueued_woven_error>
+            └ <HookCaller 'pytest_runtest_call'>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/pluggy/_caller.py", line 197, in __call__
+    return self._hookexec(
+           │    └ <member '_hookexec' of 'HookCaller' objects>
+           └ <HookCaller 'pytest_runtest_call'>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/pluggy/_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           │    │               │          │        │       └ False
+           │    │               │          │        └ {'item': <Function test_loguru_enqueued_woven_error>}
+           │    │               │          └ [<HookImpl plugin_name='threadexception', plugin=<module '_pytest.threadexception' from '/home/silvan/PolyBox/Code/sstcore/la...
+           │    │               └ 'pytest_runtest_call'
+           │    └ <function _multicall at 0x713c566409e0>
+           └ <_pytest.config.PytestPluginManager object at 0x713c5639dbe0>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/pluggy/_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+          │         │         └ [<Function test_loguru_enqueued_woven_error>]
+          │         └ <member 'function' of 'HookImpl' objects>
+          └ <HookImpl plugin_name='runner', plugin=<module '_pytest.runner' from '/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/pyth...
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/_pytest/runner.py", line 184, in pytest_runtest_call
+    item.runtest()
+    │    └ <function Function.runtest at 0x713c5607aae0>
+    └ <Function test_loguru_enqueued_woven_error>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/_pytest/python.py", line 1798, in runtest
+    self.ihook.pytest_pyfunc_call(pyfuncitem=self)
+    │    │                                   └ <Function test_loguru_enqueued_woven_error>
+    │    └ <property object at 0x713c561c5490>
+    └ <Function test_loguru_enqueued_woven_error>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/pluggy/_caller.py", line 197, in __call__
+    return self._hookexec(
+           │    └ <member '_hookexec' of 'HookCaller' objects>
+           └ <HookCaller 'pytest_pyfunc_call'>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/pluggy/_manager.py", line 183, in _hookexec
+    return self._inner_hookexec(hook_name, methods, kwargs, firstresult)
+           │    │               │          │        │       └ True
+           │    │               │          │        └ {'pyfuncitem': <Function test_loguru_enqueued_woven_error>}
+           │    │               │          └ [<HookImpl plugin_name='python', plugin=<module '_pytest.python' from '/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/pyt...
+           │    │               └ 'pytest_pyfunc_call'
+           │    └ <function _multicall at 0x713c566409e0>
+           └ <_pytest.config.PytestPluginManager object at 0x713c5639dbe0>
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/pluggy/_execution.py", line 147, in _multicall
+    res = hook_impl.function(*args)
+          │         │         └ [<Function test_loguru_enqueued_woven_error>]
+          │         └ <member 'function' of 'HookImpl' objects>
+          └ <HookImpl plugin_name='python', plugin=<module '_pytest.python' from '/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/pyth...
+  File "/home/silvan/PolyBox/Code/sstcore/latest/.venv/lib/python3.15/site-packages/_pytest/python.py", line 187, in pytest_pyfunc_call
+    result = testfunction(**testargs)
+             │              └ {}
+             └ <function test_loguru_enqueued_woven_error at 0x713c5343e610>
+
+> File "/home/silvan/PolyBox/Code/sstcore/latest/tests/error/test_ssterror.py", line 97, in test_loguru_enqueued_woven_error
+    raise WovenErr(8080, "bad payload", payload_size=1024)
+          └ <class 'test_ssterror.LogCustomPortValueError'>
+
+test_ssterror.LogCustomPortValueError: bad payload
