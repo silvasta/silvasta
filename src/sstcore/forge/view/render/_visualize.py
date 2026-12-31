@@ -17,7 +17,7 @@ __all__: list[str] = [
 ]
 
 from pathlib import Path
-from typing import Any, Literal, Self
+from typing import Any, Literal, Protocol, Self
 
 from rich.console import Group
 from rich.markdown import Markdown
@@ -35,8 +35,19 @@ from ....port.color import Color
 from ....port.event import EventTypes, _dto
 from ....port.event import _param as _p
 from ....port.link import portlink
-from ....port.represent import PydanticModel, Richable, RichConsolable, RichView
+from ....port.zero import PydanticModel, Richable, RichConsolable, RichView
 from ._log import render_log
+
+
+class _Richable(Protocol):
+    def __rich__(self): ...
+    def __rich_console__(self, console, options):
+        """Just extend the Renderable type"""
+
+
+@portlink(_Richable)
+class _RichDummy(RichView, RichConsolable):
+    """Ensure the distributed view types match Richable"""
 
 
 @portlink(functorial.MountableFunctor)
@@ -47,7 +58,7 @@ class DtoVisualizer[DTO: _dto.EventDTO = _dto.EventDTO](
 
     dto_name: EventTypes.DtoNames
 
-    def __init__(self, colors: Colors, **kwargs: Any) -> None:
+    def __init__(self, colors: Colors, **kwargs: Any):
         """Use Colors (ColorBox implementation) Inside"""
         self.colors: Colors = colors
         super().__init__(**kwargs)

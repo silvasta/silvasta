@@ -14,7 +14,6 @@ __all__: list[str] = [
     "ArgCast",
     "ArgCaster",
     "ArgCasting",
-    "CastInput",
 ]
 
 import functools
@@ -23,20 +22,14 @@ import typing as _t
 from collections.abc import Callable
 from inspect import BoundArguments, Signature
 from typing import Any
+from typing import Unpack as _U  # noqa:N814
 
 from loguru import logger
-from typing_extensions import TypedDict as _TypedDict
 
-from ...port.empty import VOID, MayBe
 from ...port.link import portlink
-from ...port.zero._types import ArgCasting
+from ...port.zero import _T, VOID, MayBe
 from . import _cast
-
-
-class CastInput[T](_TypedDict, total=False):
-    """Base Input for TypedKwarg Pipeline"""
-
-    default: MayBe[T]
+from ._cast import _CT, ArgCasting
 
 
 class ArgCast:
@@ -48,12 +41,12 @@ class ArgCast:
     """
 
     pass_defaults: bool = True
-    _registry: _cast.Types.CastRegistry = {}
+    _registry: _CT.Registry = {}
 
     def __init__(self, *, pass_defaults: bool = True, **caster: ArgCasting):
         """Add predefined casters to use together with internal registry"""
         self.pass_defaults: bool = pass_defaults
-        self.caster: _cast.Types.CastPlan = caster
+        self.caster: _CT.Plan = caster
 
     def __contains__(self, target, /) -> bool:
         """Is the Target registered for Casting?"""
@@ -67,14 +60,12 @@ class ArgCast:
         cls._registry[key] = caster
 
     @classmethod
-    def walk(cls, target: _cast.Types.Castable, /) -> _cast.Types.CastPlan:
+    def walk(cls, target: _CT.Castable, /) -> _CT.Plan:
         """Inspect Signature by walking all Params"""
         return _cast.build_plan(target, cls._registry)
 
     @classmethod
-    def apply(
-        cls, data: _cast.Types.Data, target: _cast.Types.Castable, /
-    ) -> _cast.Types.Data:
+    def apply(cls, data: _T.MutStrMap, target: _CT.Castable, /) -> _T.MutStrMap:
         """Standalone helper: cast a kwargs dict against a Class/TypedDict/Func."""
         if plan := cls.walk(target):
             _cast.mapping(plan, data)
@@ -130,10 +121,9 @@ class ArgCaster[ArgSpace, Target]:
 
     def __call__(
         self,
-        target: MayBe[ArgSpace] = VOID,
+        target: MayBe[ArgSpace] = VOID,  # NEXT: why is this VOID??
         /,
-        *,
-        default: MayBe[Target] = VOID,
+        **tkw: _U[_CT.Input],
     ) -> Target:
         """Aim for Target and execute Casting"""
-        return self.cast(self.aim(target, default))
+        return self.cast(self.aim(target, **tkw))

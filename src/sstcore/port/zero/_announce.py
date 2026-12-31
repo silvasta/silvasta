@@ -8,65 +8,87 @@ Define private Protocols before they are officially declared
 """
 
 __all__: list[str] = [
-    "ArgCasting",
-    "_DataClass",
-    "_Stringable",
-    "_CliSerial",
-    "_LogStringable",
-    "_RichView",
-    "_RichConsolable",
+    "NamedDict",
+    "TypedTuple",
+    "DataClass",
+    "PydanticModel",
+    #
+    "Stringable",
+    "Stringables",
+    "Reprable",
+    "RichView",
+    "Richable",
+    "RichConsolable",
 ]
 
+import collections.abc as _cabc
 import typing as _typing
-from collections.abc import Iterable
-from typing import Any
-
-from ._empty import VOID, MayBe
+from typing import Any as _Any
 
 
-@_typing.runtime_checkable
-class ArgCasting[T = Any](_typing.Protocol):  # TODO: place in casting?
-    """Cast, Coerce, Resolve and/or Validate Function Input"""
+class NamedDict(_typing.Protocol):
+    """Define TypedDict detecting attributes"""
 
-    def __call__(self, target: Any, /, *, default: MayBe[T] = VOID) -> T:
-        """Validate Target in ArgCast-Pipeline"""
-
-
-@_typing.runtime_checkable  # CHECK:
-class _DataClass(_typing.Protocol):
-    """Define the minimal Shape for typing a DataClass"""
-
-    __dataclass_fields__: _typing.ClassVar[dict[str, Any]]
+    __required_keys__: frozenset[str]
+    __optional_keys__: frozenset[str]
+    __readonly_keys__: frozenset[str]
+    __mutable_keys__: frozenset[str]
 
 
-#  LINE: -- Port.Represent Pre-Definitions -- -- - -- -- - -- -- - -- -- - -- --
+class TypedTuple(_typing.Protocol):
+    """Define NamedTuple detecting attributes"""
+
+    _fields: _typing.ClassVar[tuple[str, ...]]
+
+    def _asdict(self) -> dict[str, _Any]: ...
 
 
 @_typing.runtime_checkable
-class _Stringable(_typing.Protocol):
-    def __str__(self) -> str: ...
+class DataClass(_typing.Protocol):
+    """Static or Runtime Check for dataclass"""
 
-
-type _Stringables = Iterable[_Stringable]  # CHECK: Iterable?
-
-
-class _CliSerial(_typing.Protocol):
-    def __cabcli__(self):
-        """Ignore the CliDTO_cabcovariant return value"""
+    __dataclass_fields__: _typing.ClassVar[dict[str, _Any]]
 
 
 @_typing.runtime_checkable
-class _LogStringable(_typing.Protocol):
+class PydanticModel(_typing.Protocol):
+    """Find BaseModels without importing them"""
+
+    def __pydantic_validator__(self):  # CHECK: callable or not?
+        """Identifier"""
+
+    def model_dump(self, *, exclude: set) -> dict[str, _Any]:
+        """Identifier"""
+
+    model_fields: _typing.ClassVar[dict[str, _Any]]
+
+
+#  LINE: -- View and Render Definitions -- -- - -- -- - -- -- -
+
+
+class Stringable(_typing.Protocol):
+    def __str__(self) -> str:
+        """Inform that __str__ will be called"""
+
+
+type Stringables = _cabc.Iterable[Stringable]
+
+
+class Reprable(_typing.Protocol):
     def __repr__(self) -> str:
-        """Concate the Event info directly into a (usually very) long String"""
+        """Inform that __repr__ will be called"""
 
 
 @_typing.runtime_checkable
-class _RichView(_typing.Protocol):
-    def __rich__(self): ...
+class RichView(_typing.Protocol):
+    def __rich__(self):
+        """Static or Runtime Check for Rich"""
+
+
+type Richable = RichView | RichConsolable | str
 
 
 @_typing.runtime_checkable
-class _RichConsolable(_typing.Protocol):
+class RichConsolable(_typing.Protocol):
     def __rich_console__(self, console, options):
-        """Just extend the Renderable type"""
+        """Static or Runtime Check for Console"""

@@ -18,7 +18,7 @@ from ...zero import VOID
 from ...zero import Types as _T  # noqa: N814
 from ...zero._announce import _Stringable
 from ..error import SstPortError
-from ..essentials._hashed import PresetMeta
+from ..core._hashed import PresetMeta
 from ..format import FORMAT_GATE, FormatFrame, FormatGate
 from ..loader import LoaderInputs
 from ..raising import RaiserField, RaiserMeta, RaiserParams

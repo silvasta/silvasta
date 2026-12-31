@@ -26,7 +26,7 @@ from typing import Never, Self
 from typing import Unpack as _U  # noqa:N814
 
 from ...walking import _WT, StopGuard, StopWalker, Walking
-from ...zero import _T, May, linkzero
+from ...zero import _T, May, zerolink
 from ..format import FormatSpec, addfmt
 
 
@@ -133,7 +133,7 @@ class StopBase:
         return self
 
 
-@linkzero(StopGuard)
+@zerolink(StopGuard)
 class Collector[T](StopBase):  # essential for Walker
     """Bind Data Bucket with Stop Rule to Walkers"""
 
@@ -199,7 +199,7 @@ class Collector[T](StopBase):  # essential for Walker
         return getattr(unit, self._slot)
 
 
-@linkzero(StopGuard)
+@zerolink(StopGuard)
 class Timeout(StopBase):  # essential for Walker
     """Event guard that stops the Walker after Seconds"""
 

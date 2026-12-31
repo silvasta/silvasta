@@ -18,7 +18,7 @@ from typing import Any, Self
 from typing import Unpack as _U  # noqa:N814
 
 from .._types import Types as _T  # noqa:N814
-from .._zero import linkzero as _linkzero
+from .._zero import zerolink as _zerolink
 from ..empty import May
 from ..primitives import Args, CliChannel, Params, ScopeChannel
 from . import _define as _def
@@ -79,7 +79,7 @@ META_CHANNEL = CliChannel(
 
 
 @dataclass(frozen=True, slots=True)
-@_linkzero(_def.LinkConfiguring)
+@_zerolink(_def.LinkConfiguring)
 class LinkConfig:
     merge: _def.DocMerging
     flag_channel: LinkChannel = FLAG_CHANNEL
@@ -137,7 +137,7 @@ class LinkConfig:
         yield from ("", *_typing.get_protocol_members(protocol))
 
 
-@_linkzero(_def.LinkSupport)
+@_zerolink(_def.LinkSupport)
 class Tap:
     """Minimal debug probe for port, brick, and forge bring-up."""
 

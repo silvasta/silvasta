@@ -13,7 +13,8 @@ __all__: list[str] = [
 ]
 
 import collections.abc as _cabc
-from typing import Any, Never, ParamSpec, TypeVar, TypeVarTuple
+import typing as _typing
+from typing import Any, ParamSpec, TypeVar, TypeVarTuple
 
 
 class LockedClsMeta(type):
@@ -29,13 +30,13 @@ class LockedClsMeta(type):
     def _show(cls, name: str = "") -> str:
         return f"{cls._name}[{cls.__name__}{f'.{name}' if name else ''}]"
 
-    def __call__(cls, *_, **__) -> Never:
+    def __call__(cls, *_, **__) -> _typing.Never:
         raise TypeError(f"{cls._show()} is Not available as Instance!")
 
-    def __setattr__(cls, name: str, _value: Any) -> Never:
+    def __setattr__(cls, name: str, _value: Any) -> _typing.Never:
         raise AttributeError(f"{cls._show(name)} is read-only")
 
-    def __delattr__(cls, name: str) -> Never:
+    def __delattr__(cls, name: str) -> _typing.Never:
         raise AttributeError(f"{cls._show(name)} cannot be deleted")
 
 

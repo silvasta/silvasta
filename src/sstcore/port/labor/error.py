@@ -7,6 +7,8 @@ Install the Cached Mixing Setup for the SstError
                                   DependencyLevel.sstcore.port[0:0]
 """
 
+from src.sstcore.port.zero._typecheck import closed_tkw
+
 __all__: list[str] = [
     "SstError",
     "mix_and_cache_error",
@@ -22,12 +24,13 @@ __all__: list[str] = [
 import copyreg
 import functools as _functools
 import typing as _typing
-from string.templatelib import Template
-from typing import Any, Self
+import typing_extensions as _te
+from string.templatelib import Template as _Template
+from typing import Any as _Any, Self as _Self
 from typing import Unpack as _U  # noqa:N814
 
 from ..zero import _T, LockedClsMeta, May
-from .essentials._frozen import frozendict
+from .core._frozen import frozendict
 
 
 class SstError(Exception):
@@ -60,18 +63,18 @@ class SstError(Exception):
     @classmethod
     def weave[BuiltinError: Exception](
         cls, builtin: type[BuiltinError], /, **tkw: _U[_EP.Weave]
-    ) -> type[_EP.Woven[Self, BuiltinError]]:
+    ) -> type[_EP.Woven[_Self, BuiltinError]]:
         """Mix the SstError[MRO left] with a Builtin Exception"""
 
     @_typing.overload
     @classmethod
-    def weave(cls, builtin: None, /, **tkw: _U[_EP.Weave]) -> type[Self]:
+    def weave(cls, builtin: None, /, **tkw: _U[_EP.Weave]) -> type[_Self]:
         """Change SstError name with Prefix or just no-op"""
 
     @classmethod
     def weave[BuiltinError: Exception](
         cls, builtin: May[type[BuiltinError]] = None, /, **tkw: _U[_EP.Weave]
-    ) -> type[_EP.Mixed[Self, BuiltinError]]:
+    ) -> type[_EP.Mixed[_Self, BuiltinError]]:
         """Format name, Mix (cached) and ensure is Picklable"""
 
         if builtin is None and not tkw.get("prefix"):
@@ -90,7 +93,7 @@ class _ErrorWeaverMeta(type):
     _weave_spec: tuple[str, _EP.Errors, str]
 
 
-def _reduce_woven_cls(cls: _ErrorWeaverMeta) -> tuple[Any, ...]:
+def _reduce_woven_cls(cls: _ErrorWeaverMeta) -> tuple[_Any, ...]:
     return (mix_and_cache_error, cls._weave_spec)
 
 
@@ -103,11 +106,11 @@ def mix_and_cache_error(
 ) -> type[SstError]:
     """Dynamically create and cache picklable Exception Class"""
 
-    def _reduce(self: Exception) -> tuple[Any, ...]:
-        state: dict[str, Any] | None = self.__dict__ or None
+    def _reduce(self: Exception) -> tuple[_Any, ...]:
+        state: dict[str, _Any] | None = self.__dict__ or None
         return (_rebuild, (name, bases, module, self.args), state)
 
-    namespace: dict[str, Any] = {
+    namespace: dict[str, _Any] = {
         "__module__": module or __name__,
         "__qualname__": name,
         "__reduce__": _reduce,
@@ -168,15 +171,29 @@ class ErrorParams(metaclass=LockedClsMeta):
         [May[type[BE]]], type[Mixed[SE, BE]]
     ]
 
-    type Message = Template | str
-    type MessageReader = _T.Call[[Template], str]
+    type Message = _Template | str
+    type MessageReader = _T.Call[[_Template], str]
 
-    class Name(_typing.TypedDict, total=False):
+    class Name(_te.TypedDict, total=False):
         prefix: str
         middle: str
 
     class Weave(Name, total=False):
         module: str
+
+    #  LINE: -- Raiser -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+    class _ErrorCls[SE](_te.TypedDict, total=False):
+        sst_error: SE
+
+    class _Processor[**P](_te.TypedDict, total=False):
+        processor: _T.Call[P, _Any]
+
+    #  LINE: -- close -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+    class ErrorCls[SE](_ErrorCls, total=False, closed=True): ...
+
+    class Extras[**P, SE](_Processor, _ErrorCls, total=False, closed=True): ...
 
 
 _EP = ErrorParams
@@ -187,14 +204,14 @@ _EP = ErrorParams
 
 # REMOVE:
 # NEXT:
-def _bootstrap_render_template(template: Template, /) -> str:
+def _bootstrap_render_template(template: _Template, /) -> str:
     """Level-0 stdlib fallback before primitives.format registers ERROR_POLICY."""
     parts: list[str] = []
     for item in template:
         if isinstance(item, str):
             parts.append(item)
             continue
-        val: Any = item.value
+        val: _Any = item.value
         if item.conversion == "r":
             val = repr(val)
         elif item.conversion == "s":

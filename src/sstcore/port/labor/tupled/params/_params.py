@@ -13,7 +13,7 @@ import collections.abc as _cabc
 from typing import Any, Self, SupportsIndex, overload
 
 from ....zero import Types as _T  # noqa:N814
-from ...essentials._frozen import frozendict
+from ...core._frozen import frozendict
 from .._zero import TupleTypeError
 from ..catalog import FeedMixin, VariadicsBase
 from ._args import ARGS, Argable, Args, is_argable

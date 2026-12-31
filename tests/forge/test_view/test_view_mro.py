@@ -4,6 +4,9 @@ Test how Views perform applied by Decorator on MROs
 ...
 """
 
+from sstcore.zero import ViewSentinel
+
+from sstcore.forge.engine._meta_view import SstFullView
 from sstcore.forge.view import (
     Cli,
     Log,
@@ -14,12 +17,10 @@ from sstcore.forge.view import (
     view,
     views,
 )
-from sstcore.port.empty import ViewSentinel
 from sstcore.port.represent import (
     CliSerializable,
     LogSerializable,
     RichView,
-    SstFullView,
     is_renderable,
     is_richable,
     is_serializable,

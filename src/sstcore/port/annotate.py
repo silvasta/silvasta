@@ -19,7 +19,7 @@ from typing_extensions import TypedDict
 
 from .zero import LockedClsMeta
 from .zero._announce import _DataClass
-from .zero._empty import May
+from .zero._nonething import May
 
 
 class FilterParams(metaclass=LockedClsMeta):

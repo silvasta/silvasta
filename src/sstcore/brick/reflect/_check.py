@@ -7,7 +7,9 @@ Inspect arbitrary objects and safely pull out specific attributes
                              DependencyLevel.sstcore.brick.labor[0]
 """
 
-__all__: list[str] = [
+# AI: this might be used for checks that are declared later than port(.zero)
+
+__all__: list[str] = [  # NOTE: forwarded to brick.reflect.__init__
     "is_async",
     "is_caller",
     "is_definition",
@@ -34,6 +36,7 @@ __all__: list[str] = [
 
 import typing as _t
 
+# INFO: outdated imports, will be resolved when clear is who exposes what
 from ...port._zero import is_definition, is_dunder, is_private
 from ...port.module import is_module
 from ...port.primitives import is_nullary

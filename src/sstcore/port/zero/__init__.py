@@ -8,25 +8,25 @@ Define Sentinel, Types, Predicates, nothing that should Raise
                                   DependencyLevel.sstcore.port[0:0]
 """
 
-from . import _empty
-from ._empty import *
+from . import _announce, _nonething, _types
+from ._announce import *
+from ._nonething import *
+from ._types import *
 
 __all__: list[str] = [
-    "Types",
+    *_announce.__all__,
+    *_types.__all__,
+    "def_",
     "is_",
-    *_empty.__all__,
-    "LockedClsMeta",
+    *_nonething.__all__,
 ]
 
-
-from . import _predicate as is_
-from ._types import LockedClsMeta, Types
-
-_T = Types
+from . import _announce as def_
+from . import _typecheck as is_
+from ._types import Types as _T  # noqa:N814 - avoid this with import _T
 
 
-# AI: link is the shortcut of portlink and LinkXxx already used frequently as prefix
-def linkzero[C, P](_protocol: type[P], /) -> _T.Call[[type[C & P]], type[C]]:  # ty:ignore
+def zerolink[C, P](_protocol: type[P], /) -> _T.Call[[type[C & P]], type[C]]:  # ty:ignore
     """Anchor an Implementation to its Protocol - How everything began..."""
 
     def wrapper(cls: type[C & P]) -> type[C]:  # ty:ignore (experimental-syntax)

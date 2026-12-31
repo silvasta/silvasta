@@ -8,27 +8,48 @@ Construct Components, Bases and MetaMixins
 __all__: list[str] = [
     "ClsViewBase",
     "ClsViewData",
+    "SstFullView",
 ]
 
-from typing import Any
+from typing import Any, Protocol, runtime_checkable
 
 from ...brick.call import just_return
 from ...brick.color.box import Colors
 from ...brick.reflect import clsname
 from ...port.color import Color, ColorId
-from ...port.event._dto import CliDTO, LogDTO, PanelDTO
+from ...port.event import CliDTO, LogDTO, PanelDTO
 from ...port.event._param import FrameSpec
 from ...port.link import portlink
-from ...port.represent import CliDtoCreator, ClsRendering, SstFullView
+from ...port.zero import Richable
 from ._meta_base import SstMeta, SstMetaData
 
 colors = Colors()
+
+
+class SstFullView(Protocol):
+    """Show all essential Views of the Library"""
+
+    def __cli__(self) -> CliDTO:
+        """Snapshot the Unit for Visualization"""
+
+    def __log__(self) -> LogDTO:
+        """Structure the Object Information as DTO"""
+
+    def __repr__(self) -> str:
+        """Concatenate Object Information to String"""
+
+    def __str__(self) -> str:
+        """Provide a meaningful Name"""
+
+    def __rich__(self) -> Richable:
+        """Provide a colorized Name"""
 
 
 @portlink(SstFullView)
 class ClsViewBase(SstMeta, type):
     """Provide all Views for Classes"""
 
+    # TODO: use regular Field with auto-meta switch
     _data: ClsViewData  # ty:ignore # FIX: how to narrow? (without type mounting!!!)
 
     def __new__(
@@ -121,3 +142,15 @@ class ClsViewData(SstMetaData):
             )
 
         return _default_cli
+
+
+@runtime_checkable
+class ClsRendering(Protocol):
+    def __call__(self, cls: type) -> str:
+        """Apply views on cls instead of self"""
+
+
+@runtime_checkable
+class CliDtoCreator(Protocol):
+    def __call__(self, cls: type) -> CliDTO:
+        """Create a CliDTO out of the unit"""

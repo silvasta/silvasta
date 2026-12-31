@@ -22,9 +22,8 @@ import typing as _typing
 from collections.abc import Callable
 from typing import Self, Unpack
 
-from ...port.empty import May
 from ...port.link import portlink
-from .._types import Types as _T  # noqa: N814
+from ...port.zero import _T, May
 from ..color import Color
 from ..primitives import FieldSet
 from ._param import EventParams as _EP  # noqa: N814
@@ -89,6 +88,9 @@ def sanitize_kwargs(fields: FieldSet, **kwargs) -> _T.StrDict:
     return kwargs
 
 
+#  LINE: -- DTO Branches -- -- - -- -- - -- -- - -- -- - -- -- - -- --
+
+
 class LogDTO(EventDTO, name="log", kw_only=False):
     """Root (and only Member) of the Log Pipeline"""
 
@@ -102,6 +104,14 @@ class LogDTO(EventDTO, name="log", kw_only=False):
         return {**self.extra, **self.metrics}
 
 
+@_typing.runtime_checkable
+class LogSerializable[LogDTO_covariant: LogDTO = LogDTO](_typing.Protocol):
+    """Message the Event for Traceability"""
+
+    def __log__(self) -> LogDTO_covariant:
+        """Provide DTO that at minimum fulfills LogDTO requirements"""
+
+
 class CliDTO[Content = _ET.Content](EventDTO, name="cli", kw_only=False):
     """Root of the Cli Pipeline"""
 
@@ -112,6 +122,17 @@ class CliDTO[Content = _ET.Content](EventDTO, name="cli", kw_only=False):
     def __cli__(self) -> Self:
         """Allow for easy Stacking"""
         return self
+
+
+@_typing.runtime_checkable
+class CliSerializable[CliDTO_covariant: CliDTO = CliDTO](_typing.Protocol):
+    """Snapshot the Target for Visualization"""
+
+    def __cli__(self) -> CliDTO_covariant:
+        """Provide DTO that at minimum fulfills CliDTO requirements"""
+
+
+#  LINE: -- Cli Specifications -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
 class PanelDTO(CliDTO[_ET.Vec], name="panel"):

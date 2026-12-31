@@ -23,7 +23,7 @@ from inspect import _ParameterKind
 from typing import Any, Self
 
 from ....zero import _T, VOID
-from ...essentials._hashed import HashedTuple
+from ...core._hashed import HashedTuple
 from ...format import format_named_value
 from ...mount._field import UnitField
 from .._base import TupleBase

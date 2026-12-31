@@ -15,7 +15,7 @@ from functools import partial
 from typing import Any, ClassVar, Self, overload
 
 from ....zero import _T, VOID, May
-from ...essentials._frozen import frozendict
+from ...core._frozen import frozendict
 from ...mount._field import UnitField
 from .._engine import KeyFormatting, default_keyformat, resolve_keyformat
 from .._engine._snap import AttrView, SlotView, VarsView

@@ -30,7 +30,7 @@ from functools import cached_property, partial
 from inspect import cleandoc
 from typing import Any, Generic, Literal, Protocol, Self
 
-from .._zero import linkzero
+from .._zero import zerolink
 from ..empty import VOID, MayBe
 from ..primitives import DunderSet, Params
 from . import _data
@@ -98,7 +98,7 @@ class EasyCatch(EasyCore):
         return False
 
 
-@linkzero(_def.Reflecting)
+@zerolink(_def.Reflecting)
 class Reflector[Core: Callable](EasyCatch):
     """Mixed Base for all Easy Member"""  # LATER: __core__?
 

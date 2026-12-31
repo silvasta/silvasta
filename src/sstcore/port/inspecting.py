@@ -31,9 +31,9 @@ from .labor.primitives.tupled import ExplainedTuple as _ExplainedTuple
 from .labor.structures import EnumField
 from .solid import ExplainedIntFlag as _ExplainedIntFlag
 from .zero import LockedClsMeta
-from .zero import _predicate as _z
+from .zero import _typecheck as _z
 from .zero._announce import _DataClass
-from .zero._empty import May as _May
+from .zero._nonething import May as _May
 
 
 class LspViolation(_ExplainedIntFlag):

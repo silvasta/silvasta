@@ -5,8 +5,6 @@ Basic Definititons
 """
 
 __all__: list[str] = [
-    "is_notext_iter",
-    "is_notext_seq",
     "Formattable",
     "FormatBase",
     "is_formattable",
@@ -16,32 +14,13 @@ __all__: list[str] = [
     "FormatFrame",
 ]
 
-import collections.abc as _cabc
 import typing as _t
 from collections.abc import Iterator
 from enum import StrEnum, auto
 from typing import Any, ClassVar, Protocol
 
-_is = isinstance
-
 type FrameRule = tuple[str, FormatFrame]
 type Flags = frozenset[str] | str
-
-
-# MOVE: .._zero, unite overlapping is_* with ..tupled
-def is_notext_iter(target: object, /) -> _t.TypeGuard[_cabc.Iterable]:
-    """True for non-text, non-mapping iterables (lists, tuples, sets, generators)."""
-    return _is(target, _cabc.Iterable) and not _is(target, _TEXT_OR_MAP)
-
-
-# MOVE: .._zero, unite overlapping is_* with ..tupled
-_TEXT_OR_MAP = (str, bytes, bytearray, memoryview, _cabc.Mapping)
-
-
-# MOVE: .._zero, unite overlapping is_* with ..tupled
-def is_notext_seq(target: object, /) -> _t.TypeGuard[_cabc.Sequence]:
-    """True for non-text, non-mapping iterables (lists, tuples, sets, generators)."""
-    return _is(target, _cabc.Sequence) and not _is(target, _TEXT_OR_MAP)
 
 
 #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --

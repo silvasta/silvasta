@@ -8,7 +8,7 @@ __all__: list[str] = [
     "TypedVar",
     "TypedKwargs",
     "is_typed_dict",
-    "TypingDict",
+    "NamedDict",
 ]
 
 import collections.abc as _cabc
@@ -23,7 +23,7 @@ import typing_extensions as _te
 from typing_extensions import TypedDict
 
 from ..zero import _T, VOID, May
-from .essentials._frozen import frozendict
+from .core._frozen import frozendict
 from .format import addfmt
 from .mount._field import UnitField
 from .MOVETOFORGE import CachedDataclassMeta, computed_dataclass_field
@@ -39,7 +39,7 @@ QUALIFIERS: tuple = (
 )
 
 
-class TypingDict(_t.Protocol):
+class NamedDict(_t.Protocol):
     """Show the Attributes of a TypedDict"""
 
     __required_keys__: frozenset[str]
@@ -50,7 +50,7 @@ class TypingDict(_t.Protocol):
     __extra_items__: Any
 
 
-def is_typed_dict(target: object, /) -> _t.TypeIs[TypingDict]:
+def is_typed_dict(target: object, /) -> _t.TypeIs[NamedDict]:
     """Is the Target a TypedDict? Then Assign custom Protocol"""
     return _te.is_typeddict(target)
 
@@ -91,7 +91,7 @@ def _iter_forward_annotations(cls: type, /) -> Iterator[tuple[str, Any]]:
 class CachedTypedKwargsMeta(CachedDataclassMeta, type):
     """Derive to Type the Constructor and add Coercion"""
 
-    def __call__[C: Any, TD: TypingDict](cls: type[C], tdcls: TD, /) -> C:
+    def __call__[C: Any, TD: NamedDict](cls: type[C], tdcls: TD, /) -> C:
         return super().__call__(tdcls)
 
 
@@ -273,7 +273,7 @@ if __name__ == "__main__":
     def _testing(**tkw: _t.Unpack[_TestPlus]):
         TypedKwargs(
             # INFO: view in IDE:
-            # class TypedKwargs(tdcls: TypingDict, /)
+            # class TypedKwargs(tdcls: NamedDict, /)
             # Mirror one TypedDict and allow for Comparison and Casting
             _Test
         )

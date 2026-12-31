@@ -91,14 +91,17 @@ class RaiserParams(_RaiserParamsData, TupleBase):  # TODO: check HeavyTupleMix
 #  LINE: -- Field - the main worker -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
 
+type MakeRaiserParams[**P] = Callable[P, RaiserParams]
+
+
 class RaiserField[**P, SE: SstError = SstError, BE: Exception = Exception]:
     """Wire error name, owner class, and provide message template"""
 
+    # TASK: decorators for different configuration
+    # - handling the params
+    # - the entire formatting
+    # - something else
     _default_error: type[SstError] = SstError
-
-    class _Extras(_typing.TypedDict):  # TODO:
-        processor: May[Callable[P, Any]]
-        sst_error: MayCls[SE]
 
     @classmethod
     def deco[**P2, BE2: Exception, SE2: SstError = SstError](
@@ -106,23 +109,16 @@ class RaiserField[**P, SE: SstError = SstError, BE: Exception = Exception]:
         builtin_error: type[BE2],
         template: str,
         /,
-        test_input: tuple[object, ...] = (),
-        *,
-        sst_error: MayCls[SE2] = None,
-    ) -> Callable[[Callable[P2, RaiserParams]], RaiserField[P2, SE2, BE2]]:
-        # TASK: decorators for different configuration
-        # - handling the params
-        # - the entire formatting
-        # - something else
+        test_input: _T.Tuple[object] = (),
+        **tkw: _U[_EP.ErrorCls],
+    ) -> _T.Call[[MakeRaiserParams[P2]], RaiserField[P2, SE2, BE2]]:
+        # CHECK: bracket or not?
+        # ) -> _T.Call[[MakeRaiserParams[P2]], RaiserField[P2, SE2, BE2]]:
         def _bind(
             func: Callable[P2, RaiserParams], /
         ) -> RaiserField[P2, SE2, BE2]:
             return RaiserField(
-                builtin_error,
-                template,
-                test_input,
-                processor=func,
-                sst_error=sst_error,
+                builtin_error, template, test_input, processor=func, **tkw
             )
 
         return _bind
@@ -132,17 +128,15 @@ class RaiserField[**P, SE: SstError = SstError, BE: Exception = Exception]:
         builtin_error: type[BE],
         template: str,
         /,
-        test_input: tuple[object, ...] = (),
-        *,
-        processor: May[Callable[P, Any]] = None,
-        sst_error: MayCls[SE] = None,
+        test_input: _T.Tuple[object] = (),
+        **tkw: _U[_EP.Extras],
     ):
         """Fill all tools, processor intended for multiple purposes"""
         self.builtin_error: type[BE] = builtin_error
         self.name_parser = NameParser(pattern=template)  # LATER: cls attribute?
-        self.test_input: tuple[object, ...] = test_input  # LATER: validate?
-        self.processor: May[ErrorProcessor[P]] = processor
-        self._sst_error: MayCls[SE] = sst_error
+        self.test_input: _T.Tuple[object] = test_input  # LATER: validate?
+        self.processor: May[ErrorProcessor[P]] = tkw.get("processor")
+        self._sst_error: May[type[SE]] = tkw.get("sst_error")
         self.name: str = ""  # ensure always available
 
     def __str__(self):
@@ -263,3 +257,48 @@ def _clean_middle(custom: type[SstError], owner: type, /) -> str:
     if not prefix or prefix.casefold() in stem.casefold():
         return ""
     return prefix
+
+
+# NEXT: check slim version
+# class RaiserField[**P, SE: SstError = SstError, BE: Exception = Exception]:
+#     def __init__(
+#         self,
+#         builtin: type[BE],
+#         factory: MsgFactory[P],
+#         /,
+#         *,
+#         test_input: tuple[object, ...] = (),
+#         sst_error: MayCls[SE] = None,
+#     ) -> None:
+#         self.builtin_error: type[BE] = builtin
+#         self.factory: MsgFactory[P] = factory
+#         self.test_input: tuple[object, ...] = test_input
+#         self._sst_error: MayCls[SE] = sst_error
+#         self.owner: type = type(self)
+#         self.name: str = ""
+#
+#     def __set_name__(self, owner: type, name: str) -> None:
+#         self.owner = owner
+#         self.name = name
+#         self.mixed_error: type[_EP.Mixed[SE, BE]] = self.sst_error.weave(
+#             self.builtin_error,
+#             middle=_clean_middle(self.sst_error, owner),
+#             module=owner.__module__,
+#         )
+#
+#     def __call__(self, *args: P.args, **kwargs: P.kwargs) -> _EP.Mixed[SE, BE]:
+#         msg: Msg = self.factory(*args, **kwargs)
+#         return self.mixed_error(self._redact(msg))
+#
+#     @classmethod
+#     def on[BE2: Exception, SE2: SstError = SstError](
+#         cls,
+#         builtin: type[BE2],
+#         /,
+#         *,
+#         test_input: tuple[object, ...] = (),
+#         sst_error: MayCls[SE2] = None,
+#     ) -> Callable[[MsgFactory[P]], RaiserField[P, SE2, BE2]]:
+#         def _bind[**P2](fn: MsgFactory[P2], /) -> RaiserField[P2, SE2, BE2]:
+#             return cls(builtin, fn, test_input=test_input, sst_error=sst_error)
+#         return _bind

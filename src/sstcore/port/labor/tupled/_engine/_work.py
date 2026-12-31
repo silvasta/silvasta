@@ -18,9 +18,8 @@ import collections.abc as _cabc
 from typing import Any, Protocol, TypeIs, overload
 
 from ....zero import _T
+from ...core._frozen import frozendict
 from ...error import SstPortError
-from ...essentials._frozen import frozendict
-from .._zero import Tupled
 
 
 # MOVE:
@@ -45,31 +44,6 @@ def resolve_keyformat(target: object, /) -> KeyFormatting:
 
 
 #  LINE: -- XXX -- -- - -- -- - -- -- - -- -- - -- -- - -- --
-
-
-# MOVE: sync with format
-type _TextOrMap = str | bytes | bytearray | memoryview | _cabc.Mapping
-
-
-def _is_text(target: object, /) -> TypeIs[_TextOrMap]:
-    """Is the Target like a char Iterable?"""
-    return isinstance(target, _TextOrMap.__value__)
-
-
-# TASK: find best subset! (sync with _engine)
-def _is_tupled(target: object, /) -> TypeIs[Tupled]:
-    return isinstance(target, Tupled)
-
-
-def _is_seq(target: object, /) -> TypeIs[_T.Seq]:
-    """Is the Target a Sequence?"""
-    return isinstance(target, _cabc.Sequence)
-
-
-# TASK: find best subset! (sync with _engine)
-def _is_map(target: object, /) -> TypeIs[_T.Map]:
-    """Is the Target a Mapping?"""
-    return isinstance(target, _cabc.Mapping)
 
 
 class MergeTypeError(SstPortError, TypeError):

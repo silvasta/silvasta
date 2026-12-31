@@ -20,7 +20,7 @@ from typing import Any, Self, SupportsIndex, overload
 
 from ....zero import VOID
 from ....zero import Types as _T  # noqa:N814
-from ...essentials._frozen import frozendict
+from ...core._frozen import frozendict
 from ...mount._field import UnitField
 from .._engine import MergeTypeError, merge_into_mapping
 from .._zero import TupleTypeError

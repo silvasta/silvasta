@@ -19,7 +19,7 @@ from enum import StrEnum, auto
 from typing import Any, Literal, Self
 
 from ....zero import _T
-from ...essentials._frozen import frozendict
+from ...core._frozen import frozendict
 from ...walker import SlotWalker
 from .._zero import TupleViewError
 

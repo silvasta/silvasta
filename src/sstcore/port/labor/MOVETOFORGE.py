@@ -33,7 +33,7 @@ from typing import Any, ClassVar
 from ..annotate import FilterParams as _FP  # noqa:N814
 from ..zero import VOID, May, MayBe
 from ..zero._announce import _DataClass
-from .essentials._hashed import HashedTuple
+from .core._hashed import HashedTuple
 from .vault import CacheGate
 
 type Cache = CacheGate[CacheKey, _DataClass]

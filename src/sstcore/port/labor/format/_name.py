@@ -33,7 +33,7 @@ from typing import Any, ClassVar, overload
 
 from ... import naming
 from ...zero import Types as _T  # noqa:N814
-from ...zero import linkzero
+from ...zero import zerolink
 from ..error import SstPortError
 from ._fmt import rich_colorize
 
@@ -73,7 +73,7 @@ class NameView:  # NOTE: only internally used, do Not place in __all__
         return f"{_name}[{self._short} | '{self.pattern}' -> {{{_keys}}}]"
 
 
-@linkzero(naming.NamingPattern)
+@zerolink(naming.NamingPattern)
 class NamePattern(NameView):
     def __init__(self, pattern: str, **_kwargs: Any) -> None:
         self.update(pattern)
@@ -111,7 +111,7 @@ class NamePattern(NameView):
         raise ValueError(f"No match for {self}: {name}")
 
 
-@linkzero(naming.FormatNormalize)
+@zerolink(naming.FormatNormalize)
 class FormatNormalizer(NamePattern):
     def __init__(
         self,
@@ -149,7 +149,7 @@ class FormatNormalizer(NamePattern):
         return super().render(keys)
 
 
-@linkzero(naming.ExtractNormalize)
+@zerolink(naming.ExtractNormalize)
 class ExtractNormalizer(NamePattern):
     def __init__(
         self,
@@ -180,7 +180,7 @@ class ExtractNormalizer(NamePattern):
         return super().extract(clean_string)
 
 
-@linkzero(naming.BidirectNaming)
+@zerolink(naming.BidirectNaming)
 class BidirectionalName(NamePattern):
     """Route the Calls trough the right channel"""
 
@@ -216,7 +216,7 @@ class MissingDispatchTypeError[T](SstPortError, TypeError):
         super().__init__(msg, *(target, *args))
 
 
-@linkzero(naming.NameParsing)
+@zerolink(naming.NameParsing)
 class NameParser(BidirectionalName, FormatNormalizer, ExtractNormalizer):
     """
     󰣏 Toggle Keyword and String Representation 󰣏

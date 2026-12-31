@@ -5,38 +5,35 @@ brick.call._cast
 """
 
 __all__: list[str] = [
+    "ArgCasting",
     "find_annotated_caster",
     "resolve_caster",
     "build_plan",
     "mapping",
     "param_spec",
     "typed_dict",
+    "CastTypes",
 ]
 
 import typing as _t
 from inspect import BoundArguments, Parameter
-from typing import Annotated, Any, NotRequired, Required
+from typing import Annotated, Any, NotRequired, Required, reveal_type
 
-from ...port.empty import May
-from ...port.zero import _T, LockedClsMeta
-from ...port.zero._types import ArgCasting
+from typing_extensions import TypedDict as _TypedDict
+
+from ...port.zero import _T, VOID, LockedClsMeta, May, MayBe
 from .. import reflect
 
 
-class Types(metaclass=LockedClsMeta):  # CHECK: confusing with port.zero.Types?
-    # MOVE: maybe port.represent? @Reflect|ArgCast cleanup
-    type CastPlan = dict[str, ArgCasting]
-    type CastRegistry = dict[Any, ArgCasting]
-    type Castable = _T.Call | type  # RENAME:???
-    type Data = _T.MutStrMap[Any]
+@_t.runtime_checkable
+class ArgCasting[T = Any](_t.Protocol):
+    """Cast, Coerce, Resolve and/or Validate Function Input"""
+
+    def __call__(self, target: Any, /, *, default: MayBe[T] = VOID) -> T:
+        """Validate Target in ArgCast-Pipeline"""
 
 
-_CT = Types
-
-
-def build_plan(
-    target: _CT.Castable, registry: _CT.CastRegistry, /
-) -> _CT.CastPlan:
+def build_plan(target: _CT.Castable, registry: _CT.Registry, /) -> _CT.Plan:
     """Match target annotations with explicit Annotated casters or fallback to Registry."""
     return {
         name: caster
@@ -46,7 +43,7 @@ def build_plan(
 
 
 def resolve_caster(
-    annotation: Any, registry: _CT.CastRegistry, /
+    annotation: Any, registry: _CT.Registry, /
 ) -> May[ArgCasting]:
     """
     Resolve a single type annotation to an ArgCasting instance.
@@ -83,13 +80,13 @@ def find_annotated_caster(annotation: Any, /) -> May[ArgCasting]:
             return meta
 
 
-def mapping(plan: _CT.CastPlan, data: _CT.Data, /) -> None:
-    """Apply CastPlan directly to mutable mapping in-place"""
+def mapping(plan: _CT.Plan, data: _T.MutStrMap, /) -> None:
+    """Apply Plan directly to mutable mapping in-place"""
     for key in plan.keys() & data.keys():
         data[key] = plan[key](data[key])
 
 
-def param_spec(plan: _CT.CastPlan, bound: BoundArguments, /) -> None:
+def param_spec(plan: _CT.Plan, bound: BoundArguments, /) -> None:
     """Cast regular Positional and Keyword Arguments in BoundArguments"""
 
     for name in plan.keys() & bound.arguments.keys():
@@ -105,7 +102,7 @@ def param_spec(plan: _CT.CastPlan, bound: BoundArguments, /) -> None:
         )
 
 
-def typed_dict(plan: _CT.CastPlan, bound: BoundArguments, /) -> None:
+def typed_dict(plan: _CT.Plan, bound: BoundArguments, /) -> None:
     """Cast VAR_KEYWORD (**kwargs / Unpack[TypedDict]) in BoundArguments"""
 
     for name, param in bound.signature.parameters.items():
@@ -119,3 +116,23 @@ def typed_dict(plan: _CT.CastPlan, bound: BoundArguments, /) -> None:
             if name in plan:
                 bound.arguments[name] = plan[name](kw_data)
         return
+
+
+class CastTypes(metaclass=LockedClsMeta):  # ok it melted a bit...
+    type Plan = dict[str, ArgCasting]
+    type Registry = dict[Any, ArgCasting]
+    type Castable = _T.Call | type
+
+    class Input[T](_TypedDict, total=False):
+        # CHECK: why not closed, but first: where is it used??
+        """Base Input for TypedKwarg Pipeline"""
+
+        # NEXT: VOID? maybe as default value for default, but probably never as input?
+        default: MayBe[T]
+
+
+_CT = CastTypes
+
+
+class Input[T](_TypedDict, total=False):
+    """Base Input for TypedKwarg Pipeline"""
