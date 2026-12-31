@@ -35,7 +35,7 @@ from ...brick import reflect
 from ...brick.color.box import Colors
 from ...port.color import Color
 from ...port.config import ProjectInformation
-from ...port.empty import MayNot
+from ...port.empty import May
 from ...port.link import portlink
 from ._search import get_project_root
 
@@ -54,7 +54,7 @@ class ProjectTheme(NamedTuple):
     post: Color = Color.SLATE
     default: Color = Color.AZURE
 
-    def get(self, key: str, default: MayNot[Color] = None, /) -> Color:
+    def get(self, key: str, default: May[Color] = None, /) -> Color:
         return {
             "a": self.alpha,
             "b": self.beta,
@@ -81,7 +81,7 @@ class DotVersion(str):
             raise ValueError(f"Invalid version string: {target!r}")
         return super().__new__(cls, object=cleaned)
 
-    def __init__(self, _target: str, /, *, theme: MayNot[ProjectTheme] = None):
+    def __init__(self, _target: str, /, *, theme: May[ProjectTheme] = None):
         if theme:
             type(self)._theme = theme
 

@@ -31,7 +31,7 @@ __all__: list[str] = [
 
 import typing as _typing
 
-from ..empty import MayNot as _MayNot
+from ..empty import May as _May
 from ._assemble import _PortLink
 
 
@@ -69,8 +69,8 @@ class PortLinking(_typing.Protocol):
     def boot(
         cls,
         *,
-        tap: _MayNot[_control.Tap],
-        registry: _MayNot[_data.LinkRegistry],
+        tap: _May[_control.Tap],
+        registry: _May[_data.LinkRegistry],
     ) -> _typing.Self:
         """Launch with defaults or overwrites"""
 

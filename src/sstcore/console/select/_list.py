@@ -26,7 +26,7 @@ from textual.widgets import Footer, Header, Label, ListItem, ListView
 from typing_extensions import TypedDict
 
 from ...brick import reflect
-from ...port.empty import MayNot
+from ...port.empty import May
 from ...port.primitives import ClsField
 from ...port.represent import Stringable
 
@@ -110,7 +110,7 @@ class SelectableItem(ListItem):
 
 class ItemView[I: ListItem = SelectableItem](NamedTuple):
     data: ListView
-    item: MayNot[ListItem]
+    item: May[ListItem]
 
     def __bool__(self):
         return self.narrows(self.item)
@@ -132,8 +132,8 @@ class ItemView[I: ListItem = SelectableItem](NamedTuple):
     def snap(cls, app: App, /) -> Self:
         """Snapshot current App state as ItemView"""
         data: ListView = app.query_one(ListView)
-        child: MayNot[ListItem] = data.highlighted_child
-        item: MayNot[I] = child if cls.narrows(child) else None
+        child: May[ListItem] = data.highlighted_child
+        item: May[I] = child if cls.narrows(child) else None
         return cls(data, item)
 
     @staticmethod

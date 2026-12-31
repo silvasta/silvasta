@@ -20,7 +20,7 @@ from pydantic import AliasChoices, BaseModel, Field, field_validator
 
 from ...brick.field import PolicyField
 from ...brick.vault import ListVault
-from ...port.empty import MayNot
+from ...port.empty import May
 from ...port.files import File, Files, SyncMode
 from ...port.filter import PathFiltering
 from ...port.link import portlink
@@ -55,12 +55,12 @@ class SstFiles[FileT: File = SstFile, K: Hashable = Path](
 
     def __init__(
         self,
-        root_dir: MayNot[Path] = None,
-        initial: MayNot[Iterable[FileT | Path]] = None,
+        root_dir: May[Path] = None,
+        initial: May[Iterable[FileT | Path]] = None,
         *,
-        policy: MayNot[VaultPolicy] = None,
+        policy: May[VaultPolicy] = None,
         mode: SyncMode = SyncMode.IGNORE,
-        filter: MayNot[PathFiltering] = None,
+        filter: May[PathFiltering] = None,
     ):
         self.root_dir: Path = Path.cwd() if root_dir is None else root_dir
         self.mode: SyncMode = SyncMode.resolve(mode)

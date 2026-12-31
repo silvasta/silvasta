@@ -48,7 +48,7 @@ from typing import (
     get_origin,
 )
 
-from ...port.empty import VOID, MayBe, MayNot
+from ...port.empty import VOID, MayBe, May
 
 _TYPE_PARAMS = (TypeVar, ParamSpec, TypeVarTuple)
 _VARIADICS = (ParamSpec, TypeVarTuple)
@@ -278,7 +278,7 @@ def _is_alias_object(target: Any) -> bool:
         return False
     if isinstance(target, GenericAlias):
         return True
-    parts: MayNot[_AliasParts] = _alias_parts(target)
+    parts: May[_AliasParts] = _alias_parts(target)
     if parts is None or not isinstance(parts.origin, type):
         return False
     return not isinstance(target, parts.origin)
@@ -298,7 +298,7 @@ class _AliasParts(NamedTuple):
         )
 
     @classmethod
-    def gettr(cls, target) -> MayNot[Self]:
+    def gettr(cls, target) -> May[Self]:
         if (origin := getattr(target, "__origin__", None)) is None:
             return None
         if not isinstance(args := getattr(target, "__args__", None), tuple):

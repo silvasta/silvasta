@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Unpack as _U  # noqa: N814
 
 from ...port import attach
-from ...port.empty import VOID, MayBe, MayNot
+from ...port.empty import VOID, MayBe, May
 from ...port.link import portlink
 from ._base import DeleteField, ReadField, WriteField
 
@@ -107,7 +107,7 @@ class SpecField[SpecT](WriteField[SpecT], ReadField[SpecT]):
         return self.install(unit, self.spec_cls(**params))
 
     def ensure(
-        self, unit: object, spec: MayNot[SpecT] = None, /, **params: object
+        self, unit: object, spec: May[SpecT] = None, /, **params: object
     ) -> SpecT:
         """Install the given Spec or build from params if None"""
         if spec is None:

@@ -14,7 +14,7 @@ __all__: list[str] = [
 from dataclasses import dataclass
 from typing import Any
 
-from sstcore.port.empty import VOID, MayNot
+from sstcore.port.empty import VOID, May
 from sstcore.port.primitives._loader import Loader as _PortLoader
 
 from ..reflect import _typearg
@@ -64,7 +64,7 @@ class LoaderTypes:
 
 def _declared_spec(
     specs: tuple[_typearg.GenericSpec, ...], origins: tuple[type, ...]
-) -> MayNot[_typearg.GenericSpec]:
+) -> May[_typearg.GenericSpec]:
     for spec in specs:
         if any(spec.is_to_declare(o) for o in origins):
             return spec

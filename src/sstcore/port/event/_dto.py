@@ -22,7 +22,7 @@ import typing as _typing
 from collections.abc import Callable
 from typing import Self, Unpack
 
-from ...port.empty import MayNot
+from ...port.empty import May
 from ...port.link import portlink
 from .._types import Types as _T  # noqa: N814
 from ..color import Color
@@ -106,7 +106,7 @@ class CliDTO[Content = _ET.Content](EventDTO, name="cli", kw_only=False):
     """Root of the Cli Pipeline"""
 
     content: Content
-    color: MayNot[Color] = None
+    color: May[Color] = None
     infos: _T.Map = _dc.field(default_factory=dict)
 
     def __cli__(self) -> Self:
@@ -135,7 +135,7 @@ class LineDTO(CliDTO[_ET.Vec], name="line"):
 
     color: Color = Color.GREEN
     header: HeaderSpec = _dc.field(default_factory=HeaderSpec)
-    stat: MayNot[Callable[[_ET.Vec], str]] = None
+    stat: May[Callable[[_ET.Vec], str]] = None
 
 
 class TableDTO(CliDTO[_ET.Grid], name="table"):

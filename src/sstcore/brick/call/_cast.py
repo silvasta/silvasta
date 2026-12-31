@@ -17,7 +17,7 @@ import typing as _t
 from inspect import BoundArguments, Parameter
 from typing import Annotated, Any, NotRequired, Required
 
-from ...port.empty import MayNot
+from ...port.empty import May
 from ...port.zero import _T, LockedClsMeta
 from ...port.zero._types import ArgCasting
 from .. import reflect
@@ -47,7 +47,7 @@ def build_plan(
 
 def resolve_caster(
     annotation: Any, registry: _CT.CastRegistry, /
-) -> MayNot[ArgCasting]:
+) -> May[ArgCasting]:
     """
     Resolve a single type annotation to an ArgCasting instance.
 
@@ -76,7 +76,7 @@ def resolve_caster(
     return registry.get(annotation)
 
 
-def find_annotated_caster(annotation: Any, /) -> MayNot[ArgCasting]:
+def find_annotated_caster(annotation: Any, /) -> May[ArgCasting]:
     """Iterate over Annotated metadata and provide first Caster"""
     for meta in _t.get_args(annotation)[1:]:
         if isinstance(meta, ArgCasting):

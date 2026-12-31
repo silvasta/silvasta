@@ -67,7 +67,7 @@ def name(target: _Any, /, attrs: _T.StrIter = (), default: str = " 󰂒 ") -> st
     return find(target, (*_norm(attrs), *NAME_DEFAULTS), default)
 
 
-def text(target: _Any, /, attrs: _T.StrIter = ()) -> _empty.MayNot[str]:
+def text(target: _Any, /, attrs: _T.StrIter = ()) -> _empty.May[str]:
     """Check if text in attribute list, provide match or None"""
     # TODO: figure out why None here was needed/desired/required
     return find(target, (*_norm(attrs), *TEXT_DEFAULTS), None)

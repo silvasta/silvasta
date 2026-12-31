@@ -16,7 +16,7 @@ from typing import Any, Self
 from typing import Unpack as _U  # noqa:N814
 
 from ...port import attach
-from ...port.empty import VOID, MayNot
+from ...port.empty import VOID, May
 from ...port.link import portlink
 from ...port.structures import TypedKwargs
 from .. import reflect
@@ -38,11 +38,11 @@ class FieldDecorator[**In, Out](BaseField):
     """
 
     def __init__(
-        self, func: MayNot[_FI.MayBind[In, Out]] = None, /, **tkw: _U[_FI.Base]
+        self, func: May[_FI.MayBind[In, Out]] = None, /, **tkw: _U[_FI.Base]
     ):
         super().__init__(**tkw)
         if func is None:
-            self.target_func: MayNot[_FI.MayBind[In, Out]] = None
+            self.target_func: May[_FI.MayBind[In, Out]] = None
         else:
             self.bind_target_func(func)
 
@@ -72,7 +72,7 @@ class DecoratedField[RawT, OutT = RawT](
 ):
     """Apply Modification or Validation on Target Method"""
 
-    target_func: MayNot[_FI.SelfBound[[], RawT]]
+    target_func: May[_FI.SelfBound[[], RawT]]
 
     def _invoke(self, unit: object) -> RawT:
         if self.target_func is None:
@@ -95,7 +95,7 @@ class CallableField[**In, Out](
     DeleteField,
 ):
     def __init__(
-        self, func: MayNot[_FI.MayBind[In, Out]] = None, /, **tkw: _U[_FI.Call]
+        self, func: May[_FI.MayBind[In, Out]] = None, /, **tkw: _U[_FI.Call]
     ) -> None:
         self.bind_to_self: bool = tkw.pop("bind_to_self", True)
         super().__init__(func, **TypedKwargs(_FI.Base).cast(tkw))

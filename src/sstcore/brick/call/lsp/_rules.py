@@ -20,7 +20,7 @@ from collections.abc import Callable, Iterator, Mapping
 from inspect import _ParameterKind
 from typing import Any
 
-from ....port.empty import MayNot
+from ....port.empty import May
 from ....port.inspecting import LspViolation, SigSpecting
 from ....port.primitives import PresetMeta
 from ... import reflect
@@ -118,7 +118,7 @@ def _dropped_kw_name(base: SigSpecting, new: SigSpecting) -> bool:
     for name in base.keyword_map:
         if name in new.keyword_map:
             continue
-        idx: MayNot[int] = base.both_indices.get(name)
+        idx: May[int] = base.both_indices.get(name)
         if idx is not None and idx < len(new.pos) and new.pos[idx].name == name:
             continue
         return True
@@ -157,7 +157,7 @@ def _pos_kw_collision(base: SigSpecting, new: SigSpecting) -> bool:
             continue
         if not (base.kwargs or name in base.keyword_map):
             continue
-        base_idx: MayNot[int] = base.both_indices.get(name)
+        base_idx: May[int] = base.both_indices.get(name)
         if base_idx is None or base_idx > idx:
             return True
     return False

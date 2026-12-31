@@ -27,7 +27,7 @@ from enum import auto
 from typing import Any, Protocol, Unpack
 
 from ...port.attach import NamedDescriptor
-from ...port.empty import VOID, MayBe, MayNot
+from ...port.empty import VOID, MayBe, May
 from ..reflect import clsname
 from . import _temp_raising as raising
 from ._temp_raising import Raiser
@@ -88,7 +88,7 @@ class FieldErrorSpec[UnitT](raising.ErrorSpec):
 class FieldRaiseCall(Protocol):
     def __call__(
         self,
-        field: MayNot[NamedDescriptor] = None,
+        field: May[NamedDescriptor] = None,
         unit: MayBe = VOID,
         /,
         *args,

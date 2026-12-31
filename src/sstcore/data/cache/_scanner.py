@@ -13,7 +13,7 @@ import diskcache
 
 from ...brick import reflect
 from ...forge.view import Cli, Rich, view
-from ...port.empty import MayNot
+from ...port.empty import May
 from ...port.link import portlink
 from ...port.primitives import FormatSpec, addfmt
 from ...port.printer import Print
@@ -36,7 +36,7 @@ class DiskScanCache:
     MAX_HISTORY: ClassVar[int] = 10
 
     def __init__(
-        self, cache_dir: Path, scan_root: Path, printer: MayNot[Print] = None
+        self, cache_dir: Path, scan_root: Path, printer: May[Print] = None
     ):
         """Assume given Paths are verified and ready"""
         self.scan_root: Path = scan_root
@@ -83,7 +83,7 @@ class DiskScanCache:
     def clear(self) -> int:
         return self._cache.evict(tag=self.tag)
 
-    def load(self, name: MayNot[str] = LAST) -> list[Path]:
+    def load(self, name: May[str] = LAST) -> list[Path]:
         try:
             if isinstance(name, str) and name in self:
                 return list(self[name].paths)
@@ -110,7 +110,7 @@ class DiskScanCache:
         if _record.is_history:
             self.trim()
 
-    def find(self, name: MayNot[str] = LAST, /) -> MayNot[ScanRecord]:
+    def find(self, name: May[str] = LAST, /) -> May[ScanRecord]:
         """Reject None, apply LAST for empty string, and rehydrate record."""
         if raw := self._read_raw(_name := name or self.LAST):
             return ScanRecord.from_raw(raw, self.scan_root, _name)
@@ -172,12 +172,12 @@ class DiskScanCache:
     def _write_raw(self, name: str, raw: _RawValue, /) -> None:
         self._cache.set(self._raw_key(name), value=raw, tag=self.tag)
 
-    def _read_raw(self, name: str, /) -> MayNot[_RawValue]:
+    def _read_raw(self, name: str, /) -> May[_RawValue]:
         return self._cache.get(self._raw_key(name))
 
     def _rehydrate(
         self, name: str, /, *, filter_exists: bool
-    ) -> MayNot[ScanRecord]:
+    ) -> May[ScanRecord]:
         return (
             None
             if (raw := self._read_raw(name)) is None
@@ -229,7 +229,7 @@ class DiskScanCache:
         return {record.name: record for record in self if record.is_history}
 
     @property
-    def last(self) -> MayNot[ScanRecord]:
+    def last(self) -> May[ScanRecord]:
         return self.find(self.LAST)
 
     @property

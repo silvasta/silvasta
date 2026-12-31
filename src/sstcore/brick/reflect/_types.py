@@ -42,7 +42,7 @@ def is_metaclass(target: object, /) -> _typing.TypeIs[type[type]]:
 
 
 def is_tuple(  # LATER: namedtuple (already exists, find)
-    target: object, length: _e.MayNot[int] = None, /
+    target: object, length: _e.May[int] = None, /
 ) -> _typing.TypeGuard[tuple]:
     """Is the Target (derived from) Tuple? Ensure Runtime Length!"""
     return isinstance(target, tuple) and (
@@ -182,7 +182,7 @@ def overlap(target1: object, target2: object, /) -> bool:
     )
 
 
-def _simple_check(sub, sup) -> _e.MayNot:
+def _simple_check(sub, sup) -> _e.May:
     return (
         True
         if sub == sup or is_untyped(sup)
@@ -192,7 +192,7 @@ def _simple_check(sub, sup) -> _e.MayNot:
     )
 
 
-def _member_check(sub_type: object, sup_type: object, /) -> _e.MayNot[bool]:
+def _member_check(sub_type: object, sup_type: object, /) -> _e.May[bool]:
     subs: _T.Tuple = split(sub_type)
     sups: _T.Tuple = split(sup_type)
     return (
@@ -202,7 +202,7 @@ def _member_check(sub_type: object, sup_type: object, /) -> _e.MayNot[bool]:
     )
 
 
-def _origin_check(sub: object, sup: object) -> _e.MayNot[bool]:
+def _origin_check(sub: object, sup: object) -> _e.May[bool]:
     sub_origin: object = _typing.get_origin(sub) or sub
     sup_origin: object = _typing.get_origin(sup) or sup
 
@@ -230,7 +230,7 @@ def _origin_check(sub: object, sup: object) -> _e.MayNot[bool]:
     )
 
 
-def _match_subclass(sub_origin: type, sup_origin: type) -> _e.MayNot[bool]:
+def _match_subclass(sub_origin: type, sup_origin: type) -> _e.May[bool]:
     """Never True: verify subclass relation before inspecting generic args"""
     try:
         return None if issubclass(sub_origin, sup_origin) else False
@@ -238,7 +238,7 @@ def _match_subclass(sub_origin: type, sup_origin: type) -> _e.MayNot[bool]:
         return False
 
 
-def _match_tuple(sup_args: object, sub_args: object) -> _e.MayNot[bool]:
+def _match_tuple(sup_args: object, sub_args: object) -> _e.May[bool]:
     """Check if T_sub and T_sup for tuple[T_*, ...] match"""
     if is_tuple(sub_args) and is_tuple(sup_args, 2) and sup_args[1] is Ellipsis:
         if len(sub_args) == 2 and sub_args[1] is Ellipsis:

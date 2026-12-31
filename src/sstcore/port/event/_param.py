@@ -32,7 +32,7 @@ from typing_extensions import TypedDict
 from .._types import Types as _T  # noqa: N814
 from .._types import _CliSerial, _RichView
 from ..color import Color, ColorArg
-from ..empty import MayNot
+from ..empty import May
 from ..module import ModulePath
 from ..primitives import LockedClsMeta
 from ..solid import EnumOption
@@ -59,11 +59,11 @@ class Boxes(EnumOption):
 class FrameSpec(ParamSpec):
     """Configure Main Body"""
 
-    topic: MayNot[str] = ""
+    topic: May[str] = ""
     topic_color: Color = Color.WHITE
     box: Boxes = Boxes.CORNER
 
-    def adapt_topic(self, other: MayNot[Self]) -> Self:
+    def adapt_topic(self, other: May[Self]) -> Self:
         """If no topic set on self create new unite with topic from other"""
         return (
             _dc.replace(self, topic=other.topic, topic_color=other.topic_color)
@@ -93,7 +93,7 @@ class HeaderSpec(ParamSpec):
     - Mirror main frame topic for frame.topic = "", empty for None
     """
 
-    title: MayNot[str] = None
+    title: May[str] = None
     frame: FrameSpec = _dc.field(default_factory=FrameSpec)
 
     @classmethod
@@ -104,7 +104,7 @@ class HeaderSpec(ParamSpec):
         *,
         prefix: str = "",
         destroy: bool = True,
-        main_frame: MayNot[FrameSpec] = None,
+        main_frame: May[FrameSpec] = None,
         **defaults,
     ) -> Self:
         """Process depending on Main Frame Body"""
@@ -129,7 +129,7 @@ class HeaderSpec(ParamSpec):
         cls,
         work_map: _T.MutStrMap,
         prefix: str,
-        main_frame: MayNot[FrameSpec],
+        main_frame: May[FrameSpec],
         **defaults: Any,
     ) -> Self:
         if shield := (
@@ -157,19 +157,19 @@ class EventParams(metaclass=LockedClsMeta):
         color: ColorArg
 
     class _Topic(TypedDict, total=False):
-        topic: MayNot[str]
+        topic: May[str]
         topic_color: ColorArg
 
     class _Frame(_Topic, total=False):
         box: Boxes
 
     class _Title(TypedDict, total=False):
-        title: MayNot[str]
+        title: May[str]
 
     class _HeaderFrame(TypedDict, total=False):
-        header_topic: MayNot[str]
+        header_topic: May[str]
         header_topic_color: ColorArg
-        header_box: MayNot[Boxes]  # None = Same as Main Content
+        header_box: May[Boxes]  # None = Same as Main Content
 
     class _Header(_Title, _HeaderFrame, total=False): ...
 
@@ -216,7 +216,7 @@ class EventParams(metaclass=LockedClsMeta):
         corner: str
 
     class Record(Panel, total=False):
-        headers: MayNot[_T.StrSeq]
+        headers: May[_T.StrSeq]
 
     class Map(Panel, total=False):
         key_col: str

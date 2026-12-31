@@ -23,7 +23,7 @@ from typing import Any, ClassVar, Never, Self, overload
 from typing import Unpack as _U  # noqa:N814
 
 from ...port import attach
-from ...port.empty import VOID, MayBe, MayNot
+from ...port.empty import VOID, MayBe, May
 from ...port.link import portlink
 from ...port.primitives import Kwargs
 from .. import reflect
@@ -69,7 +69,7 @@ class BaseField(NamedField):
     _store_spec: ClassVar[_FI.FieldStoreAny] = _store.DICT_STORE
 
     def __init_subclass__(
-        cls, *, store: MayNot[_FI.StoreSpec] = None, **kwargs
+        cls, *, store: May[_FI.StoreSpec] = None, **kwargs
     ) -> None:
         super().__init_subclass__(**kwargs)
         if store is not None:
@@ -78,7 +78,7 @@ class BaseField(NamedField):
     def __init__(self, **tkw: _U[_FI.Base]):
         self.default: Any = tkw.get("default", VOID)
         self.frozen: bool = tkw.get("frozen", False)
-        raw_store: MayNot[_FI.StoreSpec] = tkw.get("store")
+        raw_store: May[_FI.StoreSpec] = tkw.get("store")
         spec: _FI.FieldStoreAny = (
             _store.resolve(raw_store)
             if raw_store is not None
@@ -133,11 +133,11 @@ class ReadField[FieldT](BaseField):
     """Dispatch Unit/Owner and resolve stored value with default or Raise"""
 
     @overload
-    def __get__(self, unit: None, owner: MayNot[type]) -> Self: ...
+    def __get__(self, unit: None, owner: May[type]) -> Self: ...
     @overload
-    def __get__(self, unit: object, owner: MayNot[type]) -> FieldT: ...
+    def __get__(self, unit: object, owner: May[type]) -> FieldT: ...
     def __get__(
-        self, unit: MayNot[object], owner: MayNot[type] = None
+        self, unit: May[object], owner: May[type] = None
     ) -> FieldT | Self:
         _ = owner
         return self if unit is None else self.read(unit)

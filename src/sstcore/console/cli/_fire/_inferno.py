@@ -19,7 +19,7 @@ import fire
 from ....brick import reflect
 from ....brick.field import GateField, SpecField
 from ....port._types import Types as _T  # noqa:N814
-from ....port.empty import MayNot
+from ....port.empty import May
 from ....port.inspecting import Binding
 from ....port.inspecting import InspectParams as _IP  # noqa:N814
 from ....port.link import portlink
@@ -79,7 +79,7 @@ class Inferno(type):
         name: str,
         bases: _T.Bases,
         namespace: _T.NameSpace,
-        spec: MayNot[FireSpec] = None,
+        spec: May[FireSpec] = None,
         **ckw: Unpack[_FT.MetaInput],
     ) -> Inferno:
         """Todo"""
@@ -145,7 +145,7 @@ class Inferno(type):
                         yield key, dto
 
     @classmethod
-    def _find_spec(cls, bases: _T.Bases) -> MayNot[FireSpec]:
+    def _find_spec(cls, bases: _T.Bases) -> May[FireSpec]:
         """Provide first found Spec from Bases that derive from Inferno"""
         return next(
             (base.spec for base in bases if isinstance(base, cls)), None

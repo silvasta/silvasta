@@ -18,8 +18,8 @@ from typing import Any, Self
 from typing import Unpack as _U  # noqa:N814
 
 from .._types import Types as _T  # noqa:N814
-from .._zero import portlink1 as _portlink1
-from ..empty import MayNot
+from .._zero import linkzero as _linkzero
+from ..empty import May
 from ..primitives import Args, CliChannel, Params, ScopeChannel
 from . import _define as _def
 from . import _func as _f
@@ -79,7 +79,7 @@ META_CHANNEL = CliChannel(
 
 
 @dataclass(frozen=True, slots=True)
-@_portlink1(_def.LinkConfiguring)
+@_linkzero(_def.LinkConfiguring)
 class LinkConfig:
     merge: _def.DocMerging
     flag_channel: LinkChannel = FLAG_CHANNEL
@@ -88,11 +88,11 @@ class LinkConfig:
     dunders: frozenset[str] = frozenset(_LP.DUNDERS)
 
     # __post_init__ with env_var flags
-    apply_merge: MayNot[bool] = None  # TODO: bool -> field-> set
-    trace_init: MayNot[bool] = None  # TODO: bool -> field-> set
-    use_rich: MayNot[bool] = None  # TODO: bool -> field-> set
-    use_loguru: MayNot[bool] = None  # TODO: bool -> field-> set
-    use_printer: MayNot[bool] = None  # TODO: bool -> field-> set
+    apply_merge: May[bool] = None  # TODO: bool -> field-> set
+    trace_init: May[bool] = None  # TODO: bool -> field-> set
+    use_rich: May[bool] = None  # TODO: bool -> field-> set
+    use_loguru: May[bool] = None  # TODO: bool -> field-> set
+    use_printer: May[bool] = None  # TODO: bool -> field-> set
     report: int = 0
 
     def __post_init__(self) -> None:
@@ -137,7 +137,7 @@ class LinkConfig:
         yield from ("", *_typing.get_protocol_members(protocol))
 
 
-@_portlink1(_def.LinkSupport)
+@_linkzero(_def.LinkSupport)
 class Tap:
     """Minimal debug probe for port, brick, and forge bring-up."""
 
@@ -215,7 +215,7 @@ class Tap:
         self, /, *, methods: Sequence[str] = ()
     ) -> Callable[[type[C]], type[C]]: ...
     def trace[C](
-        self, cls: MayNot[type[C]] = None, /, *, methods: _T.StrSeq = ()
+        self, cls: May[type[C]] = None, /, *, methods: _T.StrSeq = ()
     ) -> type[C] | Callable[[type[C]], type[C]]:
         """Inject self._debug() and wrap target methods"""
 

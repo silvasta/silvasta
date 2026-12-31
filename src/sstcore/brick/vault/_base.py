@@ -13,7 +13,7 @@ __all__: list[str] = [
 from collections.abc import Hashable, Iterable, Iterator, Mapping
 from typing import Any
 
-from ...port.empty import MayNot
+from ...port.empty import May
 from ...port.link import portlink
 from ...port.register import Register, RegisterCore, VaultPolicy
 from ...port.register import RegistryTypes as _RT  # noqa:N814
@@ -99,10 +99,10 @@ class BaseVault[Item, V: _RT.Vault, K: Hashable](VaultCore[Item, V, K]):
 
     def __init__(
         self,
-        initial: MayNot[V | Iterable[Any] | Mapping[Any, Any]] = None,
+        initial: May[V | Iterable[Any] | Mapping[Any, Any]] = None,
         /,
         *,
-        policy: MayNot[VaultPolicy] = None,
+        policy: May[VaultPolicy] = None,
     ) -> None:
         if policy is not None:
             self.policy: VaultPolicy = policy

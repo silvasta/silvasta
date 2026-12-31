@@ -22,7 +22,7 @@ from typing import Any, NamedTuple, Self
 from typing import Unpack as _U  # noqa: N814
 
 from ....port._types import _T
-from ....port.empty import VOID, MayNot
+from ....port.empty import VOID, May
 from ....port.inspecting import Binding, LspViolation, SigSpecting, SigVariable
 from ....port.inspecting import InspectParams as _IP  # noqa: N814
 from ....port.link import portlink
@@ -109,7 +109,7 @@ class SigSpec:
     #  LINE: -- LSP Façade -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
     def allows(
-        self, other: SigSpec, tolerance: MayNot[LspViolation] = None
+        self, other: SigSpec, tolerance: May[LspViolation] = None
     ) -> bool:
         limit: LspViolation = self.tolerance if tolerance is None else tolerance
         return _rules.allows(base=self, new=other, tolerance=limit)
@@ -250,7 +250,7 @@ class SigSpec:
         )
 
     @classmethod
-    def _coerce(cls, other: object) -> MayNot[Self]:
+    def _coerce(cls, other: object) -> May[Self]:
         match other:
             case cls():
                 return other

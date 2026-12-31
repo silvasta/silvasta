@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Self
 
-from ...port.empty import MayNot
+from ...port.empty import May
 from ...port.primitives import EvalField, FormatSpec
 from ...port.scanner import ScanData
 from ...util.path.guard import PathGuard
@@ -49,7 +49,7 @@ class ScanRecord(ScanData):
         updated_at: datetime,
         /,
         *,
-        local_root: MayNot[Path] = None,
+        local_root: May[Path] = None,
         filter_missing: bool = False,
         must_exists: bool = False,
     ) -> Self:
@@ -111,23 +111,23 @@ class ScanRecord(ScanData):
     @classmethod
     def from_raw(
         cls,
-        raw: MayNot[_RawValue],
+        raw: May[_RawValue],
         local_root: Path,
         name: str,
         /,
         *,
         filter_exists: bool = True,
-    ) -> MayNot[Self]: ...
+    ) -> May[Self]: ...
     @classmethod
     def from_raw(
         cls,
-        raw: MayNot[_RawValue],
+        raw: May[_RawValue],
         local_root: Path,
         name: str,
         /,
         *,
         filter_exists: bool = True,
-    ) -> MayNot[Self]:
+    ) -> May[Self]:
         """Rehydrate from standard tuple (rel_paths, updated_at)"""
         if raw is None:
             return None

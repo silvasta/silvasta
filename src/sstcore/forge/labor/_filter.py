@@ -26,7 +26,7 @@ from ...port.labor.structures import (
     computed_dataclass_field,
 )
 from ...port.link import portlink
-from ...port.zero.empty import VOID, May
+from ...port.zero._empty import VOID, May
 
 
 @portlink(_FP.MetaCall)

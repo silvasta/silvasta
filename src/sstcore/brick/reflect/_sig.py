@@ -29,7 +29,7 @@ from typing import Any as _Any
 from ...port._types import Types as _T  # noqa:N814
 from ...port.color import Color as Color
 from ...port.empty import VOID as _VOID
-from ...port.empty import MayNot as _MayNot
+from ...port.empty import May as _May
 from ...port.inspecting import Binding as _Binding
 from ...port.inspecting import InspectParams as _IP  # noqa:N814
 from ...port.solid import EnumError as _EnumError
@@ -53,7 +53,7 @@ def is_generator(call: _Any, /, *, unwrap_target: bool = False) -> bool:
 
 def find(
     func: _Callable, /, *, follow_wrapped: bool = True
-) -> _MayNot[_i.Signature]:
+) -> _May[_i.Signature]:
     try:
         return _i.signature(func, follow_wrapped=follow_wrapped)
     except TypeError, ValueError:
@@ -61,7 +61,7 @@ def find(
 
 
 def params(
-    hints: _MayNot[_T.StrDict], sig: _i.Signature, /, *, default: _Any = _Any
+    hints: _May[_T.StrDict], sig: _i.Signature, /, *, default: _Any = _Any
 ) -> list[_Any]:
     return [
         hints[name]
@@ -74,7 +74,7 @@ def params(
 
 
 def returns(
-    hints: _MayNot[_T.StrDict], sig: _i.Signature, /, *, default: _Any = _VOID
+    hints: _May[_T.StrDict], sig: _i.Signature, /, *, default: _Any = _VOID
 ) -> _Any:
     return (
         hints["return"]
@@ -127,7 +127,7 @@ def bind(
     owner: object,
     /,
     *,
-    kind: _MayNot[_Binding] = None,
+    kind: _May[_Binding] = None,
 ) -> _Callable:
     """Bind a callable or descriptor to an owner (instance or class)."""
     resolved: _Binding = kind or binding(target, strict=True)
@@ -157,10 +157,10 @@ def binding(
     *,
     in_class: bool = False,
     strict: _t.Literal[False] = False,
-) -> _MayNot[_Binding]: ...
+) -> _May[_Binding]: ...
 def binding(
     target: object, /, *, in_class: bool = False, strict: bool = False
-) -> _MayNot[_Binding]:
+) -> _May[_Binding]:
     """Classify a callable or descriptor into its Binding kind."""
     match target:
         case staticmethod():
@@ -225,7 +225,7 @@ def project[F: _Callable[..., _Any]](
     /,
     *,
     include_extras: bool = True,
-    defaults: _MayNot[_T.StrMap] = None,
+    defaults: _May[_T.StrMap] = None,
 ) -> F: ...
 @_t.overload
 def project[B: _IP.Bindable](
@@ -233,14 +233,14 @@ def project[B: _IP.Bindable](
     /,
     *,
     include_extras: bool = True,
-    defaults: _MayNot[_T.StrMap] = None,
+    defaults: _May[_T.StrMap] = None,
 ) -> B: ...
 def project(
     target: _IP.Bindable,
     /,
     *,
     include_extras: bool = True,
-    defaults: _MayNot[_T.StrMap] = None,
+    defaults: _May[_T.StrMap] = None,
 ) -> _IP.Bindable:
     """Expand **tkw: Unpack[TypedDict] into __signature__ and __annotations__"""
     match target:

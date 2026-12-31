@@ -33,7 +33,7 @@ from .solid import ExplainedIntFlag as _ExplainedIntFlag
 from .zero import LockedClsMeta
 from .zero import _predicate as _z
 from .zero._announce import _DataClass
-from .zero.empty import MayNot as _MayNot
+from .zero._empty import May as _May
 
 
 class LspViolation(_ExplainedIntFlag):
@@ -207,8 +207,8 @@ class SigVariable(_typing.Protocol):
     def evolve(
         self,
         *,
-        name: _MayNot[str] = None,
-        kind: _MayNot[_inspect._ParameterKind] = None,
+        name: _May[str] = None,
+        kind: _May[_inspect._ParameterKind] = None,
         default: _Any = EMPTY,
         annotation: _Any = EMPTY,
     ) -> _Self:
@@ -268,7 +268,7 @@ class SigSpecting(_DataClass, _typing.Protocol):
     #  LINE: -- LSP Façade -- -- - -- -- - -- -- - -- -- - -- -- - -- --
 
     def allows(
-        self, other: _Self, tolerance: _MayNot[LspViolation] = None
+        self, other: _Self, tolerance: _May[LspViolation] = None
     ) -> bool:
         """Check whether other may substitute self under tolerance"""
 

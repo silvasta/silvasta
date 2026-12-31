@@ -12,7 +12,7 @@ __all__: list[str] = [
 import dataclasses as _dc
 import typing as _t
 
-from ..empty import MayNot
+from ..empty import May
 from ._control import LinkConfig, Tap
 from ._data import PortLinkStore
 from ._define import LinkInputs as _LI  # noqa:N814
@@ -91,7 +91,7 @@ class _PortLink:
 
     @classmethod
     def boot(
-        cls, *, tap: MayNot[Tap] = None, registry: MayNot[LinkRegistry] = None
+        cls, *, tap: May[Tap] = None, registry: May[LinkRegistry] = None
     ) -> _t.Self:
         return cls(
             tap=Tap(LinkConfig(merge=schema1)) if tap is None else tap,

@@ -19,7 +19,7 @@ from typing import Any, Concatenate, Literal, Self, overload
 from typing import Unpack as _U  # noqa:N814
 
 from ...port import attach
-from ...port.empty import MayNot
+from ...port.empty import May
 from ...port.inspecting import LspViolation
 from ...port.link import portlink
 from ...port.structures import TypedKwargs
@@ -66,21 +66,21 @@ class StrategyField[**In, Out](CallableField[In, Out]):
     ) -> None: ...
     def __init__(
         self,
-        func: MayNot[_FI.MayBind[In, Out]] = None,
+        func: May[_FI.MayBind[In, Out]] = None,
         /,
         **tkw: _U[_FI.Strategy],
     ):
         """Overload for Method bound with Self/Cls or pure Function"""
         self.abstract: bool = tkw.pop("abstract", False)
         self.tolerance: LspViolation = tkw.pop("tolerance", LspViolation.ZERO)
-        self.signature: MayNot[SigSpec] = None
+        self.signature: May[SigSpec] = None
         super().__init__(
             func, **TypedKwargs(_FI.Call).cast(tkw)
         )  # AI_FOCUS: here is the call
 
     def clone(
         self,
-        func: MayNot[_FI.MayBind[In, Out]] = None,
+        func: May[_FI.MayBind[In, Out]] = None,
         **tkw: _U[_FI.Strategy],
     ) -> Self:
         store: _FI.FieldStoreAny = (
@@ -110,7 +110,7 @@ class StrategyField[**In, Out](CallableField[In, Out]):
         self, func: Callable[Concatenate[Any, In], Out] | Callable[In, Out]
     ) -> None:
         super().bind_target_func(func)
-        self.signature: MayNot[SigSpec] = (
+        self.signature: May[SigSpec] = (
             None if self.abstract else self._create_sig(func)
         )
 
@@ -119,8 +119,8 @@ class StrategyField[**In, Out](CallableField[In, Out]):
         func: Callable,
         /,
         *,
-        bind_to_self: MayNot[bool] = None,
-        tolerance: MayNot[LspViolation] = None,
+        bind_to_self: May[bool] = None,
+        tolerance: May[LspViolation] = None,
     ) -> SigSpec:
         return SigSpec.detect(
             func,
@@ -129,7 +129,7 @@ class StrategyField[**In, Out](CallableField[In, Out]):
         )
 
     def _evaluate_bind(
-        self, to_self: MayNot[bool], unit: MayNot[object] = None
+        self, to_self: May[bool], unit: May[object] = None
     ) -> bool:
         return (
             (self.bind_to_self if unit is None else False)
@@ -143,7 +143,7 @@ class StrategyField[**In, Out](CallableField[In, Out]):
         unit: object | None,
         value: Callable[..., Any],
         *,
-        bind_to_self: MayNot[bool] = None,
+        bind_to_self: May[bool] = None,
     ) -> None:
         _bind = self._evaluate_bind(bind_to_self, unit)
         candidate: SigSpec = self._create_sig(value, bind_to_self=_bind)
@@ -163,7 +163,7 @@ class StrategyField[**In, Out](CallableField[In, Out]):
         func: Callable[..., Any],
         unit: object | None = None,
         *,
-        bind_to_self: MayNot[bool] = None,
+        bind_to_self: May[bool] = None,
     ) -> Self:
         """Swap class-level baseline (``unit is None``) or instance strategy."""
         if unit is None:
@@ -184,7 +184,7 @@ class MorphingField[**In, Out](StrategyField[In, Out]):
         unit: object | None,
         value: Callable[..., Any],
         *,
-        bind_to_self: MayNot[bool] = None,
+        bind_to_self: May[bool] = None,
     ) -> None:
         _ = unit, value, bind_to_self
 

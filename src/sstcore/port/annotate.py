@@ -19,7 +19,7 @@ from typing_extensions import TypedDict
 
 from .zero import LockedClsMeta
 from .zero._announce import _DataClass
-from .zero.empty import MayNot
+from .zero._empty import May
 
 
 class FilterParams(metaclass=LockedClsMeta):
@@ -78,7 +78,7 @@ class FilterParams(metaclass=LockedClsMeta):
     class Call(_Preset, total=False, closed=True): ...
 
     class Proto(_Preset, total=False, closed=True):
-        include_dunders: MayNot[Iterable[str]]
+        include_dunders: May[Iterable[str]]
 
     class Create(_Create, total=False, closed=True):
         """The TypedKwargs for the Filter(**ckw)"""

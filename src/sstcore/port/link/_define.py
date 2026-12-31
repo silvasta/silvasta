@@ -40,7 +40,7 @@ from typing import Any, Protocol
 
 from typing_extensions import TypedDict
 
-from ..empty import MayNot
+from ..empty import May
 from ..primitives import Args, CliChannel, LockedClsMeta, PresetMeta, RaiserMeta
 from ._data import LinkRegistry, PortLinkCollect, SortedDocs
 from ._data import LinkTypes as _LT  # noqa:N814
@@ -170,9 +170,9 @@ class LinkConfiguring(Protocol):
     @property
     def flag_channel(self) -> CliChannel: ...
     @property
-    def use_loguru(self) -> MayNot[bool]: ...
+    def use_loguru(self) -> May[bool]: ...
     @property
-    def use_rich(self) -> MayNot[bool]: ...
+    def use_rich(self) -> May[bool]: ...
 
 
 class LinkInputs(metaclass=LockedClsMeta):

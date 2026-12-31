@@ -21,7 +21,7 @@ from ....brick import reflect
 from ....brick.field import DecoratedField, ReadField, ValidField
 from ....port import attach
 from ....port.attach import FieldInputs as _FI  # noqa:N814
-from ....port.empty import MayNot
+from ....port.empty import May
 from ....port.link import portlink
 from ....util.path._modulecast import ModuleArg, ModuleSpec
 from .._pathcast import PathArg, PathSpec
@@ -35,7 +35,7 @@ class PathGuardField(DecoratedField[PathArg, Path]):
 
     def __init__(
         self,
-        func: MayNot[_FI.MayBind[..., Path]] = None,
+        func: May[_FI.MayBind[..., Path]] = None,
         /,
         **spec: _U[_PT.Input],
     ):
@@ -58,7 +58,7 @@ class FileField(PathGuardField):
 
     def __init__(
         self,
-        func: MayNot[_FI.MayBind[..., Path]] = None,
+        func: May[_FI.MayBind[..., Path]] = None,
         /,
         *,
         raise_error: bool = True,
@@ -101,7 +101,7 @@ class PathSpecField(ReadField[Path], ValidField[PathArg]):
     def __init__(
         self,
         *,
-        default: PathArg | Any = ...,  # TODO: just MayNot[PathArg]
+        default: PathArg | Any = ...,  # TODO: just May[PathArg]
         frozen: bool = False,
         **spec_kwargs: Unpack[_PT.Input],
     ) -> None:
