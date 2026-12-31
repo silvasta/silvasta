@@ -27,11 +27,10 @@ from types import ModuleType
 from typing import Any, Literal, TypeIs
 from typing import Unpack as _U  # noqa: N814
 
-from .._types import Types as _T  # noqa: N814
-from .._types import _Stringable
-from .._zero import is_definition
-from ..empty import MayNot
-from ..primitives import FrameWalker, fmt
+from ...zero import _T, May, is_
+from ...zero._announce import _Stringable
+from ..format import fmt
+from ..walker import FrameWalker
 from ._define import _MI, ModuleRaiser
 
 type _Task = Literal["find_spec", "resolve_name"]
@@ -51,7 +50,7 @@ def load_module(module: str, /, **tkw: _U[_Pkg]) -> ModuleType:
     return importlib.import_module(module, tkw.get("package"))
 
 
-def module_exists(module: str, /, package: MayNot[str] = None) -> bool:
+def module_exists(module: str, /, package: May[str] = None) -> bool:
     """Check if the module spec exists without executing the leaf module"""
     return _safe_importlib("find_spec", module, package) is not None
 
@@ -117,7 +116,7 @@ def _safe_importlib(task: _Task, mod_name: str, package: str | None, /) -> Any:
 
 
 def mod_qual_of_cls(target: object) -> tuple[str, str]:  # NEXT: f"{:m}"
-    _target = target if is_definition(target) else type(target)
+    _target = target if is_.definition(target) else type(target)
     return fmt.modulename(_target), fmt.qualname(_target)
 
 

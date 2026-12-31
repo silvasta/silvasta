@@ -16,8 +16,8 @@ from typing import ClassVar
 from typing import Self as _Self
 from typing import Unpack as _U  # noqa:N814
 
-from .._types import _T
-from ..primitives.format import (
+from ...zero import _T
+from ..format import (
     FormatBase,
     FormatGate,
     FormatSpec,

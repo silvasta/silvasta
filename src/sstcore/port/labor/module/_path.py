@@ -17,9 +17,9 @@ from typing import Any as _Any
 from typing import Self as _Self
 from typing import Unpack as _U  # noqa:N814
 
-from .._types import Types as _T  # noqa: N814
-from ..primitives import Loader
-from ..primitives.format import FormatSpec, addfmt
+from ...zero import Types as _T  # noqa: N814
+from ..format import FormatSpec, addfmt
+from ..loader import Loader
 from . import _func as _m
 from ._define import _MI, MODULE_GATE, ModuleRaiser
 from ._dot import DotPath, DotStr
@@ -221,7 +221,7 @@ class ModulePath(_ModulePathData):
             else _m.module_extract(self.module, self.qualname.parts, **tkw)
         )
 
-    def lazy_loader(self, **tkw: _U[_MI.Lazy]) -> _T.Loader:
+    def lazy_loader(self, **tkw: _U[_MI.Lazy]) -> _T.Load:
         """Bind Zero-Arg Closure that imports resolved Target"""
         if _MI.exist(tkw) and not self.importable(**_MI.package(tkw)):
             if self.module_exists(**_MI.package(tkw)):
