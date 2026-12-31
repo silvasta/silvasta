@@ -6,7 +6,7 @@ Nonething interesting to see here...
 
 - VOID: global sentinel created for public use
   - MayBe: VOID as bool(VOID) == True
-  - MayNot: None as bool(None) == False
+  - May: None as bool(None) == False
   - May: short for MayBeNot, VOID and None
 
 Sentinel:
@@ -22,17 +22,16 @@ Use the VOID Sentinel as Value and as Type!
   -> number clearly identified as VOID
 
                            DependencyLevel.sstcore.port.zero[0.0:0]
-"""
+"""  # TODO: update
 
 __all__: list[str] = [
-    "VOID",
     "May",
+    "VOID",
     "MayBe",
-    "MayNot",
-    "sentinel",
-    #
-    "ViewSentinel",
+    "unvoid",
     "Ghost",
+    "ViewSentinel",
+    "sentinel",  # until 3.15 bump in pyproject.toml
 ]
 
 
@@ -48,15 +47,17 @@ if sys.version_info >= (3, 15):
 else:
     from typing_extensions import sentinel
 
+type May[SomeT = Any] = SomeT | None
+type MayBe[SomeT = Any] = SomeT | VOID
 
-_VOID = sentinel("VOID")
+_VOID = sentinel("VOID")  # import _VOID to _avoid public module cluttering
 
-VOID: _VOID = _VOID
+VOID: _VOID = _VOID  # just show type(VOID) == VOID
 
 
-type MayBe[Some] = Some | VOID
-type MayNot[Some] = Some | None
-type May[Some] = Some | VOID | None
+def unvoid[T](target: T | VOID, default: T, /) -> T:
+    """Resolve VOID to typed concrete fallback"""
+    return default if target is VOID else target
 
 
 class _GhostBaseEradicator:
@@ -74,8 +75,8 @@ class _GhostBaseEradicator:
 Ghost = _GhostBaseEradicator()
 
 
-class Undefined(Enum):
-    """Guide for None, Empy, VOID and other Sentinel Types"""
+class _Undefined(Enum):
+    """Guide for none empty void and other Sentinel Types"""
 
     NONE = auto()
     ELLIPSIS = auto()
@@ -100,13 +101,13 @@ class Undefined(Enum):
 class ViewSentinel:
     """Imitate ViewMixin to replace None in View selection pipeline"""
 
-    def __cli__(self):  # noqa:D105
+    def __cli__(self):
         raise NotImplementedError
 
-    def __log__(self):  # noqa:D105
+    def __log__(self):
         raise NotImplementedError
 
-    def __rich__(self):  # noqa:D105
+    def __rich__(self):
         raise NotImplementedError
 
 
@@ -135,7 +136,7 @@ if __name__ == "__main__" or _TYPECHECKING and VOID:  # ty:ignore
         type checker to hard is not recommended.
         """
 
-        # TASK: apply the idea with type(.,.,.) and alternating: see ParsedName
+        # TASK: show the idea with alternating type(.,.,.) : see ParsedName
 
         class BaseClass:
             def base_method(self) -> None: ...

@@ -1,22 +1,31 @@
 """
-Define private Protocols before they are officially announced
+Define private Protocols before they are officially declared
+
+- use the __all__ as brief table of contents
+- nothing here is publically exposed in port.zero
 
                            DependencyLevel.sstcore.port.zero[0.0:1]
 """
 
 __all__: list[str] = [
-    # ...
+    "ArgCasting",
+    "_DataClass",
+    "_Stringable",
+    "_CliSerial",
+    "_LogStringable",
+    "_RichView",
+    "_RichConsolable",
 ]
 
 import typing as _typing
+from collections.abc import Iterable
 from typing import Any
 
-from .empty import VOID, MayBe
+from ._empty import VOID, MayBe
 
 
 @_typing.runtime_checkable
-class ArgCasting[T = Any](_typing.Protocol):
-    # NEXT: where is this used besides ArgCast?
+class ArgCasting[T = Any](_typing.Protocol):  # TODO: place in casting?
     """Cast, Coerce, Resolve and/or Validate Function Input"""
 
     def __call__(self, target: Any, /, *, default: MayBe[T] = VOID) -> T:
@@ -36,6 +45,9 @@ class _DataClass(_typing.Protocol):
 @_typing.runtime_checkable
 class _Stringable(_typing.Protocol):
     def __str__(self) -> str: ...
+
+
+type _Stringables = Iterable[_Stringable]  # CHECK: Iterable?
 
 
 class _CliSerial(_typing.Protocol):

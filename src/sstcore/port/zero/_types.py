@@ -13,7 +13,7 @@ __all__: list[str] = [
 ]
 
 import collections.abc as _cabc
-from typing import Any, Never
+from typing import Any, Never, ParamSpec, TypeVar, TypeVarTuple
 
 
 class LockedClsMeta(type):
@@ -66,14 +66,14 @@ class Types(metaclass=LockedClsMeta):
 
     # callable
     type Call[**Param, Result = Any] = _cabc.Callable[Param, Result]
-    type Void[**Param] = Call[Param, None]
-    type Bool[**Param] = Call[Param, bool]
-    ## test how well this works
-    type StrTo[**Param] = Call[Param, str]
-    type ToStr[Result = Any] = Call[[str], Result]
-    ## test how well this works
-    type Boot[Result = Any] = Call[[], Result]
-    type Load[Result = Any] = Call[..., Result]
+    ## fixed output
+    type Void[**Param] = Call[Param, None]  # nothing returned
+    type Bool[**Param] = Call[Param, bool]  # predicate
+    type StrTo[Result = Any] = Call[[str], Result]  # str -> T: parse/decode
+    ## fixed input
+    type ToStr[**Param] = Call[Param, str]  # T -> str: formatter
+    type Boot[Result = Any] = Call[[], Result]  # produce without input
+    type Load[Result = Any] = Call[..., Result]  # produce with input
 
     # mixing, composition, meta
     type Proto = type
@@ -81,8 +81,8 @@ class Types(metaclass=LockedClsMeta):
     type Bases[Unit = Any] = Tuple[type[Unit]]
     type NameSpace = dict[str, Any]
 
-    # NEXT:
-    # type Errors[E: BaseException = Exception] = Tuple[type[E]]  # CHECK: ._error
+    # generic
+    type TypeParam = TypeVar | ParamSpec | TypeVarTuple
 
     # experimental
     type _Intersect[T, S] = type[T & S]  # ty:ignore
