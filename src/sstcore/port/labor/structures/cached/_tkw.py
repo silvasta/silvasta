@@ -22,8 +22,8 @@ from typing import Any
 import typing_extensions as _te
 from typing_extensions import TypedDict
 
-from ..._types import Types as _T  # noqa:N814
-from ...empty import VOID, MayNot
+from ....zero import _T
+from ....zero.empty import VOID, MayNot
 from ...primitives import Kwargs, UnitField, addfmt, frozendict
 from ...primitives.tupled import catalog
 from ._meta import CachedDataclassMeta, computed_dataclass_field
@@ -54,6 +54,7 @@ def is_typed_dict(target: object, /) -> _t.TypeIs[TypingDict]:
     return _te.is_typeddict(target)
 
 
+# AI: moving this to tupled
 class TypedVar(catalog.TypedVarBase):
     """Represent one TypedDict Item"""
 
@@ -85,6 +86,7 @@ def _iter_forward_annotations(cls: type, /) -> Iterator[tuple[str, Any]]:
     yield from get_annotations(cls, format=Format.FORWARDREF).items()
 
 
+# AI: moving this to sstcore.forge.ANY?
 class CachedTypedKwargsMeta(CachedDataclassMeta, type):
     """Derive to Type the Constructor and add Coercion"""
 
@@ -92,6 +94,7 @@ class CachedTypedKwargsMeta(CachedDataclassMeta, type):
         return super().__call__(tdcls)
 
 
+# AI: moving this to sstcore.forge.ANY?
 @dataclass(frozen=True, slots=True)
 @addfmt(icon="   ", sep=", ")  # CHECK:
 class TypedKwargs[TD](metaclass=CachedTypedKwargsMeta):

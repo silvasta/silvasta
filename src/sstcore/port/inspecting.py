@@ -24,22 +24,22 @@ from typing import Self as _Self
 from typing_extensions import TypedDict as _TypedDict
 
 from . import solid as _solid
-from . import structures as _structures
-from ._types import _DataClass, _LockedClsMeta
 from .color import Color as _Color
-from .empty import MayNot as _MayNot
-from .module import ModulePath as _ModulePath
-from .primitives import ExplainedTuple as _ExplainedTuple
+from .labor.module import ModulePath as _ModulePath
+from .labor.primitives import PresetMeta
+from .labor.primitives.tupled import ExplainedTuple as _ExplainedTuple
+from .labor.structures import EnumField
 from .solid import ExplainedIntFlag as _ExplainedIntFlag
-
-# STRATEGY: sync with .annotate, merge or find proper boundary
-# - maybe export the results of the final: _typearg _tkw
+from .zero import LockedClsMeta
+from .zero import _predicate as _z
+from .zero._announce import _DataClass
+from .zero.empty import MayNot as _MayNot
 
 
 class LspViolation(_ExplainedIntFlag):
     """Categorize different Levels of LSP Violations"""
 
-    explain = _structures.EnumField[_ExplainedTuple].imports(
+    explain = EnumField[_ExplainedTuple].imports(
         path=_ModulePath.parse(
             "sstcore.brick.call.lsp._explain:explain_lsp_violation",
         ),
@@ -107,6 +107,41 @@ class LspViolation(_ExplainedIntFlag):
 
     SAFE = POS_ONLY_RENAMED | ADDED_PARAM_CONSTRAINT
     SPECIALIZED = SAFE | NARROWED_PARAM_TYPE
+
+
+class Visibility(_enum.IntFlag):  # TODO: sync with IntFlagView and _format
+    """Govern Subset of Attribute Visibility States"""
+
+    NONE = 0
+    PUBLIC = _enum.auto()
+    PRIVATE = _enum.auto()
+    DUNDER = _enum.auto()
+    HIDDEN = PRIVATE | DUNDER
+    ALL = PUBLIC | PRIVATE | DUNDER
+
+    @classmethod
+    def classify(cls, name: str, /) -> Visibility:
+        """Map Visibility according to _Attribute __Name__"""
+        if _z.is_dunder(name):
+            return cls.DUNDER
+        if _z.is_private(name):
+            return cls.PRIVATE
+        return cls.PUBLIC
+
+    @classmethod
+    def combine(
+        cls, public: bool, private: bool = False, dunder: bool = False, /
+    ) -> Visibility:
+        return cls(
+            public * cls.PUBLIC | private * cls.PRIVATE | dunder * cls.DUNDER
+        )
+
+    @classmethod
+    def resolve(cls, vis: int, /) -> Visibility:
+        """Cast Int to Visibility or show clear Error"""
+        if 0 <= vis <= (max := 2 ** len(cls) - 1):
+            return cls(vis)
+        raise ValueError(f"Bad Flag Number: {vis}, {max=} ({cls.__members__})")
 
 
 class Binding(_solid.EnumZero):
@@ -237,9 +272,7 @@ class SigSpecting(_DataClass, _typing.Protocol):
     ) -> bool:
         """Check whether other may substitute self under tolerance"""
 
-    def diff(
-        self, other: _Self, *, ignore: LspViolation = LspViolation.ZERO
-    ) -> LspViolation:
+    def diff(self, other: _Self, *, ignore: LspViolation = ...) -> LspViolation:
         """Compute all LSP violations when replacing self with other"""
 
     #  LINE: -- Calculated Attrs (subset required by DI) -- -- - -- -- - -- -- -
@@ -310,7 +343,53 @@ class SigSpecting(_DataClass, _typing.Protocol):
         """Inspect a callable and build a normalized SigSpec"""
 
 
-class InspectParams(metaclass=_LockedClsMeta):
+class AnnotationPresets(metaclass=PresetMeta):
+    """
+    Collect all Presets for the Typed Annotations:
+
+    - Definition: port.annotate
+    - Production: brick.call|reflect
+    - Manufacture: forge.typed|any
+    """
+
+    DUNDERS: set[str] = {
+        "__init__",
+        "__new__",
+        "__dict__",
+        "__weakref__",
+        "__doc__",
+        "__module__",
+        "__annotations__",
+        "__subclasshook__",
+    }
+    CALLING: set[str] = {
+        "__call__",
+        "__getitem__",
+    }  # RENAME: Call/Calling...
+    CALL: set[str] = CALLING | {
+        "__enter__",
+        "__exit__",
+        "__iter__",
+    }
+    PROTO_DUNDERS: set[str] = CALL | {
+        "__next__",
+        "__await__",
+        "__aiter__",
+        "__anext__",
+    }
+    PROTO_SUNDERS: set[str] = {
+        "_is_protocol",
+        "_is_runtime_protocol",
+    }
+
+
+class AnnotationInputs(metaclass=LockedClsMeta):
+    """Define the Parameter for the Annotations"""
+
+    type Vis = Visibility | int  # TODO: fill more..
+
+
+class InspectParams(metaclass=LockedClsMeta):
     """Define the Parameter for the Inspections"""
 
     type Bindable = _cabc.Callable | staticmethod | classmethod | property

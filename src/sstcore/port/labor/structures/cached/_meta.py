@@ -30,9 +30,9 @@ import typing as _t
 from dataclasses import MISSING
 from typing import Any, ClassVar
 
-from ..._types import _DataClass
-from ...annotate import FilterParams as _FP  # noqa:N814
-from ...empty import VOID, MayBe, MayNot
+from ....annotate import FilterParams as _FP  # noqa:N814
+from ....zero._announce import _DataClass
+from ....zero.empty import VOID, MayBe, MayNot
 from ...primitives import HashedTuple
 from ..map import CacheGate
 
